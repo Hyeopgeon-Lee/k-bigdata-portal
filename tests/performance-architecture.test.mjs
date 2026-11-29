@@ -70,9 +70,9 @@ const passes=[
    const imports=staticImports(portalUx);
    for(const heavy of ['./jobs.js','./docs.js','./certifications.js'])assert.ok(!imports.includes(heavy),heavy);
    assert.ok(portalUx.includes('async function enhanceJobDetail'));
-   assert.ok(portalUx.includes('import("./jobs.js")'));
+   assert.ok(/import\("\.\/jobs\.js(?:\?v=[a-z0-9-]+)?"\)/.test(portalUx));
    assert.ok(portalUx.includes('import("./certifications.js")'));
-   assert.ok(portalUx.includes('import("./docs.js")'));
+   assert.ok(/import\("\.\/docs\.js(?:\?v=[a-z0-9-]+)?"\)/.test(portalUx));
  }],
  ['09 initial home shell stays within raw-source budget',()=>{
    const bytes=['js/app.js','js/portal-shell.js','js/portal-ux.js','js/portal-navigation.js','js/search-ui.js','js/services.js'].reduce((n,p)=>n+size(p),0);

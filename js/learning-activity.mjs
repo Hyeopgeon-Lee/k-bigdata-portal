@@ -4,6 +4,7 @@ const VALID_RESULTS=new Set(['correct','incorrect','completed','ungraded','timeo
 const VALID_METHODS=new Set(['self','automatic','completion','none']);
 const storage=globalThis.localStorage;
 const timers=new Map(),savedDrafts=new Map(),readCache=new Map();
+const pendingDrafts=new Map(),draftWrites=new Map();
 let accountPromise=null;
 const db=()=>globalThis.portalSupabaseClient;
 const writable=()=>globalThis.portalLearning?.write===true && Date.now()<globalThis.portalLearning.expires;
@@ -171,22 +172,36 @@ export async function fetchLearningAttemptAnswer(attemptId){
 }
 export function debounceCloudDraft(bank,questionId,text){
  if(!writable()||!VALID_BANKS.has(bank)||!/^[A-Za-z0-9_-]{1,90}$/.test(questionId))return;
- const key=(globalThis.portalVerifiedUserId||'')+':'+bank+':'+questionId;
+ const identity=globalThis.portalVerifiedUserId;
+ if(!identity)return;
+ const key=identity+':'+bank+':'+questionId;
  const value=String(text).slice(0,10000);
- clearTimeout(timers.get(key));
- if(savedDrafts.get(key)===value)return;
- timers.set(key,setTimeout(async()=>{
-  timers.delete(key);
-  try{
-   const user=await account();
-   const {error}=await db().from('learning_drafts').upsert({user_id:user.id,bank,question_id:questionId,draft_text:value,updated_at:new Date().toISOString()},{onConflict:'user_id,bank,question_id'});
-   if(error)notify('pending','초안을 이 기기에 저장했습니다. 클라우드 동기화를 다시 확인해 주세요.');
-   else savedDrafts.set(key,value);
-  }catch{notify('pending','초안이 기기에만 저장되었습니다.');}
+ if(pendingDrafts.get(key)===value)return;
+ clearTimeout(timers.get(key));timers.delete(key);pendingDrafts.delete(key);
+ if(savedDrafts.get(key)===value&&!draftWrites.has(key))return;
+ pendingDrafts.set(key,value);
+ timers.set(key,setTimeout(()=>{
+  timers.delete(key);pendingDrafts.delete(key);
+  const previous=draftWrites.get(key)||Promise.resolve();
+  const work=previous.catch(()=>{}).then(async()=>{
+   // A delayed write may not cross account boundaries or overwrite a newer draft.
+   if(!writable()||globalThis.portalVerifiedUserId!==identity||savedDrafts.get(key)===value)return;
+   try{
+    const user=await account();
+    if(user.id!==identity||globalThis.portalVerifiedUserId!==identity||!writable())return;
+    const {error}=await db().from('learning_drafts').upsert({user_id:identity,bank,question_id:questionId,draft_text:value,updated_at:new Date().toISOString()},{onConflict:'user_id,bank,question_id'});
+    if(error)notify('pending','초안을 이 기기에 저장했습니다. 클라우드 동기화를 다시 확인해 주세요.');
+    else savedDrafts.set(key,value);
+   }catch{notify('pending','초안이 기기에만 저장되었습니다.');}
+  });
+  draftWrites.set(key,work);
+  void work.finally(()=>{if(draftWrites.get(key)===work)draftWrites.delete(key);});
  },5000));
 }
 export async function fetchCloudDraft(bank,questionId){
  const user=await account();
+ const key=user.id+':'+bank+':'+questionId;
+ await draftWrites.get(key);
  const {data,error}=await db().from('learning_drafts').select('draft_text').eq('user_id',user.id).eq('bank',bank).eq('question_id',questionId).maybeSingle();
  if(error)throw error;const text=data?.draft_text||'';savedDrafts.set(user.id+':'+bank+':'+questionId,text);return text;
 }

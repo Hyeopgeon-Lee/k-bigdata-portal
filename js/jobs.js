@@ -272,9 +272,8 @@ export const jobs = [
     ],
     "interviewCategories": [
       "Docker",
-      "Kubernetes",
-      "MSA",
-      "Cloud"
+      "Docker·Kubernetes",
+      "DevOps·Cloud Native·MSA"
     ],
     "certifications": [
       "cka",
@@ -410,9 +409,9 @@ export const jobs = [
     ],
     "interviewCategories": [
       "DevOps",
-      "Linux",
+      "운영체제·Linux",
       "Docker",
-      "Kubernetes"
+      "Docker·Kubernetes"
     ],
     "certifications": [
       "cka",
@@ -540,9 +539,9 @@ export const jobs = [
       "비용·자원 관리"
     ],
     "interviewCategories": [
-      "Cloud",
+      "DevOps·Cloud Native·MSA",
       "네트워크",
-      "Linux",
+      "운영체제·Linux",
       "운영체제"
     ],
     "certifications": [
@@ -676,8 +675,8 @@ export const jobs = [
     "interviewCategories": [
       "데이터베이스 / SQL",
       "AI / 빅데이터",
-      "Linux",
-      "Cloud"
+      "운영체제·Linux",
+      "DevOps·Cloud Native·MSA"
     ],
     "certifications": [
       "sqld",
@@ -826,7 +825,7 @@ export const jobs = [
     "interviewCategories": [
       "AI / 빅데이터",
       "데이터베이스 / SQL",
-      "Cloud",
+      "DevOps·Cloud Native·MSA",
       "네트워크"
     ],
     "certifications": [
@@ -990,9 +989,8 @@ export const jobs = [
       "테스트·웹 성능"
     ],
     "interviewCategories": [
-      "컴퓨터공학 기초",
-      "네트워크",
-      "자료구조 / 알고리즘"
+      "자료구조 / 알고리즘",
+      "네트워크"
     ],
     "certifications": [
       "engineer",
@@ -1120,7 +1118,7 @@ export const jobs = [
     ],
     "interviewCategories": [
       "운영체제",
-      "Linux",
+      "운영체제·Linux",
       "네트워크",
       "Docker"
     ],
@@ -1386,7 +1384,7 @@ export const jobs = [
       "단위·통합 테스트·기기 차이"
     ],
     "interviewCategories": [
-      "컴퓨터공학 기초",
+      "자료구조 / 알고리즘",
       "네트워크",
       "데이터베이스 / SQL",
       "Git·GitHub"

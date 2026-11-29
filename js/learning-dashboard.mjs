@@ -1,4 +1,4 @@
-import {fetchLearningAttempts,fetchLearningGoal,saveLearningGoal,fetchLearningAttemptAnswer,invalidateLearningReads} from "./learning-activity.mjs?v=20261128-performance-1";
+import {fetchLearningAttempts,fetchLearningGoal,saveLearningGoal,fetchLearningAttemptAnswer,invalidateLearningReads} from "./learning-activity.mjs?v=20261129-cleanup-1";
 import {escapeHTML as esc,examLabels,typeLabels,languages,matchesExam} from "./practical-core.js?v=20261127-no-timer-1";
 import {learningRecords,stats} from "./learning-dashboard-core.mjs?v=20261128-performance-1";
 import {btn,select,kpi,card,bar,line,donut} from "./learning-charts.mjs?v=20261127-shared-1";

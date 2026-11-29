@@ -1,8 +1,8 @@
-import {services,serviceKind} from "./services.js?v=20261128-ready-1";
+import {services,serviceKind} from "./services.js?v=20261129-cleanup-1";
 import {certifications} from "./certifications.js";
-import {jobs} from "./jobs.js";
-import {docs} from "./docs.js";
-import {questions,questionSearchText} from "./interview.js?v=20261009-direct-answers-2";
+import {jobs} from "./jobs.js?v=20261129-cleanup-1";
+import {docs} from "./docs.js?v=20261129-cleanup-1";
+import {questions,questionSearchText} from "./interview.js?v=20261129-cleanup-1";
 import {normalize,matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 export {normalize,matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 export const searchIndex=[

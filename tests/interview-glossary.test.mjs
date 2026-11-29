@@ -55,7 +55,7 @@ const ui=readFileSync(new URL("../js/interview-ui.js",import.meta.url),"utf8");
 assert.ok(html.includes("css/interview.css?v="));
 assert.ok(html.includes("js/learning-ui.js?v="));
 assert.ok(lazy.includes("interview-ui.js?v="));
-assert.ok(ui.includes("interview.js?v=20261009-interview-ux-1"));
+assert.ok(/interview\.js\?v=202[0-9]{5}-[a-z0-9-]+/.test(ui));
 assert.ok(css.includes("interview-more>summary")&&css.includes("min-height:52px"));
 assert.ok(css.includes("@media(max-width:480px)"));
 assert.ok(css.includes("word-break:keep-all")&&css.includes("overflow-wrap:anywhere"));

@@ -6,8 +6,8 @@ import {cFoundationProblems} from "../data/coding-c-foundations.js";
 import {cAdvancedProblems} from "../data/coding-c-advanced.js";
 import {pythonFoundationProblems} from "../data/coding-python-foundations.js";
 import {pythonAdvancedProblems} from "../data/coding-python-advanced.js";
-import {ubuntuFoundationProblems} from "../data/coding-ubuntu-foundations.js";
-import {ubuntuAdvancedProblems} from "../data/coding-ubuntu-advanced.js";
+import {ubuntuFoundationProblems} from "./fixtures/legacy-learning/coding-ubuntu-foundations.js";
+import {ubuntuAdvancedProblems} from "./fixtures/legacy-learning/coding-ubuntu-advanced.js";
 
 const all = [...samples, ...javaProblems, ...cFoundationProblems, ...cAdvancedProblems,
   ...pythonFoundationProblems, ...pythonAdvancedProblems, ...ubuntuFoundationProblems, ...ubuntuAdvancedProblems];
@@ -58,5 +58,6 @@ assert.match(script, /vim에 붙여 넣어/);
 assert.match(script, /document\.createElement\("a"\)/);
 assert.match(script, /link\.href=currentProblemLink\(q\)/);
 assert.match(css, /\.coding-question-list a/);
-assert.match(html, /<a id="coding-report-button"/);
+assert.match(script, /id:"coding-report-button",tone:"report",label:"오류 신고",href:"help.html"/);
+assert.match(script, /\$\("#coding-report-button"\)\.href = learningReportUrl/);
 console.log("PASS: Nov 10, 2026 Help reports — 15 exercises and accessible learning links.");

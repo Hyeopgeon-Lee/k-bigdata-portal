@@ -1,4 +1,4 @@
-import {initPortalShell} from "./portal-shell.js?v=20261128-ready-1";
+import {initPortalShell} from "./portal-shell.js?v=20261129-cleanup-1";
 
 initPortalShell().catch(error=>{
  console.error("Portal shell initialization failed",error);

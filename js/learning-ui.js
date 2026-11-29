@@ -1,6 +1,6 @@
-import {initPortalShell} from "./portal-shell.js?v=20261128-ready-1";
+import {initPortalShell} from "./portal-shell.js?v=20261129-cleanup-1";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
-import {services} from "./services.js?v=20261128-ready-1";
+import {services} from "./services.js?v=20261129-cleanup-1";
 
 let certifications=[],certificationPaths=[],renderCertificateCard=null,renderCertificateDetail=null;
 let jobs=[],jobComparisons=[],jobGuidance={},jobGroups=[],jobLearningDocs=null;
@@ -58,7 +58,7 @@ const page=document.body.dataset.page;
 async function loadPageModules(){
  const id=new URLSearchParams(location.search).get("id");
  if(page==="interview"){
-  ({initInterview}=await import("./interview-ui.js?v=20261128-weekly-interview-1"));
+  ({initInterview}=await import("./interview-ui.js?v=20261129-cleanup-1"));
   return;
  }
  if(page==="certifications"){
@@ -68,15 +68,15 @@ async function loadPageModules(){
   ]);
   ({certifications,certificationPaths}=certModule);
   ({renderCertificateCard,renderCertificateDetail}=certUI);
-  if(id&&certifications.some(item=>item.id===id))({jobs}=await import("./jobs.js"));
+  if(id&&certifications.some(item=>item.id===id))({jobs}=await import("./jobs.js?v=20261129-cleanup-1"));
   return;
  }
  if(page==="jobs"){
-  const jobModule=await import("./jobs.js");
+  const jobModule=await import("./jobs.js?v=20261129-cleanup-1");
   ({jobs,jobComparisons,jobGuidance,jobGroups,jobLearningDocs}=jobModule);
   if(id&&jobs.some(item=>item.id===id)){
    const [docModule,certModule]=await Promise.all([
-    import("./docs.js"),
+    import("./docs.js?v=20261129-cleanup-1"),
     import("./certifications.js")
    ]);
    ({docs,findDocForSkill}=docModule);
@@ -85,10 +85,10 @@ async function loadPageModules(){
   return;
  }
  if(page==="docs"){
-  const docModule=await import("./docs.js");
+  const docModule=await import("./docs.js?v=20261129-cleanup-1");
   ({docs,docCategories,docFlows,findDocForSkill}=docModule);
   if(id&&docs.some(item=>item.id===id)){
-   ({jobs}=await import("./jobs.js"));
+   ({jobs}=await import("./jobs.js?v=20261129-cleanup-1"));
   }
  }
 }
@@ -134,7 +134,7 @@ render();
 }
  await initPortalShell();
  if(page==="jobs"){
-  const {initJobGuide}=await import("./job-guide-ui.js?v=20261005-perf-1");
+  const {initJobGuide}=await import("./job-guide-ui.js?v=20261129-cleanup-1");
   initJobGuide();
  }
 }

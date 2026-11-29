@@ -1,0 +1,15 @@
+# GitHub Pages (branch/root): publish runtime assets only.
+# Keep source, operational SQL, test fixtures and provenance in Git, not on the site.
+exclude:
+  - README.md
+  - docs
+  - tests
+  - scripts
+  - db
+  - supabase
+  - apps-script
+  - data/practical/IMPORT-README.md
+  - data/practical/questions.json
+  - data/practical/reconstructed-extra.json
+  - data/practical/normalized.json
+  - data/practical/exam-history.json

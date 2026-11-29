@@ -1,48 +1,56 @@
-import {services} from "./services.js?v=20261128-ready-1";
+import {services} from "./services.js?v=20261129-cleanup-1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));
 const state={favorites:[],recent:[]};
 let userId=null,loaded=false,loadPromise=null,writeQueue=Promise.resolve();
+const identity=()=>globalThis.portalVerifiedUserId;
+function useIdentity(id){
+ if(userId===id)return;
+ userId=id;loaded=false;loadPromise=null;state.favorites=[];state.recent=[];
+}
 const authorized=()=>globalThis.portalLearning?.read===true&&Date.now()<globalThis.portalLearning.expires;
 const canWrite=()=>authorized()&&globalThis.portalLearning?.write===true;
 const client=()=>globalThis.portalSupabaseClient;
 const notify=()=>window.dispatchEvent(new Event("portal-personal-updated"));
 function validList(items,limit){return [...new Set((items||[]).filter(id=>validIds.has(id)))].slice(0,limit);}
-async function load(){
- if(!authorized()||!client())return;
+async function load(force=false){
+ if(!authorized()||!client()||!identity())return;
+ const owner=identity();useIdentity(owner);
  if(loadPromise)return loadPromise;
- loadPromise=(async()=>{
-  const identity=globalThis.portalVerifiedUserId;
-  if(!identity)throw Error("LOGIN_REQUIRED");
-  userId=identity;
+ if(loaded&&!force)return;
+ const promise=(async()=>{
   const [favs,recent]=await Promise.all([
-   client().from("user_favorites").select("service_id").eq("user_id",userId).order("created_at",{ascending:false}).limit(12),
-   client().from("user_recent_services").select("service_id").eq("user_id",userId).order("last_opened_at",{ascending:false}).limit(8)
+   client().from("user_favorites").select("service_id").eq("user_id",owner).order("created_at",{ascending:false}).limit(12),
+   client().from("user_recent_services").select("service_id").eq("user_id",owner).order("last_opened_at",{ascending:false}).limit(8)
   ]);
   if(favs.error||recent.error)throw favs.error||recent.error;
+  if(identity()!==owner||userId!==owner||!authorized())return;
   state.favorites=validList(favs.data?.map(x=>x.service_id),12);
   state.recent=validList(recent.data?.map(x=>x.service_id),8);
   loaded=true;notify();
  })().catch(error=>{
   console.error("Personal services sync failed",error);
   window.dispatchEvent(new Event("portal-personal-error"));
- }).finally(()=>{loadPromise=null;});
- return loadPromise;
+ }).finally(()=>{if(loadPromise===promise)loadPromise=null;});
+ loadPromise=promise;return promise;
 }
-export const getFavorites=()=>state.favorites.slice();
-export const getRecent=()=>state.recent.slice();
-export const isPersonalLoaded=()=>loaded;
+const ownsState=()=>authorized()&&identity()===userId;
+export const getFavorites=()=>ownsState()?state.favorites.slice():[];
+export const getRecent=()=>ownsState()?state.recent.slice():[];
+export const isPersonalLoaded=()=>ownsState()&&loaded;
 export function toggleFavorite(id){
- if(!validIds.has(id)||!loaded||!canWrite())return state.favorites.includes(id);
+ if(!validIds.has(id)||!loaded||!canWrite()||!ownsState())return getFavorites().includes(id);
+ const owner=identity();
  const old=state.favorites.slice(),already=old.includes(id);
  if(!already&&old.length>=12)return false;
  state.favorites=already?old.filter(item=>item!==id):[id,...old];notify();
  writeQueue=writeQueue.then(async()=>{
+  if(!canWrite()||identity()!==owner)return;
   const response=already
-   ? await client().from("user_favorites").delete().eq("user_id",userId).eq("service_id",id)
-   : await client().from("user_favorites").upsert({user_id:userId,service_id:id,created_at:new Date().toISOString()},{onConflict:"user_id,service_id"});
+   ? await client().from("user_favorites").delete().eq("user_id",owner).eq("service_id",id)
+   : await client().from("user_favorites").upsert({user_id:owner,service_id:id,created_at:new Date().toISOString()},{onConflict:"user_id,service_id"});
   if(response.error)throw response.error;
- }).catch(async error=>{console.error("Favorite update failed",error);await load();window.dispatchEvent(new Event("portal-personal-error"));});
+ }).catch(async error=>{console.error("Favorite update failed",error);await load(true);window.dispatchEvent(new Event("portal-personal-error"));});
  return !already;
 }
 function matchService(raw){
@@ -58,19 +66,22 @@ function matchService(raw){
 const recorded=new Map();
 export function recordService(id){
  if(!validIds.has(id)||!canWrite())return;
- userId=globalThis.portalVerifiedUserId;
- if(!userId)return;
- const dedupeKey="kbigdata:recent:"+userId+":"+id;
- let previous=recorded.get(id)||0;
+ const owner=identity();
+ if(!owner)return;
+ useIdentity(owner);
+ const dedupeKey="kbigdata:recent:"+owner+":"+id;
+ let previous=recorded.get(dedupeKey)||0;
  try{previous=Math.max(previous,Number(sessionStorage.getItem(dedupeKey)||0));}catch{}
  if(Date.now()-previous<60000)return;
- recorded.set(id,Date.now());
- try{sessionStorage.setItem(dedupeKey,String(Date.now()));}catch{}
+ const openedAt=Date.now();
+ recorded.set(dedupeKey,openedAt);
+ try{sessionStorage.setItem(dedupeKey,String(openedAt));}catch{}
  state.recent=[id,...state.recent.filter(v=>v!==id)].slice(0,8);notify();
  writeQueue=writeQueue.then(async()=>{
-  const payload={user_id:userId,service_id:id,last_opened_at:new Date().toISOString()};
+  const payload={user_id:owner,service_id:id,last_opened_at:new Date(openedAt).toISOString()};
   let previousError=null;
   for(let attempt=0;attempt<3;attempt++){
+   if(!canWrite()||identity()!==owner)return;
    try{
     const {error}=await client().from("user_recent_services")
       .upsert(payload,{onConflict:"user_id,service_id"});
@@ -84,6 +95,7 @@ export function recordService(id){
   }
   throw previousError||Error("RECENT_SERVICE_SAVE_FAILED");
  }).catch(error=>{
+  if(recorded.get(dedupeKey)===openedAt){recorded.delete(dedupeKey);try{if(Number(sessionStorage.getItem(dedupeKey))===openedAt)sessionStorage.removeItem(dedupeKey);}catch{}}
   console.error("Recent service save failed",error);
   window.dispatchEvent(new Event("portal-personal-error"));
  });
@@ -91,6 +103,8 @@ export function recordService(id){
 export async function importLegacyShortcuts(){
  if(!canWrite())throw Error("읽기 전용 계정은 가져올 수 없습니다.");
  await load();
+ const owner=identity();
+ if(!owner||!ownsState()||!loaded||!canWrite())throw Error("LOGIN_REQUIRED");
  let value;
  try{value=JSON.parse(globalThis.localStorage.getItem(LEGACY_KEY)||"null");}catch{}
  const favorites=validList(value?.favorites,12),recent=validList(value?.recent,8);
@@ -98,12 +112,12 @@ export async function importLegacyShortcuts(){
  const newFaves=favorites.filter(id=>!state.favorites.includes(id)).slice(0,12-state.favorites.length);
  const newRecent=recent.filter(id=>!state.recent.includes(id));
  const results=await Promise.all([
-  newFaves.length?client().from("user_favorites").upsert(newFaves.map(service_id=>({user_id:userId,service_id})),{onConflict:"user_id,service_id"}):Promise.resolve({error:null}),
-  newRecent.length?client().from("user_recent_services").upsert(newRecent.map(service_id=>({user_id:userId,service_id})),{onConflict:"user_id,service_id"}):Promise.resolve({error:null})
+  newFaves.length?client().from("user_favorites").upsert(newFaves.map(service_id=>({user_id:owner,service_id})),{onConflict:"user_id,service_id"}):Promise.resolve({error:null}),
+  newRecent.length?client().from("user_recent_services").upsert(newRecent.map(service_id=>({user_id:owner,service_id})),{onConflict:"user_id,service_id"}):Promise.resolve({error:null})
  ]);
  const issue=results.find(x=>x.error)?.error;
  if(issue)throw issue;
- await load();
+ await load(true);
  return newFaves.length+newRecent.length;
 }
 export function initRecentTracking(){

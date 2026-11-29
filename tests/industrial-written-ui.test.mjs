@@ -37,7 +37,8 @@ test('portal uses structured text questions rather than raw scans',()=>{
  assert.doesNotMatch(bootstrap,/scanSessions|historicalSessions|manifestUrl|\.json/);
  assert.equal(existsSync(fileURLToPath(new URL('js/written-exam-historical.mjs',base))),false);
  assert.doesNotMatch(page,/이미지 문제지 등록 회차/);
- assert.match(page,/문항별 텍스트/);
+ assert.match(loader,/portal_written_(?:index|details)/);
+ assert.match(engine,/q\.question/);
 });
 
 test('2025 three rounds and 2026 second round filters remain available',()=>{
@@ -70,7 +71,8 @@ test('post-2022 provided quiz permits unknown exam date with verified source and
 
 test('answer and next-question navigation work without images',()=>{
  const engine=read('js/written-exam-ui.mjs');
- assert.match(engine,/attempt\.recorded=Boolean\(selectedAnswer\)/);
+ assert.match(engine,/!Number\.isInteger\(selectedAnswer\)\|\|selectedAnswer<1\|\|selectedAnswer>4/);
+ assert.match(engine,/attempt\.recorded=true/);
  assert.match(engine,/q\.answer\+'번/);
  assert.equal(engine.includes('정답을 먼저 선택하세요.'),false);
  const bank=[{id:'a'},{id:'b'},{id:'c'}];

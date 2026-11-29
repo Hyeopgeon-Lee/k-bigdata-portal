@@ -64,7 +64,7 @@ assert.ok(directoryJS.includes('getFavorites()'));
 assert.ok(directoryJS.includes('service.url'));
 assert.ok(shell.includes('initRecentTracking()'));
 assert.ok(searchUI.includes('event.preventDefault()'));
-assert.equal(services.length,21,'the complete service registry is retained');
+assert.equal(services.length,22,'the complete service registry is retained');
 assert.equal(services.find(s=>s.id==='practical').name,'정보처리 실기 기출문제');
 assert.equal(services.find(s=>s.id==='ncp').name,'NCP 기출문제');
 // Account-backed shortcuts are inaccessible without an authorized Supabase session.
@@ -78,7 +78,7 @@ assert.deepEqual(getRecent(),[]);
 assert.equal(toggleFavorite('practical'),false,'unauthorized favorite writes are rejected');
 recordService('practical');
 assert.deepEqual(getRecent(),[],'unauthorized visits are not recorded');
-console.log('PASS: account-backed dashboard, 21 services, authenticated-only shortcuts and search.');
+console.log('PASS: account-backed dashboard, 22 services, authenticated-only shortcuts and search.');
 
 assert.match(dashboard,/profile\.academic_year/,"home uses current registered academic year");
 assert.match(dashboard,/selectedGrade=\["1","2"\]\.includes\(registeredGrade\)/,"grade validated strictly");
@@ -93,5 +93,5 @@ assert.ok(home.includes('id="alumni-dashboard"')&&home.includes('href="alumni/in
 assert.ok(home.includes('href="my-certifications.html"')&&home.includes('href="alumni/jobs.html"'));
 assert.ok(dashboard.includes("isGraduateProfile")&&dashboard.includes("showGraduateHome()"));
 assert.ok(alumniCSS.includes('data-home-persona="alumni"')&&alumniCSS.includes("@media(max-width:480px)"));
-assert.ok(alumniUI.includes('action:"home"')&&alumniUI.includes("auth.getSession()"));
+assert.ok(alumniUI.includes('action:"homePreview"')&&alumniUI.includes("auth.getSession()"));
 assert.ok(!alumniUI.includes("innerHTML"),"alumni items must render as safe text");

@@ -1,10 +1,10 @@
 import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisclosure} from "./quiz-unified.js?v=20261112-answer-focus-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261117-language-persist-1";
-import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261128-performance-1";
-import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261128-performance-1";
+import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
+import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
 import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261128-performance-1";
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
-import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=20261128-performance-1";
+import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=20261129-cleanup-1";
 import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261128-performance-1";
 import {getUbuntuRelatedOptions} from "../data/coding-ubuntu-command-reference.js?v=20261111-command-options-1";
 import {learningReportUrl} from "./learning-report.js?v=20261020-study-share-1";

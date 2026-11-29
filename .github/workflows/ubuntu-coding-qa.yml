@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "data/coding-ubuntu-*.js"
+      - "tests/fixtures/legacy-learning/coding-ubuntu-*.js"
       - "data/coding-samples.js"
       - "js/coding.js"
       - "coding.html"

@@ -1,4 +1,4 @@
-import {questions, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261009-interview-ux-1";
+import {questions, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, normalizeInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261129-cleanup-1";
 import {matches} from "./search-core.js?v=20261005-perf-1";
 import {interviewRoleLinks} from "./interview-links.js?v=20261005-perf-3";
 import {INTERVIEW_HISTORY_KEY,createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState} from "./interview-session.js?v=20261128-weekly-interview-1";
@@ -96,7 +96,7 @@ export function initInterview(){
  function loadFromURL(){
    const p=new URLSearchParams(location.search);
    filters={
-     category:questions.some(q=>matchesInterviewCategory(q,p.get("category")))?p.get("category"):"전체",
+     category:questions.some(q=>matchesInterviewCategory(q,p.get("category")))?normalizeInterviewCategory(p.get("category")):"전체",
      job:interviewJobTags.includes(p.get("job"))?p.get("job"):"전체",
      difficulty:levels.includes(p.get("difficulty"))?p.get("difficulty"):"전체",query:p.get("q")||""
    };
@@ -109,6 +109,7 @@ export function initInterview(){
    if(!saved)return false;
    ({mode,direct,session,filters,limit,lastRandom}=saved);
    if(direct&&!session)session=createInterviewSession([direct],"one");
+   filters.category=normalizeInterviewCategory(filters.category);
    if(!interviewGroups.includes(filters.category)&&!questions.some(q=>q.category===filters.category))filters.category="전체";
    if(!interviewJobTags.includes(filters.job))filters.job="전체";
    if(!levels.includes(filters.difficulty))filters.difficulty="전체";

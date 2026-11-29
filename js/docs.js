@@ -428,7 +428,7 @@ export const docs = [
       "native"
     ],
     "interviewCategories": [
-      "MSA"
+      "DevOps·Cloud Native·MSA"
     ],
     "note": ""
   },
@@ -471,7 +471,7 @@ export const docs = [
       "native"
     ],
     "interviewCategories": [
-      "MSA",
+      "DevOps·Cloud Native·MSA",
       "네트워크"
     ],
     "note": ""
@@ -513,7 +513,7 @@ export const docs = [
       "native"
     ],
     "interviewCategories": [
-      "MSA"
+      "DevOps·Cloud Native·MSA"
     ],
     "note": "Spring 공식 안내는 OpenFeign을 기능 완성(feature-complete) 상태로 설명하며 Spring HTTP Service Clients로 전환을 권고합니다."
   },
@@ -812,7 +812,7 @@ export const docs = [
       "native"
     ],
     "interviewCategories": [
-      "MSA",
+      "DevOps·Cloud Native·MSA",
       "AI / 빅데이터"
     ],
     "note": ""
@@ -909,7 +909,7 @@ export const docs = [
       "cloud"
     ],
     "interviewCategories": [
-      "Kubernetes"
+      "Docker·Kubernetes"
     ],
     "note": ""
   },
@@ -953,7 +953,7 @@ export const docs = [
       "cloud"
     ],
     "interviewCategories": [
-      "Kubernetes"
+      "Docker·Kubernetes"
     ],
     "note": ""
   },
@@ -997,7 +997,7 @@ export const docs = [
       "cloud"
     ],
     "interviewCategories": [
-      "Cloud"
+      "DevOps·Cloud Native·MSA"
     ],
     "note": ""
   },
@@ -1220,7 +1220,7 @@ export const docs = [
     ],
     "interviewCategories": [
       "DevOps",
-      "Kubernetes"
+      "Docker·Kubernetes"
     ],
     "note": ""
   },

@@ -15,7 +15,7 @@ for(const doc of docs){
  assert.equal(new URL(doc.url).protocol,'https:');
  for(const name of doc.related) assert.ok(findDocForSkill(name),doc.id+': '+name);
  for(const id of doc.jobIds)assert.ok(jobs.some(j=>j.id===id));
- for(const category of doc.interviewCategories)assert.ok(questions.some(q=>q.category===category));
+ for(const category of doc.interviewCategories)assert.ok(questions.some(q=>q.category===category||q.group===category));
 }
 for(const flow of docFlows)for(const id of flow.steps)assert.ok(docs.some(d=>d.id===id));
 const cases={'스파크':'spark','Spark':'spark','PySpark':'spark','빅데이터':'hadoop','CI/CD':'jenkins','젠킨스':'jenkins','Jenkins':'jenkins','쿠버네티스':'kubernetes','K8s':'kubernetes','LLM':'ollama','로컬 LLM':'ollama','날씨 API':'weather','카카오 지도':'kakao-maps','JWT':'jwt'};

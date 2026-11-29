@@ -20,7 +20,7 @@ for (const job of jobs) {
   assert.ok(job.interviewTopics.length >= 5 && job.interviewTopics.length <= 8);
   for (const project of job.projectIdeas) assert.ok(project.title && project.description);
   for (const id of job.certifications) assert.ok(certifications.some(c => c.id === id), `${job.id}: certificate ${id}`);
-  for (const category of job.interviewCategories) assert.ok(questions.some(q => q.category === category));
+  for (const category of job.interviewCategories) assert.ok(questions.some(q => q.category === category || q.group === category));
   for (const role of job.relatedRoles) if (role.id) assert.ok(jobs.some(j => j.id === role.id));
 }
 assert.equal(jobComparisons.length, 7);
@@ -50,7 +50,8 @@ for (const page of ['index.html','jobs.html','certifications.html','docs.html','
   }
 }
 assert.equal(services.find(s => s.id === 'ready').url, 'ready.html');
-for (const id of ['apply','alumni','room','help','portfolio']) assert.equal(services.find(s => s.id === id).url, `https://${id}.k-bigdata.kr/`);
+for (const id of ['apply','portfolio']) assert.equal(services.find(s => s.id === id).url, `https://${id}.k-bigdata.kr/`);
+for (const [id,url] of Object.entries({alumni:'alumni/index.html',room:'room.html',help:'help.html'})) assert.equal(services.find(s => s.id === id).url,url);
 const source = readFileSync(new URL('../js/jobs.js', import.meta.url), 'utf8');
 assert.equal(/졸업점수|졸업실적|졸업인정 자격증|졸업 조건 충족/.test(source), false);
 console.log(`PASS: ${jobs.length} roles, ${terms.length} search keywords, certificate/interview links, stable service URLs and noindex.`);
