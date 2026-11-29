@@ -123,6 +123,9 @@ try{
     await page.locator("#coding-show-list").click();
     await page.locator(".qb-categories [data-category=java]").click();
     await page.locator(".qb-list li button").first().click();
+    // Wait for the lazily loaded Java question details, rather than the previous Ubuntu view.
+    await page.locator("#coding-id").filter({hasText:"JAVA-"}).waitFor({timeout:15000});
+    await page.locator("#coding-trace-button").waitFor({state:"visible",timeout:15000});
     assert.equal(await page.locator("#coding-trace-button").isVisible(),true);
     assert.equal(await page.locator("#coding-ubuntu-guide").isVisible(),false);
     assert.equal(await page.locator("#coding-answer").isHidden(),true);
