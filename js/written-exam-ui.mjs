@@ -2,7 +2,7 @@ import {normalizeSubject,summarizeWritten,writtenDashboard,writtenConfig,written
 import {createMockExam} from "./written-mock.mjs?v=20261128-performance-1";
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261124-subject-filter-v2";
-import {reviewControls} from "./study-review.js?v=20261128-performance-1";
+import {reviewControls} from "./study-review.js?v=20261129-cleanup-1";
 import {loadWrittenExamQuestions,loadWrittenDetails} from "./written-exam-data.mjs?v=20261128-performance-1";
 import {adjacentWrittenQuestion} from "./written-exam-navigation.mjs?v=20261124-next-fix-1";
 

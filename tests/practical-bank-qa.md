@@ -8,7 +8,7 @@
 
 수정: README.md, js/services.js, js/learning-ui.js, tests/portal-redesign.test.mjs.
 
-신규: practical.html, css/practical.css, js/practical-core.js, js/practical-data.js, js/practical-store.js, js/practical-ui.js, data/practical/questions.json, data/practical/exam-history.json, data/practical/coverage.json, tests/practical-bank.test.mjs, tests/practical-sql.test.mjs, tests/practical-python.test.mjs, 본 보고서.
+신규: practical.html, css/practical.css, js/practical-core.js, js/practical-data.js, js/practical-store.js, js/practical-ui.js, data/practical/questions.json, data/practical/exam-history.json, docs/archive/coverage.json, tests/practical-bank.test.mjs, tests/practical-sql.test.mjs, tests/practical-python.test.mjs, 본 보고서.
 
 신규 URL: https://portal.k-bigdata.kr/practical.html
 

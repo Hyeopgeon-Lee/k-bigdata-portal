@@ -8,7 +8,10 @@ export const interviewJobTags = ["공통", "백엔드", "Java", "데이터엔지
 export const questionSearchText = q => [q.id, q.code, q.group, q.category, q.subCategory, q.question,
   q.shortAnswer, q.detailedAnswer, q.aliases, ...q.keywords, ...q.followUps, ...q.jobTags,
   ...getInterviewGlossary(q).flatMap(term=>[term.title,term.definition,term.meaning])].join(" ");
+const legacyCategories = Object.freeze({"Linux":"운영체제·Linux","Kubernetes":"Docker·Kubernetes","MSA":"DevOps·Cloud Native·MSA","Cloud":"DevOps·Cloud Native·MSA","컴퓨터공학 기초":"자료구조 / 알고리즘"});
+export const normalizeInterviewCategory = category => Object.hasOwn(legacyCategories,category) ? legacyCategories[category] : category;
 export function matchesInterviewCategory(question, category) {
+  category=normalizeInterviewCategory(category);
   return category === "전체" || question.group === category || question.category === category;
 }
 // Round-robin across shuffled fields; no duplication, no pool mutation, graceful short pools.

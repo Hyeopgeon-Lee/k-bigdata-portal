@@ -132,7 +132,7 @@ shortAnswer는 말로 설명할 2~4문장, detailedAnswer는 전제·예외를 �
 ```text
 data/practical/questions.json     고유 문제 master (정답·풀이 포함)
 data/practical/exam-history.json  출제 이력 / questionId 참조
-data/practical/coverage.json      실제 확보 범위·미확보 안내
+docs/archive/coverage.json      실제 확보 범위·미확보 안내
 js/practical-core.js              집계·정답 판정·문제 세션 재개·검색 문자열
 js/practical-data.js              JSON 로딩 adapter
 js/practical-store.js             기기 내 저장 adapter

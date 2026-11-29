@@ -1,7 +1,7 @@
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261116-progress-v1";
-import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261128-performance-1";
-import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261128-performance-1";
+import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
+import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
 import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261128-performance-1";
 import {loadPracticalBank,loadPracticalLanguage} from "./practical-data.js?v=20261128-performance-1";
 import {examLabels,typeLabels,languages,escapeHTML as esc,questionText,shuffle,recommendFive,matchesExam,localDay,highlightCode,formatCodeForDisplay,canResumeUnfinishedAttempt} from "./practical-core.js?v=20261127-no-timer-1";
@@ -420,7 +420,7 @@ root.addEventListener("click",event=>{
    queue=shuffle(candidates).slice(0,Number($("#random-count").value));queueIndex=0;queueKind="random";
    if(queue.length)openQuestion(queue[0].id,true);else $("#random-status").textContent="조건에 맞는 검증·등록된 문제가 없습니다.";
  }
- if(action==="confirm-clear")$("#clear-confirm").innerHTML='<p>학습기록을 삭제하시겠습니까?</p>'+button("delete-learning","삭제 확인")+button("cancel-delete","취소");
+ if(action==="confirm-clear")$("#clear-confirm").innerHTML='<p>기기에 저장된 학습기록을 삭제하시겠습니까? 삭제한 기록은 복구할 수 없습니다.</p>'+button("delete-learning","삭제 확인")+button("cancel-delete","취소");
  if(action==="cancel-delete")$("#clear-confirm").innerHTML="";
  if(action==="delete-learning"){clearLocalLearning();refreshDeviceProgress();browserEntry?.refresh();render();}
 });

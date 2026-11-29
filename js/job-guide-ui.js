@@ -1,4 +1,4 @@
-import {jobs,jobGroups,jobById,jobMetadata} from './jobs.js';
+import {jobs,jobGroups,jobById,jobMetadata} from './jobs.js?v=20261129-cleanup-1';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function initJobGuide(){
  const id=new URLSearchParams(location.search).get('id'),job=jobById(id),meta=jobMetadata(id);

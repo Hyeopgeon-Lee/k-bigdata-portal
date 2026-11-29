@@ -34,9 +34,9 @@ async function enhanceJobDetail(id){
  const panel=document.querySelector("#detail .detail-panel");
  if(!panel||!id)return false;
  const [{jobs},{certifications},{docs,findDocForSkill}]=await Promise.all([
-  import("./jobs.js"),
+  import("./jobs.js?v=20261129-cleanup-1"),
   import("./certifications.js"),
-  import("./docs.js")
+  import("./docs.js?v=20261129-cleanup-1")
  ]);
  const job=jobs.find(item=>item.id===id);
  if(!job)return false;

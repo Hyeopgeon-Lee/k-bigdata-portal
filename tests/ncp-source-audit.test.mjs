@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {ncpQuestions} from "../data/ncp-questions.js";
-import {ncpResources} from "../data/ncp-resources.js";
+import {ncpResources} from "./fixtures/legacy-learning/ncp-resources.js";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const sourceLinks=[
@@ -52,5 +52,5 @@ assert.ok(questionPosition>=0&&choicesPosition>questionPosition&&sourcePosition>
 assert.ok(answerPosition>choicesPosition&&sourcePosition>answerPosition,"Show the answer action before the secondary reconstruction source.");
 assert.ok(html.includes("원문과 동일하지 않습니다"),"Visible disclaimer must distinguish reworded practice from the original source.");
 assert.ok(!html.includes("학습용 자체 제작 문제 90개"),"Unattributed old questions must not be published.");
-assert.ok(services.includes("NCP 기출문제: 공개 복원자료 기반 75문항"),"Home service card describes the source as reconstruction material.");
+assert.ok(/공개 복원기출.{0,50}재서술 문항 75개/.test(services),"Home service card describes the source as reconstruction material.");
 console.log("PASS: 75 source-linked NCP questions and question-first layout.");

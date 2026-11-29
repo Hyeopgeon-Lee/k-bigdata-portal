@@ -5,8 +5,8 @@ import {cFoundationProblems} from "../data/coding-c-foundations.js";
 import {cAdvancedProblems} from "../data/coding-c-advanced.js";
 import {pythonFoundationProblems} from "../data/coding-python-foundations.js";
 import {pythonAdvancedProblems} from "../data/coding-python-advanced.js";
-import {ubuntuFoundationProblems} from "../data/coding-ubuntu-foundations.js";
-import {ubuntuAdvancedProblems} from "../data/coding-ubuntu-advanced.js";
+import {ubuntuFoundationProblems} from "./fixtures/legacy-learning/coding-ubuntu-foundations.js";
+import {ubuntuAdvancedProblems} from "./fixtures/legacy-learning/coding-ubuntu-advanced.js";
 
 const all = [...samples,...javaProblems,...cFoundationProblems,...cAdvancedProblems,
   ...pythonFoundationProblems,...pythonAdvancedProblems,...ubuntuFoundationProblems,...ubuntuAdvancedProblems];

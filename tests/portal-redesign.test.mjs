@@ -15,7 +15,7 @@ for(const [id,url] of Object.entries(baseline.services))assert.equal(services.fi
 assert.equal(new Set(services.map(s=>s.id)).size,services.length);
 assert.deepEqual(navigationItems.map(item=>item.id).sort(),services.map(item=>item.id).sort());
 assert.deepEqual(Object.keys(categories),['career','learning','project','campus']);
-const expected={career:['jobs','resume','ready','recruit','apply','alumni'],learning:['study','coding','k-bigdata-hub','certifications','ncp','industrial-written','practical','interview','docs','tech-blog'],project:['portfolio','project-guide'],campus:['schedule','room','help']};
+const expected={career:['jobs','resume','ready','recruit','apply','alumni'],learning:['study','coding','k-bigdata-hub','certifications','ncp','engineer-written','industrial-written','practical','interview','docs','tech-blog'],project:['portfolio','project-guide'],campus:['schedule','room','help']};
 for(const [category,ids] of Object.entries(expected))assert.deepEqual(services.filter(s=>s.category===category).sort((a,b)=>a.order-b.order).map(s=>s.id),ids);
 assert.equal(services.find(s=>s.id==='tech-blog').url,'https://prof.k-bigdata.kr/blog/');
 assert.equal(serviceKind(services.find(s=>s.id==='tech-blog')),'EXTERNAL');
@@ -44,7 +44,7 @@ for(const item of searchIndex)if(!item.url.startsWith('https://'))assert.ok(exis
 for(const job of jobs){
  assert.ok(jobLearningDocs(job,docs).length,job.id+' docs');
  for(const id of job.certifications)assert.ok(certifications.some(c=>c.id===id));
- for(const c of job.interviewCategories)assert.ok(questions.some(q=>q.category===c));
+ for(const c of job.interviewCategories)assert.ok(questions.some(q=>q.category===c||q.group===c));
 }
 for(const term of ['Kubernetes','쿠버네티스','K8s','DevOps','데브옵스','Cloud','클라우드','기술 블로그'])assert.ok(searchIndex.some(r=>r.url==='https://prof.k-bigdata.kr/blog/'&&matches(r.text,term)),term+' blog');
 for(const type of ['IT 직무','IT 자격증','개발 공식문서','기술면접 문제','외부 학습 사이트'])assert.ok(searchIndex.some(r=>r.type===type&&matches(r.text,'Kubernetes')),type);

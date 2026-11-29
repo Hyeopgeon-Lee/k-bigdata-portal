@@ -113,7 +113,7 @@ assert.match(adminSource,/member.signup_type==="alumni"/,"admins see graduate me
 assert.doesNotMatch(adminSource,/mailTd\.hidden\s*=/,"graduate rows retain the weekly-mail cell so account-save buttons stay in the correct column");
 assert.match(read("admin/js/unified-users.mjs"),/주간메일 대상 아님/,"noneligible users retain the mail status");
 assert.match(read("admin/js/unified-users.mjs"),/p.signup_type==="student"&&p.enrollment_status==="enrolled"&&p.approval_status==="approved"/,"only approved enrolled students are mail candidates");
-assert.match(read("supabase/functions/weekly-learning-report/index.ts"),/p\.enrollment_status==="enrolled"&&p\.signup_type!=="alumni"/,"weekly learning mail is limited to enrolled non-alumni accounts");
+assert.match(read("supabase/functions/weekly-learning-report/index.ts"),/\.eq\("approval_status","approved"\)\.eq\("enrollment_status","enrolled"\)\.eq\("signup_type","student"\)/,"weekly learning mail is limited to enrolled non-alumni accounts");
 assert.match(read("supabase/functions/study-plan-reminder/index.ts"),/\.eq\("signup_type","student"\)\.eq\("approval_status","approved"\)\.eq\("enrollment_status","enrolled"\)/,"study plan reminders exclude graduates");
 assert.match(read("supabase/functions/study-absence-reminder/index.ts"),/\.eq\("enrollment_status","enrolled"\)\.eq\("signup_type","student"\)/,"study absence reminders exclude graduates");
 assert.match(css,/\.portal-admin-table td\[hidden\]/,"hidden mail cells do not occupy mobile grid tracks");
