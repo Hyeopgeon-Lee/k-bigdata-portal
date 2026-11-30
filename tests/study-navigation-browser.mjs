@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {mkdirSync,writeFileSync} from "node:fs";
-import {chromium} from "playwright";
+import {chromium,firefox,webkit} from "playwright";
 import {approvedStudent} from "./fixtures/approved-student.mjs";
 const base=process.env.PORTAL_BASE_URL||"http://127.0.0.1:8765";
 const baseline=process.env.BASELINE==="1";
@@ -8,7 +8,8 @@ const widths=process.env.NAV_WIDTHS?process.env.NAV_WIDTHS.split(",").map(Number
 const services=["coding","practical","engineer-written","industrial-written","interview"];
 const output=process.env.NAV_OUTPUT||"ui-screenshots/study-navigation";
 mkdirSync(output,{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+const engine=process.env.PORTAL_ENGINE||"chromium";
+const browser=await ({chromium,firefox,webkit}[engine]).launch({headless:true,...(engine==="chromium"?{args:["--no-sandbox"],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})}:{})});
 const evidence=[],failures=[];
 const fixtureQuestions=(type)=>Array.from({length:60},(_,i)=>({id:type+"-QA-"+(i+1),examType:type,year:2025,round:1,roundLabel:"1회",number:i+1,sourceType:"provided",sourceVerified:true,answerVerified:true,visuals:[],subject:type==="engineer"?"소프트웨어 설계":"정보시스템 기반 기술",question:"테스트 문제 "+(i+1)+" — 페이지 이동 테스트",options:["가","나","다","라"],answer:1,hint:"테스트 힌트",explanation:"테스트 해설"}));
 async function execute(service,width){

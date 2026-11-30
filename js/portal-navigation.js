@@ -38,13 +38,7 @@
   compact.addEventListener('change',resize);
   menu.addEventListener('toggle',()=>{if(!compact.matches&&!menu.open)menu.open=true;sync();});
   document.addEventListener('click',event=>{
-    for(const node of disclosures){
-      if(!node.open)continue;
-      if(!node.contains(event.target))close(node);
-      // Keep the native anchor visible through its default activation. WebKit
-      // can cancel navigation when an ancestor <details> closes inside click.
-      else if(event.target.closest('a'))setTimeout(()=>close(node),0);
-    }
+    for(const node of disclosures)if(node.open&&(!node.contains(event.target)||event.target.closest('a')))close(node);
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape')return;
