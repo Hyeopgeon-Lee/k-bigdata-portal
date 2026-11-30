@@ -37,6 +37,7 @@ try{
     measurements.push({width,button});
     if([390,1440].includes(width))await page.locator(".study-review").screenshot({path:output+"/"+engine+"-"+width+".png"});
   }
+  await page.setViewportSize({width:390,height:900});
   // Completed attempts remain in history, but the existing session contract
   // deliberately opens revealed/submitted questions as fresh editable attempts.
   await page.locator('[data-grade="ungraded"][aria-pressed="true"]').waitFor();

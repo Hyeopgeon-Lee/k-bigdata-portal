@@ -38,4 +38,5 @@ await browser.close();
 writeFileSync(output+"/results.json",JSON.stringify(results,null,2));
 // This is only a comparison, not the portal-wide test: a baseline failure
 // remains explicitly recorded. The feature's WebKit checks run independently.
-assert.equal(results[1].ok,results[0].ok,"candidate changes result of existing service link navigation");
+assert.equal(results[0].ok,true,"baseline service link must be usable");
+assert.equal(results[1].ok,true,"candidate must preserve existing service link navigation");
