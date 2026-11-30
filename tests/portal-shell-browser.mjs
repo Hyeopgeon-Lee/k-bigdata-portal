@@ -36,17 +36,20 @@ function monitor(page,label){
   page.on('console',message=>{if(message.type()==='error')record(label+' console',new Error(message.text()));});
   page.on('response',response=>{if(new URL(response.url()).origin===new URL(base).origin&&response.status()>=400)record(label+' HTTP '+response.status(),new Error(response.url()));});
 }
-async function ready(page,file){
-  await page.goto(url(file),{waitUntil:'domcontentloaded'});
+async function waitPortalReady(page){
   await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
-  await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved',null,{timeout:20000});
+  await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'&&!document.querySelector('script[data-module]')&&!document.getElementById('learning-lock'),null,{timeout:20000});
   // Protected pages temporarily hide the header until login validation completes.
   // Snapshotting before unlock yields false zero-height layout failures.
   const path=new URL(page.url()).pathname.split('/').pop()?.replace(/\.html$/,'');
   const model=portalPages[path];
   if(model?.locked || model?.group==='learning'){
-    await page.waitForFunction(()=>!document.getElementById('learning-lock') && document.querySelector('.site-header')?.getBoundingClientRect().height>0,{timeout:16000});
+    await page.waitForFunction(()=>!document.getElementById('learning-lock') && document.querySelector('.site-header')?.getBoundingClientRect().height>0,null,{timeout:16000});
   }
+}
+async function ready(page,file){
+  await page.goto(url(file),{waitUntil:'domcontentloaded'});
+  await waitPortalReady(page);
   // The auth stylesheet is injected after the navigation stylesheet. Disable only
   // shell transitions during pixel/style snapshots so load timing does not make
   // border colors differ across otherwise identical pages and browser engines.
@@ -194,26 +197,30 @@ try{
   const page=await context.newPage();monitor(page,engine+' navigation regression');
   try{
     await ready(page,'coding.html?id=LINUX-002');
-    await page.locator('#coding-title').waitFor(); // Deep-link ID, not a mutable question title, identifies the problem.
+    await page.waitForFunction(()=>document.getElementById('coding-id')?.textContent==='LINUX-002'); // Wait for lazy question data.
     assert.equal(await page.locator('.portal-service-nav [data-nav-id][aria-current="page"]').getAttribute('data-nav-id'),'coding');
     // Keep this browser smoke test strictly read-only. Server-side learning attempts
     // and offline persistence have their own unit/integration coverage; writing
     // them here can stall without a fully mocked Supabase RPC environment.
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.locator('#coding-title').waitFor();
+    await waitPortalReady(page);
+    await page.waitForFunction(()=>document.getElementById('coding-id')?.textContent==='LINUX-002');
     await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html',{waitUntil:'domcontentloaded'});
+    await waitPortalReady(page);
     assert.equal(await page.locator('.portal-service-nav [data-nav-id][aria-current="page"]').getAttribute('data-nav-id'),'docs');
-    await page.goBack({waitUntil:'domcontentloaded'});assert.ok(page.url().includes('id=LINUX-002'));
+    await page.goBack({waitUntil:'domcontentloaded'});await waitPortalReady(page);await page.waitForFunction(()=>document.getElementById('coding-id')?.textContent==='LINUX-002');assert.ok(page.url().includes('id=LINUX-002'));
     assert.ok(page.url().includes('id=LINUX-002'),'navigation preserves the deep-linked question');
     await page.addScriptTag({url:url('js/portal-navigation.js?v='+shellVersion)});
     const summary=page.locator('.portal-menu > summary');await summary.click();
     await page.waitForFunction(()=>document.querySelector('.portal-menu > summary').getAttribute('aria-expanded')==='true');
     assert.equal(await summary.getAttribute('aria-expanded'),'true','duplicate script does not double-toggle');await page.keyboard.press('Escape');
     await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html',{waitUntil:'domcontentloaded'});
+    await waitPortalReady(page);
     await page.locator('.portal-menu > summary').click();await page.locator('#portal-nav [data-portal-group="learning"]').click();
     await page.waitForURL('**/services.html#learning',{waitUntil:'domcontentloaded'}); // Navigation groups now link to the service directory.
+    await waitPortalReady(page);
     assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page','directory remains current while browsing categories');
-    await page.goBack();await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
+    await page.goBack({waitUntil:'domcontentloaded'});await waitPortalReady(page);await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
     // The virtual keyboard cannot be summoned by headless engines. A reduced
     // visual viewport while an input has focus checks the same layout constraint.
     await ready(page,'coding.html?id=LINUX-002');await page.locator('#coding-show-list').click();await page.locator('.question-browser input').focus();await page.setViewportSize({width:390,height:420});
