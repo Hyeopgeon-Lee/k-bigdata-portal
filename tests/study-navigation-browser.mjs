@@ -42,9 +42,16 @@ async function execute(service,width){
   }
   await cards().first().waitFor({timeout:20000});
   if(baseline){
-   await mobile().scrollIntoViewIfNeeded();
+   // Main may already contain desktop numbered navigation (e.g. follow-up PRs).
+   // Capture whichever baseline control is actually visible instead of requiring
+   // the pre-pagination mobile control on every desktop viewport.
+   const mobileVisible=await mobile().isVisible();
+   const desktopVisible=await numbered().isVisible();
+   assert.ok(mobileVisible||desktopVisible,service+" baseline navigation missing");
+   const baselineControl=desktopVisible?numbered():mobile();
+   await baselineControl.scrollIntoViewIfNeeded();
    await p.screenshot({path:output+"/"+service+"-"+width+"-baseline.png"});
-   evidence.push({service,width,baseline:true,mobile:await mobile().isVisible()});return;
+   evidence.push({service,width,baseline:true,mobile:mobileVisible,numbered:desktopVisible});return;
   }
   assert.equal(await numbered().isVisible(),desktop,service+" numeric visibility");
   const firstId=await cards().first().getAttribute("data-id");
