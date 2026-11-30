@@ -23,7 +23,8 @@ assert.match(api,/learning_compute_interval/);
 assert.match(api,/learning_refresh_closed_period/);
 assert.match(api,/snapshotStatus:/);
 assert.doesNotMatch(api,/allAttempts\(range\.previousStart/);
-for(const source of [admin,legacy]){
+assert.match(legacy,/location\.replace\("admin\/learning\.html"/);
+for(const source of [admin]){
  assert.match(source,/id="teacher-study-period-summary"/);
  assert.match(source,/id="study-admin-grade"/);
  assert.doesNotMatch(source,/id="study-admin-grade"><option/);

@@ -1,5 +1,5 @@
-import {api,esc,fmt,tag,url,table,panel,status,label} from './ready-common.mjs?v=20261128-ready-ui-2';
-import {dashboard,classDashboard,historyTimeline} from './ready-student.mjs?v=20261129-ready-dashboard-1';
+import {api,esc,fmt,tag,url,table,panel,status,label} from './ready-common.mjs?v=20261201-cleanup-2';
+import {dashboard,classDashboard,historyTimeline} from './ready-student.mjs?v=20261201-cleanup-2';
 const root=document.querySelector('#ready-root');
 const role=window.portalVerifiedContext;let b,tab='dashboard',busy=false,dirty=false,classCache=null,viewId=0,historyPage=0,checkTimer;
 const $=s=>root.querySelector(s);

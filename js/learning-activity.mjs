@@ -213,17 +213,3 @@ if(typeof window!=='undefined'){
    void flushLearningQueue().catch(()=>{});
  });
 }
-
-export async function fetchLearningGoal(bank){
- if(!VALID_BANKS.has(bank))throw new Error("INVALID_PROGRESS_BANK");
- const user=await account();
- const {data,error}=await db().from("learning_preferences").select("daily_goal").eq("user_id",user.id).eq("bank",bank).maybeSingle();
- if(error)throw error;return data?.daily_goal??null;
-}
-export async function saveLearningGoal(bank,dailyGoal){
- if(!VALID_BANKS.has(bank)||!Number.isInteger(dailyGoal)||dailyGoal<1||dailyGoal>350)throw new Error("INVALID_GOAL");
- if(!writable())throw new Error("READ_ONLY");
- const user=await account();
- const {error}=await db().from("learning_preferences").upsert({user_id:user.id,bank,daily_goal:dailyGoal,updated_at:new Date().toISOString()},{onConflict:"user_id,bank"});
- if(error)throw error;
-}

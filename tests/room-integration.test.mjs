@@ -22,7 +22,7 @@ assert.match(page,/data-module="js\/room\.js/);
 assert.match(page,/id="room-booking-form"/);
 assert.match(page,/id="room-duration-hint"/,'inline duration guidance displayed beside time fields');
 assert.match(page,/id="room-booking-feedback" class="room-booking-feedback" role="alert"/,'reservation errors announced immediately before submit');
-assert.match(page,/20261114-room-admin-full-day-1/,'page busts reservation JS and CSS caches');
+assert.match(page,/css\/room\.css\?v=20261201-cleanup-2/,'page busts reservation JS and CSS caches');
 assert.match(page,/data-room-tab="mine"/);
 assert.doesNotMatch(page,/id="room-admin-tab"/,'student page has no admin tab');
 assert.match(adminPage,/id="admin-room-list"/,'administrator-only full booking list');
@@ -58,7 +58,7 @@ assert.match(css,/max-width:700px/,'responsive UI');
 assert.match(css,/\.room-hero,\.room-layout\{max-width:var\(--container,1240px\)\}/,
   'room hero and reservation panels share the portal 1240px container');
 assert.doesNotMatch(css,/\.room-layout\{max-width:1050px\}/,'legacy narrow room layout removed');
-assert.match(page,/css\/room\.css\?v=20261114-room-admin-full-day-1/,
+assert.match(page,/css\/room\.css\?v=20261201-cleanup-2/,
   'updated room CSS asset referenced');
 
 

@@ -1,4 +1,4 @@
-export {interviewRoleLinks} from "./interview-links.js";
+export {interviewRoleLinks} from "./interview-links.js?v=20261201-cleanup-2";
 // Department career guide. IDs are stable public URLs; technologies are preparation examples.
 export const jobGroups = [
   {

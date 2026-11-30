@@ -26,7 +26,7 @@ assert.match(code,/adminTemplate\(week,report\)/);
 assert.match(code,/study_plan_admin_reports/);
 assert.match(code,/no_plan_reason/);
 assert.match(code,/hglee67@kopo.ac.kr/);
-assert.match(code,/teacher-learning.html/);
+assert.match(code,/admin\/learning.html/);
 assert.match(code,/actions:\[\{href:portalLink,label:"이번 주 학습계획 등록하기"\}\]/);
 const link=code.match(/const portalLink="([^"]+)"/)?.[1];
 assert.equal(link,"https://portal.k-bigdata.kr/study.html");

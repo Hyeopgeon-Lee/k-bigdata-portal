@@ -1,4 +1,4 @@
-import {api,esc,fmt,url,table,panel,status,details,history,readyErrorMessage} from '../../js/ready-common.mjs?v=20261128-ready-ui-2';
+import {api,esc,fmt,url,table,panel,status,details,history,readyErrorMessage} from '../../js/ready-common.mjs?v=20261201-cleanup-2';
 import {READY_STATES,effectiveStatus,githubCategory,notionLabel,percentage,cohort,filterStudents,summarize,checkTargets,gradeComparison,documentCounts,snapshotRows,labelCheck} from './ready-metrics.mjs?v=20261128-ready-enrolled-1';
 const root=document.querySelector('#ready-root'),$=s=>root.querySelector(s),ui=window.portalAdminUI;
 const pageSize=10;

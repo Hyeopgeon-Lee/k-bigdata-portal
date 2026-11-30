@@ -23,9 +23,9 @@ jobs:
           node tests/ready-notion-oauth.test.mjs
           node tests/portal-shell.test.mjs
       - name: Install browser
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
+        uses: ./.github/actions/setup-portal-browser
+        with:
+          engine: chromium
       - name: Verify account-specific UI and mobile widths
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/ready-ui-http.log 2>&1 &

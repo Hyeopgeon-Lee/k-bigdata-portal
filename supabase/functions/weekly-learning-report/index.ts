@@ -64,7 +64,7 @@ async function reportControls(){
 }
 function industrialFaculty(rows:any[]){
  const active=rows.filter(x=>x.attempts>0),atRisk=rows.filter(x=>x.recent&&!x.recent.passed);
- return '<h3>정보처리산업기사 필기</h3><p>주간 참여 '+active.length+'/'+rows.length+'명 · 총 풀이 '+rows.reduce((n,x)=>n+x.attempts,0)+'회 · 모의고사 '+rows.reduce((n,x)=>n+x.mocks,0)+'회 · 최근 완료 회차 기준 미달 '+atRisk.length+'명</p><p><a href="https://portal.k-bigdata.kr/teacher-learning.html">학생별 회차·과목 통계</a></p>';
+ return '<h3>정보처리산업기사 필기</h3><p>주간 참여 '+active.length+'/'+rows.length+'명 · 총 풀이 '+rows.reduce((n,x)=>n+x.attempts,0)+'회 · 모의고사 '+rows.reduce((n,x)=>n+x.mocks,0)+'회 · 최근 완료 회차 기준 미달 '+atRisk.length+'명</p><p><a href="https://portal.k-bigdata.kr/admin/learning.html">학생별 회차·과목 통계</a></p>';
 }
 async function deliver(userId:string|null,email:string,kind:"super_admin"|"student",period:string,subject:string,body:string){
  const q=db.from("report_deliveries");
@@ -131,7 +131,7 @@ async function facultyReport(week:string,students:any[],adminIds:Set<string>){
     "<p>자가평가 정답률 "+pct(self.filter(x=>x.result==="correct").length,self.length)+
      " · 브라우저 답안 비교 "+pct(automatic.filter(x=>x.result==="correct").length,automatic.length)+"</p>"+
     "<h3>과목별 시도</h3><ul>"+subjects+"</ul><h3>반복 오답 문제</h3><ol>"+top+"</ol>"+industrialFaculty(writtenRows)+
-    '<p><a href="https://portal.k-bigdata.kr/teacher-learning.html">교수 전용 학급 학습통계 확인</a></p>');
+    '<p><a href="https://portal.k-bigdata.kr/admin/learning.html">교수 전용 학급 학습통계 확인</a></p>');
   return await deliver(null,adminMail,"super_admin",period.date,"[학과 포털] 주간 학급 학습 보고서",body);
 }
 // Shared, private weekly snapshot plus latest approved alumni notices at send time.
