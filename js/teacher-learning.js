@@ -1,8 +1,8 @@
-import {PYTHON_SOLVE_LABELS} from "./python-solve-types.mjs?v=20261130-python-solve-types-1";
-import {renderLearningVisualization} from './learning-visualization.mjs?v=20261128-learning-share-1';
+import {PYTHON_SOLVE_LABELS} from "./python-solve-types.mjs?v=20261201-sql-v1";
+import {renderLearningVisualization} from './learning-visualization.mjs?v=20261201-sql-v1';
 /* Aggregated, super-admin-only data comes from the guarded Edge Function. */
 const db=window.portalSupabaseClient, get=id=>document.getElementById(id);
-const names={JAVA:'Java',C:'C언어',PYTHON:'Python',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'정보처리'};
+const names={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'정보처리'};
 const adminUI=window.portalAdminUI,tabbed=document.body.dataset.learningTabs==='true';
 let gradeFilter=adminUI?.getGrade()||'', periodMode='week',periodOffset=0,requestSequence=0;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);if(className)el.className=className;return el;};

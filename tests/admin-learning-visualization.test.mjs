@@ -18,7 +18,7 @@ const root=new Element("div");let selected="",subjectOpened="",writtenOpened="";
 renderLearningVisualization(root,stats,{range:"11.23 ~ 11.29",basis:"live",onGrade:value=>{selected=value;},onSubject:key=>{subjectOpened=key;},onWritten:key=>{writtenOpened=key;}});
 assert.equal(select(root,"lv-kpi").length,2);
 assert.match(text(select(root,"lv-kpi")[0]),/8명/);
-assert.equal(select(root,"lv-subject").length,8);
+assert.equal(select(root,"lv-subject").length,9);
 assert.match(text(select(root,"lv-subject")[0]),/Java.*6명.*30회 풀이/);
 assert.equal(select(root,"lv-grade-card").length,2);
 assert.match(text(select(root,"lv-grade-card")[0]),/참여 5명 \/ 재학생 7명/);
@@ -41,7 +41,7 @@ console.log("PASS: distinct student counts, grade and subject selection, result 
 
 /* Ensure the export uses exactly the currently rendered aggregate and no answer/student records. */
 import {learningShareModel,learningShareText,drawLearningShareCanvas} from "../js/learning-chart-share.mjs";
-const names={JAVA:"Java",C:"C언어",PYTHON:"Python",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리 실기",INDUSTRIAL:"산업기사 필기",ENGINEER:"기사 필기"};
+const names={JAVA:"Java",C:"C언어",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리 실기",INDUSTRIAL:"산업기사 필기",ENGINEER:"기사 필기"};
 const dates={periodStart:"2026-12-28T00:00:00+09:00",periodEnd:"2027-01-04T00:00:00+09:00"};
 const exportStats={...stats,daily:[{date:"2026-12-28",grade1:5,grade2:3},{date:"2026-12-29",grade1:0,grade2:2}],studentName:"비공개정보",questions:[{answer:"비공개답안"}]};
 const model=learningShareModel(exportStats,{...dates,subjectNames:names,partial:true,grade:""});
@@ -49,7 +49,7 @@ assert.equal(model.range,"2026.12.28.(월) ~ 2027.01.03.(일)");
 assert.equal(model.filename,"문제풀이_전체학년_2026-12-28_2027-01-03.png");
 assert.equal(model.title,"전체 학년 주간 문제 풀이 학습현황");
 assert.deepEqual(model.rows.map(row=>row.counts),[[5,3],[0,2]]);
-assert.equal(model.subjects.length,8);
+assert.equal(model.subjects.length,9);
 assert.equal(model.subjects[0].participants,6);
 assert.equal(model.basis,"실시간 집계");
 const copy=learningShareText(model);

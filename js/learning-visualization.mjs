@@ -1,6 +1,6 @@
 import {learningShareModel,attachLearningChartShare} from "./learning-chart-share.mjs?v=20261128-learning-share-1";
 /* Admin-only charts. All counts come from the authorized aggregate, never from sample data. */
-const names={JAVA:"Java",C:"C언어",PYTHON:"Python",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리 실기",INDUSTRIAL:"산업기사 필기",ENGINEER:"기사 필기"};
+const names={JAVA:"Java",C:"C언어",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리 실기",INDUSTRIAL:"산업기사 필기",ENGINEER:"기사 필기"};
 const fmt=n=>Number(n).toLocaleString("ko-KR");
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const ratio=(n,d)=>d?Math.round(100*n/d):null;

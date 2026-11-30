@@ -1,4 +1,4 @@
-import {services} from "./services.js?v=20261129-cleanup-1";
+import {services} from "./services.js?v=20261201-sql-v1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));
 const state={favorites:[],recent:[]};
