@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const jobsCss = new URL("../css/jobs.css", document.currentScript?.src || document.baseURI).href;
+  const jobsCss = new URL("../css/jobs.css?v=20261201-cleanup-2", document.currentScript?.src || document.baseURI).href;
   if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href.split("?")[0] === jobsCss)) {
     const link = document.createElement("link"); link.rel = "stylesheet"; link.href = jobsCss; document.head.appendChild(link);
   }

@@ -1,6 +1,6 @@
 import {services,serviceKind} from "./services.js?v=20261201-sql-v1";
 import {certifications} from "./certifications.js";
-import {jobs} from "./jobs.js?v=20261129-cleanup-1";
+import {jobs} from "./jobs.js?v=20261201-cleanup-2";
 import {docs} from "./docs.js?v=20261129-cleanup-1";
 import {questions,questionSearchText} from "./interview.js?v=20261129-cleanup-1";
 import {normalize,matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
@@ -36,7 +36,7 @@ export async function groupSearchResultsExpanded(query,includeLearning=true){
  if(!query.trim())return [];
  const [practical,recruit]=await Promise.allSettled([
   includeLearning && import("../data/practical/search-index.js?v=20261016-1"),
-  import("../data/recruitments.js?v=20261016-2")
+  import("../data/recruitments.js?v=20261201-cleanup-2")
  ]);
  const extra=[];
  if(includeLearning && practical.status==="fulfilled")extra.push(...practical.value.practicalSearchItems);

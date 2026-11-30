@@ -147,7 +147,8 @@ assert.equal(reported.searchParams.get('id'),'LINUX-025');
 assert.deepEqual([...reported.searchParams.keys()],['source','id'],'report link only carries source and ID');
 assert.ok(reported.href.length<120,'report link should remain compact');
 assert.equal(learningReportUrl('unknown',{id:'test'}),'');
-assert.match(index, /type="module" src="js\/app\.js\?v=[^"]+"/,'home loads versioned service registry entry');
+assert.doesNotMatch(index,/src="js\/app\.js/,"home no longer generates off-screen catalogue");
+assert.match(index,/src="js\/home-dashboard\.js\?v=/);
 console.log('PASS: 450 unique questions including 50 PPT-grounded Linux exercises, difficulty breakdown and unchanged other languages');
 
 const indexCheck=spawnSync(process.execPath,['scripts/build-learning-indexes.mjs','--check'],{cwd:new URL('../',import.meta.url),encoding:'utf8'});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
-  TODAY_TASKS,DAILY_STATE_KEY,koreaDay,freshDailyState,validDailyState,
+  TODAY_TASKS,koreaDay,
   completedPracticalCount,makeDailyPlan
 } from "../js/home-engagement-core.mjs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
@@ -14,7 +14,7 @@ assert.equal(TODAY_TASKS["1"].length,3);
 assert.equal(TODAY_TASKS["2"].length,3);
 assert.equal(TODAY_TASKS["1"][0].id,"practical");
 assert.equal(TODAY_TASKS["2"][0].id,"recruit");
-assert.equal(DAILY_STATE_KEY,"kbigdata:daily-plan:v1");
+
 const attempts=[
   {questionId:"A",submittedAt:ts("2026-10-20T04:00:00Z"),viewedExplanation:true,autoRevealed:false,correct:false},
   {questionId:"A",submittedAt:ts("2026-10-20T05:00:00Z"),viewedExplanation:true,autoRevealed:false,correct:true},
@@ -26,21 +26,15 @@ const attempts=[
 assert.equal(completedPracticalCount(attempts,day),2,"only distinct, finished, manually submitted questions from today");
 assert.equal(completedPracticalCount(null,day),0);
 assert.equal(completedPracticalCount([],day),0);
-const broken={date:day,byGrade:{"1":{docs:"yes",project:true,practical:true},"2":{recruit:true,interview:true,practical:true}}};
-const normalized=validDailyState(broken,day);
-assert.deepEqual(normalized.byGrade["1"],{project:true},"only valid manual task completions accepted");
-assert.deepEqual(normalized.byGrade["2"],{recruit:true,interview:true},"no fake practical completion accepted");
-assert.deepEqual(validDailyState(broken,"2026-10-21"),freshDailyState("2026-10-21"),"next day resets manual checklist");
-const first=makeDailyPlan("1",attempts,normalized,day);
-assert.equal(first.completed,2,"first year has verified practice and checked project");
-assert.equal(first.next.id,"docs","next activity skips completed goals");
-const second=makeDailyPlan("2",attempts,normalized,day);
-assert.equal(second.completed,3,"second year count kept independently");
-assert.equal(second.next.id,"recruit","completion state still provides a useful review action");
-const blank=makeDailyPlan("2",[],freshDailyState(day),day);
-assert.equal(blank.completed,0);
-assert.equal(blank.next.id,"recruit","second year starts with recruitment");
-assert.equal(makeDailyPlan("1",[],freshDailyState(day),day).next.id,"practical","first year starts with coding");
+const first=makeDailyPlan("1",attempts,day);
+assert.equal(first.count,2);assert.equal(first.total,2);
+assert.equal(first.next.id,"docs","completed practice recommends relevant grade activity");
+const second=makeDailyPlan("2",attempts,day);
+assert.equal(second.count,2);assert.equal(second.next.id,"recruit");
+assert.equal(makeDailyPlan("2",[],day).next.id,"practical");
+assert.equal(makeDailyPlan("2",[],day).count,0);
+assert.equal(makeDailyPlan("1",attempts,"2026-10-21").count,0);
+assert.equal(first.tasks.filter(t=>t.automatic).length,1);
 const html=read("index.html"),css=read("css/home-engagement.css"),ui=read("js/home-engagement.js");
 for(const id of ["home-today","home-today-subtitle","home-today-primary","home-today-progress","home-today-list","home-today-status"])
   assert.ok(html.includes('id="'+id+'"'),id+" is mounted");
@@ -50,7 +44,9 @@ assert.match(html,/js\/home-engagement\.js\?v=\d{8}-[\w-]+/);
 assert.match(html,/css\/home-engagement\.css\?v=[^"']+/);
 assert.ok(ui.includes('kbigdata:home-gradechange'),"grade changes refresh the checklist");
 assert.ok(ui.includes('visibilitychange'),"practice progress refreshes on return");
-assert.ok(ui.includes('aria-pressed'),"manual completion is accessible");
+assert.doesNotMatch(ui,/daily_task_checks|personal_tasks|data-daily-task|home-custom-task-form/);
+assert.match(ui,/from\("learning_attempts"\)/);
+assert.match(html,/max="2" aria-label="오늘의 실기 학습 진도"/);
 assert.ok(css.includes('@media(max-width:767px)'),"mobile layout is present");
 assert.ok(css.includes('min-width:0'),"dashboard supports narrow screens");
-console.log("PASS: grade-specific daily goals, authentic practical count, per-user Supabase marks, daily reset and integration contracts.");
+console.log("PASS: grade-specific daily goals, authentic practical count, single read-only attempt query, daily reset and integration contracts.");

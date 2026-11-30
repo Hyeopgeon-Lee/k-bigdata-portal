@@ -1,4 +1,4 @@
-import {initPortalShell} from "./portal-shell.js?v=20261129-cleanup-1";
+import {initPortalShell} from "./portal-shell.js?v=20261201-cleanup-2";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 import {services} from "./services.js?v=20261201-sql-v1";
 
@@ -58,7 +58,7 @@ const page=document.body.dataset.page;
 async function loadPageModules(){
  const id=new URLSearchParams(location.search).get("id");
  if(page==="interview"){
-  ({initInterview}=await import("./interview-ui.js?v=20261130-nav-2"));
+  ({initInterview}=await import("./interview-ui.js?v=20261201-cleanup-2"));
   return;
  }
  if(page==="certifications"){
@@ -68,11 +68,11 @@ async function loadPageModules(){
   ]);
   ({certifications,certificationPaths}=certModule);
   ({renderCertificateCard,renderCertificateDetail}=certUI);
-  if(id&&certifications.some(item=>item.id===id))({jobs}=await import("./jobs.js?v=20261129-cleanup-1"));
+  if(id&&certifications.some(item=>item.id===id))({jobs}=await import("./jobs.js?v=20261201-cleanup-2"));
   return;
  }
  if(page==="jobs"){
-  const jobModule=await import("./jobs.js?v=20261129-cleanup-1");
+  const jobModule=await import("./jobs.js?v=20261201-cleanup-2");
   ({jobs,jobComparisons,jobGuidance,jobGroups,jobLearningDocs}=jobModule);
   if(id&&jobs.some(item=>item.id===id)){
    const [docModule,certModule]=await Promise.all([
@@ -88,7 +88,7 @@ async function loadPageModules(){
   const docModule=await import("./docs.js?v=20261129-cleanup-1");
   ({docs,docCategories,docFlows,findDocForSkill}=docModule);
   if(id&&docs.some(item=>item.id===id)){
-   ({jobs}=await import("./jobs.js?v=20261129-cleanup-1"));
+   ({jobs}=await import("./jobs.js?v=20261201-cleanup-2"));
   }
  }
 }
@@ -134,7 +134,7 @@ render();
 }
  await initPortalShell();
  if(page==="jobs"){
-  const {initJobGuide}=await import("./job-guide-ui.js?v=20261129-cleanup-1");
+  const {initJobGuide}=await import("./job-guide-ui.js?v=20261201-cleanup-2");
   initJobGuide();
  }
 }

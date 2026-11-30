@@ -52,7 +52,7 @@ assert.match(read("admin/js/unified-users.mjs"),/const esc=v=>String/,"unified d
 assert.match(loader,/import\("\.\/portal-auth\.mjs/);
 const authVersion=loader.match(/portal-auth\.mjs\?v=([^"]+)/)?.[1];
 assert.ok(authVersion,"shared auth module is versioned");
-for(const page of ["my-learning","teacher-learning","room","help","mypage"])
+for(const page of ["my-learning","room","help","mypage"])
  assert.ok(read(page+".html").includes("portal-auth.mjs?v="+authVersion),"direct auth import matches shared module on "+page);
 
 assert.match(source,/portal_learning_access/);

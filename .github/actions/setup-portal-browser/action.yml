@@ -1,0 +1,17 @@
+name: Setup portal browser QA
+description: Install pinned Playwright and the selected engine for isolated portal tests.
+inputs:
+  engine:
+    description: Browser engine
+    default: chromium
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ENGINE: ${{ inputs.engine }}
+      run: |
+        set -euo pipefail
+        case "$ENGINE" in chromium|firefox|webkit) ;; *) echo "Unsupported browser engine"; exit 1;; esac
+        npm install --no-save --no-package-lock playwright@1.56.1
+        npx playwright install --with-deps "$ENGINE"

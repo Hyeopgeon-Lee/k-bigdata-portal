@@ -28,7 +28,7 @@ const pages=readdirSync(root,{recursive:true}).filter(p=>p.endsWith('.html')&&p.
 for(const page of pages){
  const html=readFileSync(new URL(page.replaceAll('\\','/'),root),'utf8');
  const pageId=page.replace(/\.html$/,'');
-  if(!portalPages[pageId]){
+  if(!portalPages[pageId]||pageId==='teacher-learning'){
    // Admin routes have a separate role-gated shell tested by admin-isolation.
    assert.match(html,/<meta name="robots" content="noindex,\s*nofollow(?:,\s*noarchive)?">/,page);
    continue;
