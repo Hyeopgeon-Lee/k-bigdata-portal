@@ -19,22 +19,42 @@ function stdio(stdin='',limit=MAX_OUTPUT){
  const stdout=outputBuffer(limit),stderr=outputBuffer(limit);
  return {stdout,stderr,fds:[new OpenFile(new File(enc.encode(stdin),{readonly:true})),new ConsoleStdout(b=>stdout.write(b)),new ConsoleStdout(b=>stderr.write(b))]};
 }
-// Accept ordinary GNU/ustar archives. Reject unsafe paths, unsupported entries,
-// truncated data and unreasonably large archives. The archive is a pinned asset.
+// The upstream SDK is a POSIX PAX tar archive (extended paths and timestamps).
+// Respect PAX/GNU long path records without extracting to a host filesystem.
+function paxFields(data){
+ const fields=Object.create(null);let p=0;
+ while(p<data.length){
+  const space=data.indexOf(32,p);if(space<0)throw Error('INVALID_PAX_RECORD');
+  const length=Number(dec.decode(data.subarray(p,space))),end=p+length;
+  if(!Number.isSafeInteger(length)||end<=space+1||end>data.length||data[end-1]!==10)throw Error('INVALID_PAX_RECORD');
+  const field=dec.decode(data.subarray(space+1,end-1)),eq=field.indexOf('=');
+  if(eq<1)throw Error('INVALID_PAX_FIELD');fields[field.slice(0,eq)]=field.slice(eq+1);p=end;
+ }
+ return fields;
+}
 export function parseSysroot(bytes){
  if(!(bytes instanceof Uint8Array)||bytes.length>100*1024*1024)throw Error('INVALID_SYSROOT');
- const files=[],seen=new Set();
+ const files=[],seen=new Set();let extended={};
  for(let p=0;p+512<=bytes.length;){
   const h=bytes.subarray(p,p+512);if(h.every(b=>b===0))break;
   const str=(a,b)=>dec.decode(h.subarray(a,b)).split('\0')[0].trim();
-  const name=str(0,100),prefix=h[262]===0?str(345,500):"",raw=(prefix?prefix+'/':'')+name;
-  const path=raw.replace(/^\.\//,'').replace(/^\/+|\/+$/g,'');
+  const name=str(0,100),prefix=h[262]===0?str(345,500):"",headerName=(prefix?prefix+'/':'')+name;
   const sizeText=str(124,136);if(!/^[0-7]+$/.test(sizeText))throw Error('INVALID_TAR_SIZE');
   const size=parseInt(sizeText,8),start=p+512,type=h[156];
-  if(!Number.isSafeInteger(size)||start+size>bytes.length||path.split('/').some(x=>x==='..'||(x==='.'&&type!==53))||path.includes('\\'))throw Error('INVALID_TAR_ENTRY');
-  if((type===0||type===48)&&!path.split('/').at(-1).startsWith('._')){if(!path)throw Error('INVALID_TAR_PATH');if(seen.has(path))throw Error('DUPLICATE_TAR_ENTRY');seen.add(path);files.push([path,bytes.subarray(start,start+size)]);}
-  else if(type!==53&&type!==48&&type!==0)throw Error('UNSUPPORTED_TAR_ENTRY '+raw);
-  p=start+Math.ceil(size/512)*512;
+  if(!Number.isSafeInteger(size)||start+size>bytes.length)throw Error('INVALID_TAR_ENTRY');
+  const data=bytes.subarray(start,start+size);p=start+Math.ceil(size/512)*512;
+  if(type===120){extended={...extended,...paxFields(data)};continue;}
+  if(type===103){paxFields(data);continue;} // global metadata (timestamps, ownership) is not needed
+  if(type===76){extended.path=dec.decode(data).split('\0')[0].replace(/\n$/,'');continue;}
+  if(type===75)continue; // GNU long link target; symlinks are not exposed
+  const raw=extended.path||headerName;
+  if(extended.size!==undefined&&Number(extended.size)!==size)throw Error('UNSUPPORTED_PAX_SIZE');
+  extended={};
+  const path=raw.replace(/^\.\//,'').replace(/^\/+|\/+$/g,'');
+  if(path.split('/').some(x=>x==='..'||(x==='.'&&type!==53))||path.includes('\\')||path.includes('\0'))throw Error('INVALID_TAR_ENTRY');
+  if((type===0||type===48)&&!path.split('/').at(-1).startsWith('._')){
+   if(!path)throw Error('INVALID_TAR_PATH');if(seen.has(path))throw Error('DUPLICATE_TAR_ENTRY');seen.add(path);files.push([path,data]);
+  }else if(![0,48,53,49,50].includes(type))throw Error('UNSUPPORTED_TAR_ENTRY '+raw);
  }
  if(!files.length)throw Error('EMPTY_SYSROOT');
  return files;
