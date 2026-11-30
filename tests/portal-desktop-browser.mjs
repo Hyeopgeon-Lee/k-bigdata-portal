@@ -61,9 +61,15 @@ async function inspect(path,width,variant,role){
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(bases[variant]+'/'+path+queryFor(path),{waitUntil:'domcontentloaded',timeout:30000});
-  if(role==='admin'&&path!=='mypage.html')await page.waitForFunction(()=>document.documentElement.dataset.adminAccess==='approved',null,{timeout:20000});
+  if(role==='admin'&&path!=='mypage.html'){
+   await page.waitForFunction(()=>document.documentElement.dataset.adminAccess==='approved'&&!document.getElementById('learning-lock'),null,{timeout:20000});
+   await page.locator('#admin-secure').waitFor({state:'visible'});
+   if(['teacher-learning.html','admin/learning.html'].includes(path))await page.locator('#learning-grade-overview .learning-viz').waitFor({state:'visible'});
+  }
   else if(path.startsWith('alumni/')&&path!=='alumni/event-unsubscribe.html')await page.waitForFunction(()=>document.documentElement.dataset.alumniPortalAuth==='approved',null,{timeout:20000});
   else if(!path.includes('/'))await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'&&!document.querySelector('script[data-module]')&&!document.getElementById('learning-lock'),null,{timeout:20000});
+  if(path==='alumni/contact.html')await page.locator('#contact-form').waitFor({state:'visible'});
+  if(path==='alumni/detail.html')await page.locator('#detail').waitFor({state:'visible'});
   if(path==='mypage.html'){
    await page.waitForFunction(()=>document.querySelector('#my-page-name')?.textContent==='Student');
    if(role==='student'){
