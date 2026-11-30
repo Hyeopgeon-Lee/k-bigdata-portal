@@ -1,7 +1,7 @@
 import {normalizeSubject,summarizeWritten,writtenDashboard,writtenConfig,writtenPeriodChart} from "./written-dashboard.mjs?v=20261127-written-parity-v3";
 import {createMockExam} from "./written-mock.mjs?v=20261128-performance-1";
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
-import {createQuestionBrowser} from "./question-browser.js?v=20261124-subject-filter-v2";
+import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-1";
 import {reviewControls} from "./study-review.js?v=20261129-cleanup-1";
 import {loadWrittenExamQuestions,loadWrittenDetails} from "./written-exam-data.mjs?v=20261128-performance-1";
 import {adjacentWrittenQuestion} from "./written-exam-navigation.mjs?v=20261124-next-fix-1";
@@ -185,6 +185,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
   $("main").classList.remove("qb-browsing");
  }
  function selectView(next){
+  if(next!=="bank"&&next!=="home")browser?.clearDetail();
   questionLoad++;
   finalizeAttempt();attempt=null;
   if(mock?.isActive())mock.stop();
@@ -310,6 +311,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
   const q=bank.find(item=>item.id===id);if(!q)return;
   if(current?.id===id&&!fresh)return;
   const request=++questionLoad;
+  browser?.enterDetail(id,items||queue,queueKind);
   // Fetch a selected round in a single batch; subsequent questions are instant.
   if(!hydrated.has(id)){
    status.textContent="문제를 불러오는 중입니다…";
@@ -475,7 +477,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
   }
   if(name==="show-answer"){toggleAnswer();return;}
   if(name==="answer-jump"){scrollToQuizAnswer(root);return;}
-  if(name==="back"||name==="bank-view"){selectView("bank");return;}
+  if(name==="back"||name==="bank-view"){if(current)browser.returnToList();else selectView("bank");return;}
   if(name==="home-view"){selectView("home");return;}
   if(name==="wrong-view"){selectView("wrong");return;}
   if(name==="progress-view"){selectView("progress");return;}
@@ -490,7 +492,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
     queue=target.queue;
     queueIndex=target.index;
     openQuestion(target.question.id);
-   }else if(direction===1&&queueKind==="bank")selectView("bank");
+   }else if(direction===1&&queueKind==="bank")browser.returnToList();
    else if(direction===1){
     finalizeAttempt();const count=queue.filter(q=>solved(q.id)).length;selectView("progress");
     root.innerHTML='<section class="bank-empty"><h2 tabindex="-1">학습 완료</h2><p>'+count+'문제를 연습했습니다.</p>'+action("progress-view","학습현황")+action("wrong-view","오답노트")+'</section>';
@@ -621,6 +623,9 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
   };
   browser=createQuestionBrowser({
    title:label+" 필기 기출문제",questions:bank,
+   navigation:{canNavigate:()=>!mock?.isActive(),onReturn(){selectView("bank");browser.show();},onForward(q,items,kind){
+     view="bank";queue=items;queueIndex=items.findIndex(item=>item.id===q.id);queueKind=kind||"bank";openQuestion(q.id);
+   }},
    category:q=>String(q.year),categoryLabel:y=>y+"년",
    initialCategory:chosenYear,preferInitialCategory:true,
    extraCategories:[...new Set(archiveSessions.map(s=>String(s.year)))],
@@ -667,7 +672,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
    notice.className="written-empty-notice";notice.textContent="등록된 문제가 없습니다.";
    section.querySelector(".qb-list").before(notice);
   }
-  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>selectView(b.dataset.view)));
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="bank"&&current)browser.returnToList();else selectView(b.dataset.view);}));
   const requested=new URLSearchParams(location.search).get("id");
   if(requested&&bank.some(q=>q.id===requested)){queue=bank;queueIndex=bank.findIndex(q=>q.id===requested);queueKind="bank";openQuestion(requested);}
   else selectView("bank");

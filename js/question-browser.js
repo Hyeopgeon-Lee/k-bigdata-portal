@@ -1,8 +1,9 @@
+import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-1";
 /* Shared entry screen for all three question banks. */
-export function createQuestionBrowser({title, questions, category, categoryLabel, describe, searchText, openQuestion, scope, initialCategory="", preferInitialCategory=false, onCategoryChange=null, secondaryFilter=null, additionalFilter=null, extraCategories=[], metaText=null,progressFor=null}) {
+export function createQuestionBrowser({title, questions, category, categoryLabel, describe, searchText, openQuestion, scope, initialCategory="", preferInitialCategory=false, onCategoryChange=null, secondaryFilter=null, additionalFilter=null, extraCategories=[], metaText=null,progressFor=null,navigation=null}) {
   const main=document.querySelector("main");
   const section=document.createElement("section");
-  section.className="question-browser";
+  section.className="question-browser"+(navigation?" qb-numbered":"");
   section.hidden=true;
   section.innerHTML=`
     <h2 class="qb-heading"></h2>
@@ -19,7 +20,7 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
       <p class="qb-progress-hint">풀이 횟수와 최근 날짜는 로그인한 계정의 서버 기록 기준입니다. 기기 기록은 별도로 표시합니다.</p>
     </div>
     <div class="qb-list"><header><h2>문제 목록 <span role="status"></span></h2><button type="button" class="qb-random"></button></header>
-      <ol></ol><nav aria-label="문제 목록 페이지"><button type="button">이전</button><span></span><button type="button">다음</button></nav>
+      <ol></ol><nav class="qb-mobile-nav" aria-label="문제 목록 페이지"><button type="button">이전</button><span></span><button type="button">다음</button></nav>
     </div>`;
   (main.querySelector(".portal-page-intro")||main.querySelector(".portal-service-nav")).after(section);
   section.querySelector(".qb-heading").textContent=title;
@@ -30,8 +31,11 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
   if(!progressFor){progressControls.hidden=true;section.querySelector(".qb-progress-hint").hidden=true;}
   const list=section.querySelector("ol"),status=section.querySelector("[role=status]");
   const nav=section.querySelector("nav"),[prev,next]=nav.querySelectorAll("button");
+  const desktopNav=document.createElement("nav");
+  if(navigation){desktopNav.className="study-page-nav";nav.after(desktopNav);}
+  const marker=()=>history.state?.studyQuestion;
   const saved=history.state?.questionBrowser||{};
-  let selected=preferInitialCategory?initialCategory:(saved.selected??initialCategory), page=saved.page||0, activeId=saved.activeId||"", scroll=saved.scroll||0;
+  let selected=preferInitialCategory?initialCategory:(saved.selected??initialCategory), page=Number.isInteger(saved.page)?Math.max(0,saved.page):0, activeId=saved.activeId||"", scroll=saved.scroll||0;
   let selectedSecondary=secondaryFilter?(secondaryFilter.initialValue??saved.secondary??""):"";
   let progressFilter=["all","unseen","done"].includes(saved.progressFilter)?saved.progressFilter:"all";
   let selectedAdditional=additionalFilter?(saved.additional||""):"";
@@ -62,7 +66,7 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
       chip.onclick=()=>{
         selectedSecondary=option.value;page=0;
         secondaryFilter.onChange?.(selectedSecondary);
-        render();
+        render();if(navigation)remember();
       };
     }
   }
@@ -86,9 +90,51 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
   for(const button of progressControls.querySelectorAll("button")){
     button.onclick=()=>{progressFilter=button.dataset.progress;page=0;render();remember();};
   }
+  function snapshot(){return {selected,secondary:selectedSecondary,additional:selectedAdditional,progressFilter,query:search.value,page,activeId,scroll,ids};}
   function remember(){
-    history.replaceState({...history.state,questionBrowser:{selected,secondary:selectedSecondary,additional:selectedAdditional,progressFilter,query:search.value,page,activeId,scroll,ids}},"");
+    history.replaceState({...history.state,questionBrowser:snapshot()},"");
   }
+  function enterDetail(id,queue=[],kind="bank"){
+    if(!navigation)return;
+    const url=new URL(location.href),state={...history.state,questionBrowser:snapshot()},queueIds=queue.map(q=>q.id);
+    if(!queueIds.includes(id))queueIds.unshift(id);
+    if(marker()?.view!=="detail"){
+      const listURL=new URL(url);listURL.searchParams.delete("id");listURL.searchParams.delete("share");
+      history.replaceState({...state,studyQuestion:{view:"list"},questionBrowser:{...snapshot(),ids:[]}},"",listURL);
+      url.searchParams.set("id",id);
+      history.pushState({...state,studyQuestion:{view:"detail",id,ids:queueIds,kind}},"",url);
+    }else{
+      url.searchParams.set("id",id);
+      history.replaceState({...state,studyQuestion:{view:"detail",id,ids:queueIds,kind}},"",url);
+    }
+  }
+  function returnToList(){
+    if(navigation&&marker()?.view==="detail")history.back();
+    else navigation?.onReturn();
+  }
+  function clearDetail(){
+    if(navigation&&marker()?.view==="detail"){
+      history.replaceState({...history.state,studyQuestion:null},"");
+    }
+  }
+  if(navigation)window.addEventListener("popstate",event=>{
+    const target=event.state?.studyQuestion;
+    if(!target||navigation.canNavigate?.()===false)return;
+    const state=event.state?.questionBrowser;
+    if(state){
+      selected=state.selected||"";selectedSecondary=state.secondary||"";selectedAdditional=state.additional||"";
+      progressFilter=state.progressFilter||"all";search.value=state.query||"";page=Math.max(0,state.page||0);
+      activeId=state.activeId||"";scroll=state.scroll||0;ids=state.ids||[];
+      const dropdown=section.querySelector("#qb-additional-select");if(dropdown)dropdown.value=selectedAdditional;
+    }
+    if(target.view==="list"){navigation.onReturn();return;}
+    if(target.view==="detail"){
+      const q=questions.find(q=>q.id===target.id);if(!q){navigation.onReturn();return;}
+      const byId=new Map(questions.map(q=>[q.id,q]));
+      const queue=(target.ids||[]).map(id=>byId.get(id)).filter(Boolean);
+      hide();navigation.onForward(q,queue.length?queue:[q],target.kind);
+    }
+  });
   function selectCategory(key){
     if(key!==""&&!categories.includes(key))return;
     selected=key;page=0;render();remember();onCategoryChange?.(key);
@@ -140,20 +186,22 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
     if(!items.length){const li=document.createElement("li");li.className="qb-empty";li.textContent="조건에 맞는 문제가 없습니다.";list.append(li);}
     nav.hidden=pages<=1;prev.disabled=page===0;next.disabled=page+1>=pages;
     nav.querySelector("span").textContent=(page+1)+" / "+pages;
+    if(navigation)renderStudyPagination(desktopNav,{page,total:items.length,pageSize:10,onChange:goPage});
   }
   function show(restore=true){
     section.hidden=false;main.classList.add("qb-browsing");ids=[];render();remember();
-    const url=new URL(location.href);url.searchParams.delete("id");history.replaceState(history.state,"",url);
+    const url=new URL(location.href);url.searchParams.delete("id");history.replaceState(navigation?{...history.state,studyQuestion:{view:"list"}}:history.state,"",url);
     if(restore){
       const target=[...list.querySelectorAll("button")].find(b=>b.dataset.id===activeId)||search;
       target.focus({preventScroll:true});window.scrollTo(0,scroll);
     }
   }
   function hide(){section.hidden=true;main.classList.remove("qb-browsing");}
-  search.oninput=()=>{page=0;render();};
-  function turn(delta){page+=delta;render();list.querySelector("button")?.focus();}
+  search.oninput=()=>{page=0;render();if(navigation)remember();};
+  function goPage(target){page=Math.max(0,target);render();if(navigation)remember();list.querySelector("button")?.focus();}
+  function turn(delta){goPage(page+delta);}
   prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
-  clear.onclick=()=>{search.value="";page=0;render();search.focus();};
+  clear.onclick=()=>{search.value="";page=0;render();if(navigation)remember();search.focus();};
   random.onclick=()=>{
     const shuffled=[...items];
     for(let i=shuffled.length-1;i>0;i--){
@@ -170,5 +218,5 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
     hide();openQuestion(lookup.get(id),set);return true;
   }
   document.body.classList.add("shared-question-bank");
-  return {show,resume,refresh:render,selectCategory};
+  return {show,resume,refresh:render,selectCategory,enterDetail,returnToList,clearDetail};
 }

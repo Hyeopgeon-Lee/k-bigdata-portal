@@ -1,0 +1,53 @@
+name: Study navigation QA
+on:
+  push:
+    paths:
+      - 'js/question-browser.js'
+      - 'js/study-pagination.js'
+      - 'css/study-pagination.css'
+      - 'js/interview-*.js'
+      - 'js/coding.js'
+      - 'js/practical-ui.js'
+      - 'js/written-exam-ui.mjs'
+      - 'tests/study-*'
+      - '.github/workflows/study-navigation-qa.yml'
+  pull_request:
+    paths:
+      - 'js/question-browser.js'
+      - 'js/study-pagination.js'
+      - 'css/study-pagination.css'
+      - 'js/interview-*.js'
+      - 'js/coding.js'
+      - 'js/practical-ui.js'
+      - 'js/written-exam-ui.mjs'
+      - 'tests/study-*'
+      - '.github/workflows/study-navigation-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/study-pagination.test.mjs tests/quiz-list-progress.test.mjs tests/quiz-unified.test.mjs tests/interview-session.test.mjs tests/interview-mobile.test.mjs tests/industrial-written-ui.test.mjs tests/coding-page.test.mjs tests/practical-mobile.test.mjs tests/learning-tracking.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Responsive page navigation and browser back/forward
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-navigation.log 2>&1 &
+          node tests/study-navigation-browser.mjs
+      - name: Attach screenshots and computed styles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-navigation-evidence
+          path: ui-screenshots/study-navigation
+          if-no-files-found: ignore

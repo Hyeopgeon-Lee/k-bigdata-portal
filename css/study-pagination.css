@@ -1,0 +1,13 @@
+/* One PC pagination contract for all learning banks; mobile controls stay intact. */
+.study-page-nav[hidden]{display:none!important}
+.study-page-nav{display:none!important}
+@media(min-width:801px){
+ .study-page-nav:not([hidden]){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 16px;border-top:1px solid #e4eaf1;grid-column:1/-1;min-width:0}
+ .study-page-nav .study-page-summary{margin:0;color:#52657a;font-size:13px;line-height:1.5;text-align:center}
+ .study-page-nav .study-page-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}
+ .study-page-nav .study-page-buttons button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:44px;min-height:44px;padding:6px 10px;margin:0;border:1px solid #b9c6d4;border-radius:8px;background:#fff;color:#193552;font-family:inherit;font-size:15px;font-weight:650;line-height:1.4;cursor:pointer}
+ .study-page-nav .study-page-buttons button[aria-current="page"]{background:#193b63;border-color:#193b63;color:#fff}
+ .study-page-nav .study-page-buttons button:disabled{opacity:.45;cursor:default}
+ .study-page-nav .study-page-buttons button:focus-visible{outline:3px solid #82ace3;outline-offset:2px}
+ .question-browser.qb-numbered .qb-mobile-nav{display:none!important}
+}
