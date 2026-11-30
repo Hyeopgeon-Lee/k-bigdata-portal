@@ -106,6 +106,11 @@ async function inspect(path,width,variant,role){
   const comparisons={};
   if(path==='my-learning.html'&&variant==='after'){
    const panels=[['c',C_HEADING],['java',JAVA_HEADING],['sql',SQL_HEADING]];
+   const sqlProgress=page.locator('#learn-subjects .learn-progress-item').filter({has:page.locator('progress[aria-label="SQL 진도"]')});
+   assert.equal(await sqlProgress.count(),1,'one SQL progress card');
+   assert.equal(await sqlProgress.locator('progress').getAttribute('max'),'100');
+   const progressBounds=await sqlProgress.boundingBox();
+   assert.ok(progressBounds&&progressBounds.width>0&&progressBounds.x>=0&&progressBounds.x+progressBounds.width<=snapshot.viewport+1,'SQL progress fits viewport');
    for(const [lang,heading] of panels){
     const panel=page.locator('.learn-'+lang+'-summary');
     if(!snapshot.headings.includes(heading))continue;
@@ -128,9 +133,11 @@ async function inspect(path,width,variant,role){
    // elements with only newly introduced summaries temporarily hidden.
    for(const keys of [['c'],['java'],['sql'],['c','java'],['c','sql'],['java','sql'],['c','java','sql']]){
     const selectors=keys.map(lang=>'.learn-'+lang+'-summary').join(',');
+    if(keys.includes('sql'))await sqlProgress.evaluateAll(els=>els.forEach(el=>el.style.setProperty('display','none','important')));
     await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.setProperty('display','none','important')));
     comparisons[keys.join(',')]=await capture();
     await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
+    if(keys.includes('sql'))await sqlProgress.evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
    }
   }
   return {...snapshot,comparisons,errors,path:page.url().split('/').slice(3).join('/')};
