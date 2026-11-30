@@ -3,6 +3,7 @@
  * turning autocomplete on helps with syntax without revealing problem answers.
  */
 export const completionCatalog = Object.freeze({
+  sql: ["SELECT","FROM","WHERE","INSERT","INTO","VALUES","UPDATE","SET","DELETE","AND","OR","IS NULL","IS NOT NULL","ORDER BY","GROUP BY","HAVING","JOIN","LEFT JOIN","COUNT","SUM","AVG","MIN","MAX","DISTINCT","LIMIT","OFFSET","IN","BETWEEN","LIKE","CASE","EXISTS"].map(k=>[k,"SQL","SQL 키워드"]),
   c: [
     ["printf", "함수", "표준 출력"],
     ["scanf", "함수", "표준 입력"],

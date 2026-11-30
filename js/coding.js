@@ -2,13 +2,14 @@ import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisc
 import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
-import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261201-java-v1";
+import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261201-sql-v1";
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
 import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=20261129-cleanup-1";
-import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261128-performance-1";
+import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261201-sql-v1";
 import {getUbuntuRelatedOptions} from "../data/coding-ubuntu-command-reference.js?v=20261111-command-options-1";
 import {learningReportUrl} from "./learning-report.js?v=20261020-study-share-1";
-import {mountPythonJudge,mountCJudge,mountJavaJudge} from "./python-judge-ui.mjs?v=20261201-java-v2";
+import {mountPythonJudge,mountCJudge,mountJavaJudge,mountSQLJudge} from "./python-judge-ui.mjs?v=20261201-sql-v1";
+import {fetchLatestSQLAnswer,sqlPracticeHelp} from "./sql-judge-record.mjs?v=20261201-sql-v1";
 import {fetchLatestJavaAnswer,javaPracticeHelp} from "./java-judge-record.mjs?v=20261201-java-v1";
 import {fetchLatestCAnswer,cPracticeHelp} from "./c-judge-record.mjs?v=20261130-c17-v1";
 import {fetchLatestPythonAnswer,pythonPracticeHelp} from "./python-judge-record.mjs?v=20261130-python-solve-types-1";
@@ -22,6 +23,7 @@ async function loadLanguage(language){
   if(language==="java")full=(await import("../data/coding-java-98.js?v=20261130-beginner-1")).javaProblems;
   if(language==="c"){const [f,a]=await Promise.all([import("../data/coding-c-foundations.js?v=20261130-beginner-1"),import("../data/coding-c-advanced.js?v=20261130-beginner-1")]);full=[...f.cFoundationProblems,...a.cAdvancedProblems];}
   if(language==="python"){const [f,a]=await Promise.all([import("../data/coding-python-foundations.js?v=20261130-beginner-1"),import("../data/coding-python-advanced.js?v=20261130-beginner-1")]);full=[...f.pythonFoundationProblems,...a.pythonAdvancedProblems];}
+  if(language==="sql"){full=(await import("../data/coding-sql-foundations.js?v=20261201-sql-v1")).sqlProblems;}
   if(language==="linux"){full=(await import("../data/coding-ubuntu-ppt.js?v=20261111-vim-reference-1")).ubuntuPptProblems;lsOptionRows=full.find(p=>p.id==="LINUX-004")?.commandParts||[];}
   const byId=new Map([...sample,...full].map(q=>[q.id,q]));
   for(const q of codingProblems.filter(q=>q.language===language)){const detail=byId.get(q.id);if(!detail)throw Error("문제 상세 누락: "+q.id);Object.assign(q,detail);}
@@ -114,8 +116,8 @@ const vimReferenceRows = [
 ];
 
 const $ = selector => document.querySelector(selector);
-const labels = {java:"Java", c:"C언어", python:"Python", linux:"Ubuntu"};
-const targets = {java:100, c:100, python:100, linux:50};
+const labels = {java:"Java", c:"C언어", python:"Python", sql:"SQL", linux:"Ubuntu"};
+const targets = {java:100, c:100, python:100, sql:100, linux:50};
 const DONE_KEY = "kbigdata:coding:done:v1";
 const DRAFT_PREFIX = "kbigdata:coding:draft:v1:";
 const AUTOCOMPLETE_KEY = "kbigdata:coding:autocomplete:v1";
@@ -139,7 +141,7 @@ const setSafe = (key, value) => {
 const knownIds = new Set(codingProblems.map(p => p.id));
 let doneIds = new Set();
 let codingProgress;
-const hasLocalDone=id=>!(/^(PY|C|JAVA)-/.test(String(id)))&&doneIds.has(id);
+const hasLocalDone=id=>!(/^(PY|C|JAVA|SQL)-/.test(String(id)))&&doneIds.has(id);
 try {
   const saved = JSON.parse(getSafe(DONE_KEY, "[]"));
   if (Array.isArray(saved)) doneIds = new Set(saved.filter(id => knownIds.has(id)));
@@ -262,26 +264,27 @@ function resetReveal(id, buttonId) {
   $(buttonId).setAttribute("aria-expanded","false");
 }
 function updateUbuntuGuide(q) {
-  const isUbuntu = q.language === "linux";
+  const isUbuntu = q.language === "linux", isSQL=q.language==="sql";
   const guide = isUbuntu ? q : null;
   document.body.classList.toggle("coding-ubuntu-mode",isUbuntu);
   document.body.classList.toggle("coding-ubuntu-terminal-demo",isUbuntu);
-  $("#coding-work-heading").textContent = isUbuntu ? "명령어 직접 작성" : "직접 코딩하기";
-  $("#coding-input-label").textContent = isUbuntu ? "초기 실행 환경" : "입력 예제";
-  $("#coding-output-label").textContent = isUbuntu ? "예상 실행 결과" : "출력 예제";
+  $("#coding-work-heading").textContent = isUbuntu ? "명령어 직접 작성" : isSQL?"SQL 직접 작성":"직접 코딩하기";
+  $("#coding-input-label").textContent = isUbuntu ? "초기 실행 환경" : isSQL?"초기 테이블":"입력 예제";
+  $("#coding-output-label").textContent = isUbuntu ? "예상 실행 결과" : isSQL?(q.kind==="SELECT"?"예상 조회 결과":"변경 후 테이블"):"출력 예제";
   $("#coding-answer-button").textContent = isUbuntu ? "정답 명령어 및 해설" : "정답과 줄별 주석";
-  $("#coding-answer-heading").textContent = isUbuntu ? "정답 명령어" : "정답 코드와 한 줄 주석";
+  $("#coding-answer-heading").textContent = isUbuntu ? "정답 명령어" : isSQL?"정답 SQL":"정답 코드와 한 줄 주석";
   $("#coding-overall-explanation h3").textContent = isUbuntu ? "Vim 조작 순서" : "전체 해설";
-  $("#coding-copy").textContent = isUbuntu ? "명령어 복사" : "주석 없는 코드 복사";
+  $("#coding-copy").textContent = isUbuntu ? "명령어 복사" : isSQL?"SQL 복사":"주석 없는 코드 복사";
   $("#coding-copy-tip").textContent = ({
     c:"복사한 C 코드를 vim에 붙여 넣어 직접 주석을 작성하고, 터미널에서 gcc 또는 make로 컴파일해 확인하세요.",
     java:"Java 코드를 IntelliJ에서 실행하며 각 줄이 어떤 역할을 하는지 주석으로 설명해 보세요.",
     python:"Python 코드를 VS Code, PyCharm 또는 터미널에서 실행하며 각 줄에 직접 주석을 달아 보세요.",
+    sql:"SQLite 기준으로 SQL을 실행해 조회 또는 변경 후 테이블을 확인하세요.",
     linux:Array.isArray(q.vimSteps) ? "터미널 명령어를 한 줄씩 실행하고, 아래 'Vim 조작 순서'의 키 입력을 따라 하세요." : "Ubuntu 터미널에서 명령어를 한 줄씩 실행하고 결과를 확인하세요."
   })[q.language];
-  $("#coding-editor").placeholder = isUbuntu ? "Ubuntu 터미널에서 사용할 명령어를 직접 작성해 보세요." : "여기에 스스로 정답을 작성해 보세요.";
-  $("#coding-answer-note").hidden = isUbuntu;
-  $("#coding-trace-button").hidden = isUbuntu;
+  $("#coding-editor").placeholder = isUbuntu ? "Ubuntu 터미널에서 사용할 명령어를 직접 작성해 보세요." : isSQL?"SQL 문장 하나를 작성하세요.":"여기에 스스로 정답을 작성해 보세요.";
+  $("#coding-answer-note").hidden = isUbuntu||isSQL;
+  $("#coding-trace-button").hidden = isUbuntu||isSQL;
   // Ubuntu concepts have their own section; Vim keystrokes are shown only once.
   $("#coding-overall-explanation").hidden = isUbuntu ? !Array.isArray(q.vimSteps) || !q.vimSteps.length : !q.explanation;
   $("#coding-ubuntu-guide").hidden = !isUbuntu;
@@ -451,7 +454,7 @@ function renderConsoleText(pre, transcript, isUbuntu) {
 
 // One shared DOM structure for navigation, heading, classification and actions.
 document.getElementById("coding-quiz-nav").innerHTML=quizNavigation({
-  listId:"coding-show-list",counterId:"coding-position",jumpId:"coding-answer-jump",count:"1 / 350"
+  listId:"coding-show-list",counterId:"coding-position",jumpId:"coding-answer-jump",count:"1 / 450"
 });
 document.getElementById("coding-quiz-heading").innerHTML=quizHeading({
   title:"문제 불러오는 중",titleId:"coding-title",
@@ -467,10 +470,11 @@ let codingAttemptId, codingStartedAt=Date.now(), codingHintUsed=false,codingSolu
 const pythonJudge=mountPythonJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
 const cJudge=mountCJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
 const javaJudge=mountJavaJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
-const autoLanguage=q=>["python","c","java"].includes(q?.language);
-const activeJudge=()=>current?.language==="java"?javaJudge:current?.language==="c"?cJudge:pythonJudge;
-const helpStatus=()=>$(current?.language==="java"?"#java-help-status":current?.language==="c"?"#c-help-status":"#python-help-status");
-const practiceHelp=(q,kind=null)=>q.language==="java"?javaPracticeHelp(q.id,kind):q.language==="c"?cPracticeHelp(q.id,kind):pythonPracticeHelp(q.id,kind);
+const sqlJudge=mountSQLJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
+const autoLanguage=q=>["python","c","java","sql"].includes(q?.language);
+const activeJudge=()=>current?.language==="sql"?sqlJudge:current?.language==="java"?javaJudge:current?.language==="c"?cJudge:pythonJudge;
+const helpStatus=()=>$(current?.language==="sql"?"#sql-help-status":current?.language==="java"?"#java-help-status":current?.language==="c"?"#c-help-status":"#python-help-status");
+const practiceHelp=(q,kind=null)=>q.language==="sql"?sqlPracticeHelp(q.id,kind):q.language==="java"?javaPracticeHelp(q.id,kind):q.language==="c"?cPracticeHelp(q.id,kind):pythonPracticeHelp(q.id,kind);
 let dashboard, reviewSession=false;
 let answerHighlighterPromise;
 let questionRequest=0,helpPending=false;
@@ -501,7 +505,7 @@ async function permitPythonHelp(kind,selector){
 }
 async function showQuestion(q) {
   if(!q)return;
-  const request=++questionRequest;pythonJudge.reset();cJudge.reset();javaJudge.reset();helpPending=false;pythonHelpButtons().forEach(b=>b.disabled=false);
+  const request=++questionRequest;pythonJudge.reset();cJudge.reset();javaJudge.reset();sqlJudge.reset();helpPending=false;pythonHelpButtons().forEach(b=>b.disabled=false);
   if(document.body.dataset.codingView!=="question"){current=q;listQuestions();return;}
   browserEntry?.enterDetail(q.id,entrySet||matching(),reviewSession?"review":"bank");
   try{await loadLanguage(q.language);}
@@ -532,7 +536,7 @@ async function showQuestion(q) {
   renderExtraExamples(q);
   $("#coding-editor").value = autoLanguage(q)?"":getSafe(DRAFT_PREFIX + q.id);
   $(".coding-notice").textContent=autoLanguage(q)?"코드를 작성한 뒤 코드 실행 버튼을 누르면 즉시 자동 채점합니다. 제출 전 코드는 브라우저에 저장하지 않습니다.":"직접 작성한 답을 정답·해설과 비교한 뒤 내 풀이 결과를 선택하세요.";
-  pythonJudge.reset(q.language==="python");cJudge.reset(q.language==="c");javaJudge.reset(q.language==="java");
+  pythonJudge.reset(q.language==="python");cJudge.reset(q.language==="c");javaJudge.reset(q.language==="java");sqlJudge.reset(q.language==="sql");
   if(autoLanguage(q)){
     const identity=globalThis.portalVerifiedUserId;
     helpStatus().textContent="열람 이력을 확인하는 중…";
@@ -546,7 +550,7 @@ async function showQuestion(q) {
   }else helpStatus().textContent="";
   if(!$("#coding-editor").value){
     const questionId=q.id;
-    const restore=q.language==="java"?fetchLatestJavaAnswer(questionId):q.language==="c"?fetchLatestCAnswer(questionId):q.language==="python"?fetchLatestPythonAnswer(questionId):fetchCloudDraft("coding",questionId);
+    const restore=q.language==="sql"?fetchLatestSQLAnswer(questionId):q.language==="java"?fetchLatestJavaAnswer(questionId):q.language==="c"?fetchLatestCAnswer(questionId):q.language==="python"?fetchLatestPythonAnswer(questionId):fetchCloudDraft("coding",questionId);
     void restore.then(text=>{
       if(!text||request!==questionRequest||current.id!==questionId||$("#coding-editor").value)return;
       $("#coding-editor").value=text;
@@ -556,7 +560,7 @@ async function showQuestion(q) {
   $("#coding-hint-text").textContent = q.hint;
   $("#coding-code").textContent = q.code;
   const answerFrame = $("#coding-code").closest(".coding-code");
-  const answerFiles = {java:"Main.java",c:"main.c",python:"main.py"};
+  const answerFiles = {java:"Main.java",c:"main.c",python:"main.py",sql:"query.sql"};
   answerFrame.classList.toggle("coding-code--ide", Boolean(answerFiles[q.language]));
   if (answerFiles[q.language]) answerFrame.dataset.filename = answerFiles[q.language];
   else delete answerFrame.dataset.filename;
@@ -709,7 +713,7 @@ $("#coding-editor").addEventListener("input", event => {
   debounceCloudDraft("coding",current.id,event.target.value);
 });
 function restoreCodingList(){
-  questionRequest++;pythonJudge.reset();cJudge.reset();javaJudge.reset();dashboard?.showBank();reviewSession=false;entrySet=null;
+  questionRequest++;pythonJudge.reset();cJudge.reset();javaJudge.reset();sqlJudge.reset();dashboard?.showBank();reviewSession=false;entrySet=null;
   document.body.dataset.codingView="list";browserEntry.show();
 }
 function openCodingList(){browserEntry.returnToList();}
@@ -820,7 +824,7 @@ codingProgress=createLearningProgressStore({
  onChange:()=>{browserEntry?.refresh();updateSummary();listQuestions();}
 });
 browserEntry=createQuestionBrowser({
- title:"기초 350제",questions:codingProblems,category:q=>q.language,categoryLabel:key=>labels[key],
+ title:"기초 450제",questions:codingProblems,category:q=>q.language,categoryLabel:key=>labels[key],
  navigation:{onReturn:restoreCodingList,onForward(q,items,kind){
    dashboard?.showBank();reviewSession=kind==="review";entrySet=items;document.body.dataset.codingView="question";showQuestion(q);
  }},
@@ -847,7 +851,7 @@ dashboard=mountCodingDashboard({questions:codingProblems,labels,loadQuestion:q=>
 let editorLoad=null;
 function ensureCodingEditor(){
  if(codeEditor||editorLoad)return;
- editorLoad=import("./coding-editor.js?v=20261116-tab4-v1")
+ editorLoad=import("./coding-editor.js?v=20261201-sql-v1")
   .then(({createCodingEditor}) => {
     codeEditor = createCodingEditor({
       textarea:nativeEditor,

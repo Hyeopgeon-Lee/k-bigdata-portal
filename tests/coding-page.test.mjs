@@ -10,6 +10,7 @@ import {pythonFoundationProblems} from '../data/coding-python-foundations.js';
 import {pythonAdvancedProblems} from '../data/coding-python-advanced.js';
 
 
+import {sqlProblems} from '../data/coding-sql-foundations.js';
 import {ubuntuPptProblems} from '../data/coding-ubuntu-ppt.js';
 import {getUbuntuRelatedOptions} from '../data/coding-ubuntu-command-reference.js';
 import {learningReportUrl} from '../js/learning-report.js';
@@ -20,8 +21,8 @@ const js=readFileSync(new URL('../js/coding.js',import.meta.url),'utf8');
 const css=readFileSync(new URL('../css/coding.css',import.meta.url),'utf8');
 const services=readFileSync(new URL('../js/services.js',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const list=[...seeds.filter(p=>p.language!=='linux'),...javaProblems,...cFoundationProblems,...cAdvancedProblems,...pythonFoundationProblems,...pythonAdvancedProblems,...ubuntuPptProblems];
-assert.equal(list.length,350,'all 350 exercises must be present');
+const list=[...seeds.filter(p=>p.language!=='linux'),...javaProblems,...cFoundationProblems,...cAdvancedProblems,...pythonFoundationProblems,...pythonAdvancedProblems,...ubuntuPptProblems,...sqlProblems];
+assert.equal(list.length,450,'all 450 exercises must be present');
 
 const java016=list.find(p=>p.id==='JAVA-016');
 assert.ok(java016,'JAVA-016 is present');
@@ -32,7 +33,7 @@ assert.match(java016.code,/System\.out\.println\(minutes \+ "분 " \+ remain \+ 
 assert.match(java016.explanation,/2분 5초/,'JAVA-016 explanation matches output');
 
 const unique=new Set(list.map(p=>p.id));
-assert.equal(unique.size,350,'exercise IDs must be unique');
+assert.equal(unique.size,450,'exercise IDs must be unique');
 assert.equal(ubuntuPptProblems.length,50,'PPT-based Linux exercises count');
 // A related-option table must be available for every answer:
 // the new shared reference, the existing ls table, or the existing Vim table.
@@ -114,10 +115,10 @@ assert.ok(codingCompletionOptions('java','Sys','',false).some(item=>item.label==
 assert.ok(codingCompletionOptions('linux','mk','',false).some(item=>item.label==='mkdir'));
 assert.ok(codingCompletionOptions('c','va','int variableName = 10;',false).some(item=>item.label==='variableName'));
 
-for(const [lang,target] of Object.entries({java:100,c:100,python:100,linux:50}))
+for(const [lang,target] of Object.entries({java:100,c:100,python:100,sql:100,linux:50}))
   assert.equal(list.filter(p=>p.language===lang).length,target,lang+' count');
-assert.ok(html.includes('기초 프로그래밍·명령어 350제'));
-assert.ok(services.includes('기초 프로그래밍·명령어 350제'));
+assert.ok(html.includes('기초 프로그래밍·명령어 450제'));
+assert.ok(services.includes('기초 프로그래밍·명령어 450제'));
 assert.ok(html.includes('전체 문제')&&html.includes('내 완료'));
 for(const redundant of ['FIRST SEMESTER · CODING FOUNDATIONS','현재 공개된 예제','문제 제작 목표','총 302문제'])
   assert.ok(!html.includes(redundant),'remove redundant: '+redundant);
@@ -147,7 +148,7 @@ assert.deepEqual([...reported.searchParams.keys()],['source','id'],'report link 
 assert.ok(reported.href.length<120,'report link should remain compact');
 assert.equal(learningReportUrl('unknown',{id:'test'}),'');
 assert.match(index, /type="module" src="js\/app\.js\?v=[^"]+"/,'home loads versioned service registry entry');
-console.log('PASS: 350 unique questions including 50 PPT-grounded Linux exercises, difficulty breakdown and unchanged other languages');
+console.log('PASS: 450 unique questions including 50 PPT-grounded Linux exercises, difficulty breakdown and unchanged other languages');
 
 const indexCheck=spawnSync(process.execPath,['scripts/build-learning-indexes.mjs','--check'],{cwd:new URL('../',import.meta.url),encoding:'utf8'});
 assert.equal(indexCheck.status,0,indexCheck.stderr);

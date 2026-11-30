@@ -46,11 +46,11 @@ export const services = [
     aliases:"네이버클라우드 NCP 자격증 Professional 문제풀이 연습문제 시험 준비", featured:false
   },
   {
-    id:"coding", name:"기초 프로그래밍·명령어 350제", englishName:"PROGRAMMING & COMMAND PRACTICE",
+    id:"coding", name:"기초 프로그래밍·명령어 450제", englishName:"PROGRAMMING & COMMAND PRACTICE",
     category:"learning", url:"coding.html", icon:"book", accent:"blue", order:8.5,
-    description:"Java·C·Python 프로그래밍 300문제와 Ubuntu 명령어 50문제를 직접 연습하세요.",
-    shortDescription:"Java·C·Python·Ubuntu 기초 문제풀이",
-    tags:["Java","C언어","Python","Ubuntu","기초 프로그래밍","명령어"], aliases:"기초코딩 코딩 350제 신입생 기초 프로그래밍 명령어 변수 추적 파이썬 C언어 자바 우분투 리눅스 한줄주석", featured:false
+    description:"Java·C·Python 프로그래밍 300문제, SQL 100문제와 Ubuntu 명령어 50문제를 직접 연습하세요.",
+    shortDescription:"Java·C·Python·SQL·Ubuntu 기초 문제풀이",
+    tags:["Java","C언어","Python","SQL","Ubuntu","기초 프로그래밍","명령어"], aliases:"기초코딩 코딩 450제 신입생 기초 프로그래밍 명령어 변수 추적 파이썬 SQL C언어 자바 우분투 리눅스 한줄주석", featured:false
   },
   {
     id:"k-bigdata-hub", name:"K-BigData Hub · GitHub 연동", englishName:"K-BIGDATA HUB",

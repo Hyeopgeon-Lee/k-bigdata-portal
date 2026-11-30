@@ -1,5 +1,5 @@
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
-import {services} from "./services.js?v=20261129-cleanup-1";
+import {services} from "./services.js?v=20261201-sql-v1";
 import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261129-cleanup-1";
 const $=selector=>document.querySelector(selector);
 const esc=v=>String(v??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
@@ -61,7 +61,7 @@ const gradeLayouts=Object.freeze({
  }
 });
 const quickCopy=Object.freeze({
- coding:["기초 프로그래밍·명령어 350제","Java · C · Python · Ubuntu"],
+ coding:["기초 프로그래밍·명령어 450제","Java · C · Python · SQL · Ubuntu"],
  docs:["개발 공식문서","Spring Boot · 클라우드 · AI"],
  jobs:["IT 직무 가이드","목표 직무 탐색"],
  "project-guide":["프로젝트 가이드","기획 · 설계 · 구현"],

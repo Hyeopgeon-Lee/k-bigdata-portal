@@ -13,7 +13,7 @@ const byId=new Map(all.map(x=>[x.id,x]));
 const q=id=>byId.get(id);
 assert.equal(byId.size,350);
 assert.equal(all.length,350);
-for(const spec of codingIndex){
+for(const spec of codingIndex.filter(x=>x.language!=="sql")){
  const p=q(spec.id);
  for(const field of ["id","language","title","topic","level","statement"])assert.equal(p[field],spec[field],spec.id+" "+field);
  for(const field of ["hint","code","explanation"])assert.ok(p[field]?.trim(),p.id+" missing "+field);
