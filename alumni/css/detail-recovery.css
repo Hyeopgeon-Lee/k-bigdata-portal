@@ -2,3 +2,10 @@
 @media(max-width:699px){.detail-grid{gap:.8rem}.detail-head,.detail-card{padding:1rem}.detail-list{grid-template-columns:minmax(6.2rem,40%) minmax(0,1fr);gap:.55rem .75rem}.detail-list dt,.detail-list dd{font-size:.95rem}.detail-actions{display:grid}.detail-actions .button{width:100%}.recovery-links>div{display:grid;grid-template-columns:1fr 1fr}.recovery-links .button{width:100%;padding:.7rem .45rem}.recovery-panel{padding:1rem}.profile-jobs,.profile-news{padding-block:1.25rem}}
 @media(max-width:380px){.detail-list{grid-template-columns:1fr}.detail-list dd{margin-bottom:.35rem}.recovery-links>div{grid-template-columns:1fr}}
 .profile-introduction{white-space:pre-line;line-height:1.85;max-width:100%;overflow-wrap:anywhere}.detail-list dd{white-space:pre-line}
+
+/* The profile may expose only one detail card according to the member's data. */
+@media(min-width:1024px){
+  #detail .detail-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+  #detail .detail-grid>.detail-card:only-child .detail-list{grid-template-columns:minmax(7rem,200px) minmax(0,1fr)}
+  #detail .detail-list{line-height:1.65;gap:.65rem 1rem}
+}
