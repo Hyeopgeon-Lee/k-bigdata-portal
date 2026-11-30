@@ -12,7 +12,7 @@ const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.htm
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
-const C_HEADING='이번 주 C언어 풀이 유형';
+const C_HEADING='이번 주 C언어 풀이 유형',JAVA_HEADING='이번 주 Java 풀이 유형';
 const week='2026-11-23',learning=summarize(week,[
  {bank:'coding',question_id:'JAVA-001',submitted_at:'2026-11-23T01:00:00Z',result:'correct'},
  {bank:'coding',question_id:'JAVA-002',submitted_at:'2026-11-24T01:00:00Z',result:'incorrect'}
@@ -103,22 +103,36 @@ async function inspect(path,width,variant,role){
    assert.equal(await textarea.evaluate(e=>document.activeElement===e),true);
    await textarea.fill('테스트 입력');await textarea.fill('');await textarea.blur();
   }
-  let comparisonWithoutC;
+  const comparisons={};
   if(path==='my-learning.html'&&variant==='after'){
-   const panel=page.locator('.learn-c-summary');
-   assert.equal(await panel.count(),1,'one C summary panel');
-   assert.equal(await panel.isVisible(),true);
-   assert.equal(await panel.locator('h3').innerText(),C_HEADING);
-   assert.deepEqual(await panel.locator('.learn-stat small').allTextContents(),['자기 해결','힌트 활용 해결','정답 참고 해결','참고 여부 미확인']);
-   const bounds=await panel.boundingBox();
-   assert.ok(bounds&&bounds.width>0&&bounds.x>=0&&bounds.x+bounds.width<=snapshot.viewport+1,'C panel fits viewport');
-   // Screenshot and overflow measurements include the added panel. Remove only
-   // that panel temporarily when comparing the existing mobile layout to pre-C main.
-   await panel.evaluate(el=>el.style.setProperty('display','none','important'));
-   comparisonWithoutC=await capture();
-   await panel.evaluate(el=>el.style.removeProperty('display'));
+   const panels=[['c',C_HEADING],['java',JAVA_HEADING]];
+   for(const [lang,heading] of panels){
+    const panel=page.locator('.learn-'+lang+'-summary');
+    if(!snapshot.headings.includes(heading))continue;
+    assert.equal(await panel.count(),1,'one '+lang+' summary panel');
+    assert.equal(await panel.isVisible(),true);
+    assert.equal(await panel.locator('h3').innerText(),heading);
+    assert.deepEqual(await panel.locator('.learn-stat small').allTextContents(),['자기 해결','힌트 활용 해결','정답 참고 해결','참고 여부 미확인']);
+    const bounds=await panel.boundingBox();
+    assert.ok(bounds&&bounds.width>0&&bounds.x>=0&&bounds.x+bounds.width<=snapshot.viewport+1,lang+' panel fits viewport');
+   }
+   if(snapshot.headings.includes(JAVA_HEADING)&&snapshot.headings.includes(C_HEADING)){
+    const metrics=await page.evaluate(()=>['.learn-c-summary','.learn-java-summary'].map(selector=>{
+     const e=document.querySelector(selector),s=getComputedStyle(e),r=e.getBoundingClientRect();
+     return {width:r.width,padding:s.padding,background:s.backgroundColor,border:s.border,radius:s.borderRadius,grid:s.gridColumn,heading:getComputedStyle(e.querySelector('h3')).fontSize,columns:getComputedStyle(e.querySelector('.learn-grid')).gridTemplateColumns};
+    }));
+    assert.deepEqual(metrics[0],metrics[1],'Java and C summary style contract matches');
+   }
+   // Retain screenshots and overflow metrics of the actual page; compare the old
+   // elements with only newly introduced summaries temporarily hidden.
+   for(const keys of [['c'],['java'],['c','java']]){
+    const selectors=keys.map(lang=>'.learn-'+lang+'-summary').join(',');
+    await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.setProperty('display','none','important')));
+    comparisons[keys.join(',')]=await capture();
+    await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
+   }
   }
-  return {...snapshot,comparisonWithoutC,errors,path:page.url().split('/').slice(3).join('/')};
+  return {...snapshot,comparisons,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
@@ -136,15 +150,20 @@ async function run(c){
   assert.ok(newOverflow<=priorOverflow+1,'new document horizontal overflow');
   assert.ok(after.errors.length<=before.errors.length,'new runtime error: '+after.errors.join('; '));
   if(changed.includes(path)){
-   const addedC=path==='my-learning.html'&&!before.headings.includes(C_HEADING);
-   const comparable=addedC?after.comparisonWithoutC:after;
+   const added=[];
    const expectedHeadings=before.headings.slice();
-   if(addedC){
-    const python=expectedHeadings.indexOf('이번 주 Python 풀이 유형');
-    assert.ok(python>=0,'original Python summary present');
-    expectedHeadings.splice(python+1,0,C_HEADING);
+   if(path==='my-learning.html'){
+    for(const [lang,heading,previous] of [['c',C_HEADING,'이번 주 Python 풀이 유형'],['java',JAVA_HEADING,C_HEADING]]){
+     if(!expectedHeadings.includes(heading)&&after.headings.includes(heading)){
+      const index=expectedHeadings.indexOf(previous);
+      assert.ok(index>=0,'prior '+lang+' summary heading present');
+      expectedHeadings.splice(index+1,0,heading);added.push(lang);
+     }
+    }
+    assert.ok(after.headings.includes(JAVA_HEADING),'new Java summary present');
    }
-   assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional C summary');
+   const comparable=added.length?after.comparisons[added.join(',')]:after;
+   assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional language summaries');
    assert.deepEqual(comparable.headings,before.headings,'original headings preserved');
    if(mobile){
     assert.equal(comparable.components.length,before.components.length,'mobile visible controls/panels unchanged');
