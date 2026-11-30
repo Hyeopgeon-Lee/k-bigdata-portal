@@ -22,6 +22,10 @@ assert.match(html,/id="my-page-mobile-form"/,"phone form is independently saved"
 assert.match(html,/id="my-page-mobile-phone".*type="tel"/,"mobile-friendly input");
 assert.match(html,/id="my-page-mobile-summary"/,"phone stored on own profile");
 assert.match(html,/학과 포털 내부 정보/);
+assert.match(html,/<label for="my-page-academic-reason">변경 요청 사유/,'reason field has an associated label');
+assert.match(html,/<textarea id="my-page-academic-reason" name="academic_reason" maxlength="500"/,'reason field preserves the optional 500-character input');
+assert.match(css,/\.my-page-academic-reason textarea\{[^}]*width:100%;[^}]*border-radius:10px;[^}]*font-size:16px/,'reason field fits its card with readable typography');
+assert.match(css,/\.my-page-academic-reason textarea:focus\{/,'reason field has a visible focus state');
 assert.match(js,/api\.auth\.signInWithPassword\(/,'current password verified');
 assert.match(js,/api\.auth\.updateUser\(\{password:next\}\)/,'Supabase Auth updates password');
 assert.match(js,/api\.rpc\("start_portal_session"\)/,'new login session authorized');
