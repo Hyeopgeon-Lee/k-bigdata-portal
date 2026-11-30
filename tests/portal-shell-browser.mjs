@@ -36,6 +36,14 @@ function monitor(page,label){
   page.on('console',message=>{if(message.type()==='error')record(label+' console',new Error(message.text()));});
   page.on('response',response=>{if(new URL(response.url()).origin===new URL(base).origin&&response.status()>=400)record(label+' HTTP '+response.status(),new Error(response.url()));});
 }
+async function settledAuth(page){
+  // A page can expose its common navigation before protected module imports
+  // finish. Navigating away at that point cancels imports in WebKit and logs
+  // a false auth failure. Require successful completion, not merely a visible menu.
+  await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'
+    && !document.querySelector('script[data-module]')
+    && !document.getElementById('learning-lock'),null,{timeout:20000});
+}
 async function ready(page,file){
   await page.goto(url(file),{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
@@ -47,6 +55,7 @@ async function ready(page,file){
   if(model?.locked || model?.group==='learning'){
     await page.waitForFunction(()=>!document.getElementById('learning-lock') && document.querySelector('.site-header')?.getBoundingClientRect().height>0,{timeout:16000});
   }
+  await settledAuth(page);
   // The auth stylesheet is injected after the navigation stylesheet. Disable only
   // shell transitions during pixel/style snapshots so load timing does not make
   // border colors differ across otherwise identical pages and browser engines.
@@ -199,19 +208,20 @@ try{
     // them here can stall without a fully mocked Supabase RPC environment.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#coding-title').waitFor();
-    await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html');
+    await settledAuth(page);
+    await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html');await settledAuth(page);
     assert.equal(await page.locator('.portal-service-nav [data-nav-id][aria-current="page"]').getAttribute('data-nav-id'),'docs');
-    await page.goBack({waitUntil:'domcontentloaded'});assert.ok(page.url().includes('id=LINUX-002'));
+    await page.goBack({waitUntil:'domcontentloaded'});await settledAuth(page);assert.ok(page.url().includes('id=LINUX-002'));
     assert.ok(page.url().includes('id=LINUX-002'),'navigation preserves the deep-linked question');
     await page.addScriptTag({url:url('js/portal-navigation.js?v='+shellVersion)});
     const summary=page.locator('.portal-menu > summary');await summary.click();
     await page.waitForFunction(()=>document.querySelector('.portal-menu > summary').getAttribute('aria-expanded')==='true');
     assert.equal(await summary.getAttribute('aria-expanded'),'true','duplicate script does not double-toggle');await page.keyboard.press('Escape');
-    await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html');
+    await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html');await settledAuth(page);
     await page.locator('.portal-menu > summary').click();await page.locator('#portal-nav [data-portal-group="learning"]').click();
-    await page.waitForURL('**/services.html#learning'); // Navigation groups now link to the service directory.
+    await page.waitForURL('**/services.html#learning');await settledAuth(page); // Navigation groups now link to the service directory.
     assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page','directory remains current while browsing categories');
-    await page.goBack();await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
+    await page.goBack();await settledAuth(page);await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
     // The virtual keyboard cannot be summoned by headless engines. A reduced
     // visual viewport while an input has focus checks the same layout constraint.
     await ready(page,'coding.html?id=LINUX-002');await page.locator('#coding-show-list').click();await page.locator('.question-browser input').focus();await page.setViewportSize({width:390,height:420});
