@@ -10,7 +10,7 @@ test('cleanup keeps recommendations, removes obsolete reads and writes, and pres
  assert.doesNotMatch(dashboard,/fetchLearningGoal|saveLearningGoal|localStorage|오늘의 학습 목표/);
  assert.match(dashboard,/const solveTypeCards=/);
  assert.match(read('js/coding.js'),/const autoLanguage=q=>\["python","c","java","sql"\]/);
- const migration=read('supabase/migrations/20261201064500_mark_legacy_auto_judge_drafts_archived.sql');
+ const migration=read('supabase/migrations/20261130215121_mark_legacy_auto_judge_drafts_archived.sql');
  assert.doesNotMatch(migration,/\b(?:delete from|drop table|truncate)\b/i);
  assert.match(migration,/split_part\(question_id,'-',1\) in \('JAVA','C','PY','SQL'\)/);
  assert.match(read('_config.yml'),/data\/coding-sql-source\.mjs/);
