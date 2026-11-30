@@ -29,7 +29,10 @@ async function execute(service,width){
  const next=()=>interview?p.locator('.interview-bottom [data-action="next"]'):service==="coding"?p.locator("#coding-next-button"):p.locator(".study-nav [data-action='next']");
  try{
   await p.goto(base+"/"+service+".html",{waitUntil:"domcontentloaded"});
-  if(interview)await p.locator("#show-all").click({timeout:20000});
+  if(interview){
+   await p.waitForFunction(()=>document.body.dataset.interviewMode==="HOME",null,{timeout:20000});
+   await p.locator("#show-all").click({timeout:20000});
+  }
   await cards().first().waitFor({timeout:20000});
   if(baseline){
    await mobile().scrollIntoViewIfNeeded();
