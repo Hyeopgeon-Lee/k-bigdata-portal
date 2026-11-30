@@ -9,11 +9,11 @@ import {renderHeader,renderServiceNavigation,renderToolbar,renderPageIntro} from
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=file=>readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
 const discover=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.name.startsWith('.')||['node_modules','ui-screenshots','test-results','alumni','admin','supabase'].includes(entry.name)?[]:entry.isDirectory()?discover(path.join(dir,entry.name)):entry.name.endsWith('.html')?[path.relative(root,path.join(dir,entry.name)).replaceAll('\\','/')]:[]);
-const files=discover(root).filter(file=>file!=='notion/callback.html').sort();
+const files=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html'].includes(file)).sort();
 const matchNavigationVersion=/const navigationScriptVersion='([^']+)'/.exec(read('scripts/build-portal-shell.mjs'));
 assert.ok(matchNavigationVersion,'the generated shell declares a navigation script version');
 const navigationScriptVersion=matchNavigationVersion[1];
-assert.equal(files.length,Object.keys(portalPages).length,'all discovered HTML pages must have an explicit page identity');
+assert.equal(files.length,Object.keys(portalPages).filter(id=>id!=='teacher-learning').length,'all discovered HTML pages must have an explicit page identity');
 assert.equal(new Set(navigationItems.map(item=>item.id)).size,navigationItems.length,'unique service IDs');
 assert.equal(groups.length,4,'preserve the four portal areas');
 for(const file of files){

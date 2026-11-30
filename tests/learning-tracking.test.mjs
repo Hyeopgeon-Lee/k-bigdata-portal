@@ -11,7 +11,7 @@ for(const path of [
  assert.equal(check.status,0,path+' syntax: '+check.stderr);
 }
 const coding=read('coding.html'),src=read('js/coding.js'),ncp=read('js/ncp-quiz.js'),practical=read('js/practical-store.js');
-const my=read('my-learning.html'),teacher=read('teacher-learning.html');
+const my=read('my-learning.html'),teacher=read('admin/learning.html');
 const service=read('js/services.js');
 const review=read('js/study-review.js');
 for(const result of ['correct','incorrect','ungraded'])assert.ok(review.includes(result));
@@ -36,7 +36,7 @@ assert.ok(teacherCSS.includes("@media(max-width:700px)"));
 assert.match(teacherCSS,/\[data-admin-page="learning"\]\) \.learn-mail-switch-row/,'administrator route receives restored switch styles');
 assert.match(teacherCSS,/\.learn-grid\{display:grid;/,'learning overview uses a responsive grid');
 assert.match(teacherCSS,/\[data-page="my-learning"\] \.learn-history-result/,'student history retains result styles');
-for(const path of ['admin/learning.html','my-learning.html','teacher-learning.html','study.html']){
+for(const path of ['admin/learning.html','my-learning.html','study.html']){
  assert.match(read(path),/href="(?:\.\.\/)?css\/learning-dashboard\.css\?v=/,path+' loads analytics CSS');
 }
 const commonCSS=read('css/learning-dashboard-common.css');
@@ -49,7 +49,8 @@ for(const path of ['coding.html','practical.html']){
 assert.match(read('js/portal-auth.mjs'),/my-learning\.html/);
 assert.match(read('js/portal-auth.mjs'),/href:"admin\/index\.html"/,'faculty controls are linked only through admin hub');
 assert.match(read('admin/index.html'),/href="learning\.html"/,'admin hub links to the faculty reporting page');
-for(const html of [my,teacher]){assert.match(html,/id="learning-lock"/);assert.match(html,/data-module="js\/(?:my|teacher)-learning\.js/);}
+assert.match(my,/id="learning-lock"/);assert.match(my,/data-module="js\/my-learning\.js/);
+assert.match(teacher,/id="admin-secure" hidden/);assert.match(read("admin/js/learning.js"),/teacher-learning\.js/);
 const mail=read('supabase/functions/weekly-learning-report/index.ts');
 const admin=read('supabase/functions/learning-admin/index.ts');
 const workflow=read('.github/workflows/weekly-learning-report.yml');

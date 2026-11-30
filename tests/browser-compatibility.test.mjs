@@ -4,7 +4,7 @@ import {portalPages} from '../js/portal-navigation-model.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
-const pages=Object.keys(portalPages).map(page=>page+'.html');
+const pages=Object.keys(portalPages).filter(page=>page!=='teacher-learning').map(page=>page+'.html');
 const runtime=[
  'js/app.js','js/certifications-ui.js','js/certifications.js','js/docs.js','js/interview-ui.js','js/interview.js',
  'js/interview-links.js','js/job-guide-ui.js','js/jobs.js','js/learning-ui.js','js/portal-shell.js','js/portal-ux.js','js/practical-core.js','js/practical-data.js',

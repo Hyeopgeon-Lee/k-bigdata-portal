@@ -1,12 +1,12 @@
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
-import {createQuestionBrowser} from "./question-browser.js?v=20261116-progress-v1";
-import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
-import {bindReview,reviewControls,gradeLabels} from "./study-review.js?v=20261129-cleanup-1";
+import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
+import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261201-cleanup-2";
+import {bindReview,reviewControls,gradeLabels} from "./study-review.js?v=20261201-cleanup-2";
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
 const drafts=new Map();
 import {ncpQuestions} from "../data/ncp-questions.js?v=20261026-quizfocus-2";
-import {initPortalShell} from "./portal-shell.js?v=20261129-cleanup-1";
-import {learningReportUrl} from "./learning-report.js?v=20261027-ncp-report-1";
+import {initPortalShell} from "./portal-shell.js?v=20261201-cleanup-2";
+import {learningReportUrl} from "./learning-report.js?v=20261201-cleanup-2";
 
 const byId=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

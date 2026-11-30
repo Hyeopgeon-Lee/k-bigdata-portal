@@ -4,7 +4,7 @@ import {services,portalNavLinks} from '../js/services.js';
 import {portalPages} from '../js/portal-navigation-model.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-const study=read('study.html'),student=read('js/study.js'),faculty=read('teacher-learning.html'),
+const study=read('study.html'),student=read('js/study.js'),faculty=read('admin/learning.html'),
   facultyJS=read('js/study-teacher.js'),worker=read('supabase/functions/study-absence-reminder/index.ts'),
   job=read('.github/workflows/study-absence-reminder.yml'),css=read('css/study.css');
 
@@ -42,7 +42,7 @@ assert.match(student,/member\.enrollment_status==="enrolled"/,"graduated student
 assert.doesNotMatch(study,/id="study-reason-form"/,'absence form separate from plan page');
 assert.doesNotMatch(student,/study_absence_reasons/,'plan page does not save absence reasons');
 assert.ok(faculty.includes('id="teacher-study-panel"'));
-assert.ok(faculty.includes('data-module="js/study-teacher.js'));
+assert.ok(read('admin/js/learning.js').includes('js/study-teacher.js'));
 for(const id of ['study-admin-table-body','study-admin-week','study-admin-grade','study-admin-mail'])
   assert.ok(faculty.includes('id="'+id+'"'));
 assert.match(facultyJS,/study_admin_dashboard/);

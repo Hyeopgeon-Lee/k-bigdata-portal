@@ -13,3 +13,5 @@ exclude:
   - data/practical/reconstructed-extra.json
   - data/practical/normalized.json
   - data/practical/exam-history.json
+  - data/coding-sql-source.mjs
+  - js/portal-navigation-model.mjs

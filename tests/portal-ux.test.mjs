@@ -6,7 +6,7 @@ import {portalPages,navigationItems} from '../js/portal-navigation-model.mjs';
 import {renderHeader,renderServiceNavigation,renderToolbar} from '../scripts/portal-shell-template.mjs';
 const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8').replaceAll('\r\n','\n');
-const pages=Object.keys(portalPages);
+const pages=Object.keys(portalPages).filter(page=>page!=='teacher-learning');
 for(const page of pages){
  const html=read(page+'.html');
  assert.match(html,/<meta name="robots" content="noindex,\s*nofollow(?:,\s*noarchive)?">/);

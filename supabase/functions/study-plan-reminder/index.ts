@@ -187,7 +187,7 @@ function adminTemplate(week:string,report:ReturnType<typeof aggregate>){
   '<p style="font-size:13px;color:#536985;line-height:1.7;margin:22px 4px">계획 등록 '+report.registered.length+'명 (1일 이상 '+report.positive+'명, 0일 '+report.zero.length+'명) · 미등록 '+
   report.unregistered.length+'명</p>'+
   '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0"><tr><td align="center" style="background:#2459a4;border-radius:10px">'+
-  '<a href="https://portal.k-bigdata.kr/teacher-learning.html" style="display:block;padding:15px;color:#fff;font-size:15px;font-weight:bold;text-decoration:none">자율학습 관리자 화면 확인 →</a></td></tr></table>'+
+  '<a href="https://portal.k-bigdata.kr/admin/learning.html" style="display:block;padding:15px;color:#fff;font-size:15px;font-weight:bold;text-decoration:none">자율학습 관리자 화면 확인 →</a></td></tr></table>'+
   '</td></tr>'+portalMailFooter("수신 전용 관리자 종합 보고서 · 학생의 개인정보 및 사유는 지도 목적에만 활용해 주세요."),"자율학습 계획 등록 현황",week+" 시작 주간");
 }
 async function sendAdminReport(week:string,report:ReturnType<typeof aggregate>){
@@ -217,7 +217,7 @@ async function sendAdminReport(week:string,report:ReturnType<typeof aggregate>){
     html:adminTemplate(week,report),
     text:"주간 자율학습 계획 현황 ("+week+")\n대상: "+report.eligible+"명\n등록: "+
       report.registered.length+"명\n0일: "+report.zero.length+"명\n미등록: "+report.unregistered.length+
-      "명\n관리자 화면: https://portal.k-bigdata.kr/teacher-learning.html"}),
+      "명\n관리자 화면: https://portal.k-bigdata.kr/admin/learning.html"}),
    signal:AbortSignal.timeout(15000)
   });
   const body=await res.json().catch(()=>({}));

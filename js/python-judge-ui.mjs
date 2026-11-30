@@ -1,9 +1,9 @@
 import {renderSQLCase} from './sql-grid-view.mjs?v=20261201-sql-grid-v1';
-import {prepareSQLAttempt,saveSQLAttempt} from './sql-judge-record.mjs?v=20261201-sql-v1';
-import {prepareJavaAttempt,saveJavaAttempt} from "./java-judge-record.mjs?v=20261201-java-v1";
-import {preparePythonAttempt,savePythonAttempt} from './python-judge-record.mjs?v=20261130-python-solve-types-1';
+import {prepareSQLAttempt,saveSQLAttempt} from './sql-judge-record.mjs?v=20261201-cleanup-2';
+import {prepareJavaAttempt,saveJavaAttempt} from "./java-judge-record.mjs?v=20261201-cleanup-2";
+import {preparePythonAttempt,savePythonAttempt} from './python-judge-record.mjs?v=20261201-cleanup-2';
 import {pythonSolveType,PYTHON_SOLVE_LABELS} from './python-solve-types.mjs?v=20261201-sql-v1';
-import {prepareCAttempt,saveCAttempt} from './c-judge-record.mjs?v=20261130-c17-v1';
+import {prepareCAttempt,saveCAttempt} from './c-judge-record.mjs?v=20261201-cleanup-2';
 const by=id=>document.getElementById(id);
 const labels={correct:'정답',incorrect:'오답',syntax:'문법 오류',runtime:'실행 오류',condition:'풀이 조건 미충족',timeout:'시간 초과',output_limit:'출력 한도 초과',engine_error:'실행 환경 오류',empty:'코드를 입력해 주세요',too_long:'코드는 10,000자 이내로 작성해 주세요'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};

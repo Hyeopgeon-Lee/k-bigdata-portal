@@ -1,5 +1,5 @@
 import {PYTHON_SOLVE_LABELS,pythonSolveType,countPythonSolveTypes} from "./python-solve-types.mjs?v=20261201-sql-v1";
-import {flushLearningQueue} from './learning-activity.mjs?v=20261129-cleanup-1';
+import {flushLearningQueue} from './learning-activity.mjs?v=20261201-cleanup-2';
 const get=id=>document.getElementById(id);
 const label={coding:'기초 450제',ncp:'NCP 기출',practical:'정보처리 기출'};
 const grade={correct:'정답',incorrect:'오답',ungraded:'미판정',completed:'완료 표시',timeout:'시간 초과'};
