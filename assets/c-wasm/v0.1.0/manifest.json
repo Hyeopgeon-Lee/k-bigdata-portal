@@ -1,0 +1,27 @@
+{
+  "release": "https://github.com/cppstudio-io/wasm-clang-runtime/releases/tag/v0.1.0",
+  "tag": "v0.1.0",
+  "files": {
+    "clang22-noeh": {
+      "source": "https://github.com/cppstudio-io/wasm-clang-runtime/releases/download/v0.1.0/clang22-noeh",
+      "uncompressedBytes": 36100574,
+      "sha256": "e01346e33b31a3b3359a317450502bd4feb78cd6ca7fed08aca8601f9ff8834d",
+      "compressedBytes": 13668502,
+      "gzipSha256": "6b5405233d52161483ba546fdfbe2123d9260b085c2b0a1a4e60070f5dcc72aa"
+    },
+    "lld22-noeh": {
+      "source": "https://github.com/cppstudio-io/wasm-clang-runtime/releases/download/v0.1.0/lld22-noeh",
+      "uncompressedBytes": 19183252,
+      "sha256": "63c397c582e193aacd96fbdeb04b1bd32f47ae505f6dc4a569ed08a80ddfeff7",
+      "compressedBytes": 7694456,
+      "gzipSha256": "4e3dc7cabf81053e76e687f40145aa0004daa466cbfbf30c39495d3121e925e3"
+    },
+    "sysroot22.tar": {
+      "source": "https://github.com/cppstudio-io/wasm-clang-runtime/releases/download/v0.1.0/sysroot22.tar",
+      "uncompressedBytes": 39876608,
+      "sha256": "d991c621cdf9b4640c2cd4aa21abb08491c2ae6ef9917cac5c6065553604bcec",
+      "compressedBytes": 6910129,
+      "gzipSha256": "b779871e2b596151d873c55237ae3f273a5096879ab0df7584849cdc9337077c"
+    }
+  }
+}
