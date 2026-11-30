@@ -1,0 +1,62 @@
+name: C17 WebAssembly judge QA
+on:
+  pull_request:
+    paths:
+      - "js/c-*.mjs"
+      - "js/c-wasm-*.mjs"
+      - "js/vendor/browser-wasi-shim/**"
+      - "data/coding-c-tests.js"
+      - "assets/c-wasm/**"
+      - "scripts/*c-wasm*.mjs"
+      - "tests/c-wasm*"
+      - "tests/c-judge*"
+      - "tests/fixtures/c-wasi-fixture.mjs"
+      - "coding.html"
+      - "js/coding.js"
+      - "supabase/migrations/*c_browser_judge.sql"
+      - ".github/workflows/c-wasm-judge-qa.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 @electric-sql/pglite@0.6.1
+          npx playwright install --with-deps chromium
+      - name: Native C17, WASI host, record and SQL tests
+        run: |
+          node scripts/qa-c-wasm-cases.mjs
+          node --test tests/c-wasm-host.test.mjs tests/c-judge-record.test.mjs
+          node scripts/qa-c-wasm-sql.mjs
+      - name: Verify committed pinned runtime assets
+        run: |
+          test -f assets/c-wasm/v0.1.0/manifest.json
+          test -f assets/c-wasm/v0.1.0/clang22-noeh.gz
+          test -f assets/c-wasm/v0.1.0/lld22-noeh.gz
+          test -f assets/c-wasm/v0.1.0/sysroot22.tar.gz
+          node scripts/prepare-c-wasm-assets.mjs
+      - name: All 100 questions with real Clang/Lld Wasm
+        run: node scripts/qa-c-wasm-runtime.mjs
+      - name: Real browser Worker and responsive interaction tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/c-wasm-server.log 2>&1 &
+          C_WASM_REAL=1 node tests/c-wasm-browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-c-wasm-v0.1.0-assets
+          path: |
+            assets/c-wasm/v0.1.0/*.gz
+            assets/c-wasm/v0.1.0/manifest.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c-wasm-responsive-evidence
+          path: ui-screenshots/c-wasm/
