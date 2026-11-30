@@ -381,7 +381,7 @@ function renderAccount(){
 
     if(activeWrite){
       const settings=addSection("개인 설정");
-      addAction(settings,{title:"기존 기록 가져오기",detail:"이 기기의 즐겨찾기·할 일을 계정으로 옮기기",onClick:importDevicePersonalData,secondary:true});
+      addAction(settings,{title:"기존 기록 가져오기",detail:"이 기기의 즐겨찾기를 계정으로 옮기기",onClick:importDevicePersonalData,secondary:true});
     }
   }
   if(isAdmin){
@@ -397,26 +397,12 @@ function renderAccount(){
 
 async function importDevicePersonalData(){
  if(!currentUser||!activeWrite)return;
- if(!window.confirm("현재 기기에 남아 있는 즐겨찾기·오늘의 할 일이 본인의 기록인지 확인하세요. 확인을 누르면 이 계정으로 가져옵니다."))return;
+ if(!window.confirm("현재 기기에 남아 있는 즐겨찾기가 본인의 기록인지 확인하세요. 확인을 누르면 이 계정으로 가져옵니다."))return;
  status("기존 개인 설정을 가져오고 있습니다.");
  try{
   const {importLegacyShortcuts}=await import("./portal-personal.js?v=20261129-cleanup-1");
   const imported=await importLegacyShortcuts();
-  const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-  let legacy=null;try{legacy=JSON.parse(localStorage.getItem("kbigdata:daily-plan:v1")||"null");}catch{}
-  const rows=[];
-  if(legacy?.date===day&&legacy.byGrade){
-   for(const [g,ids] of Object.entries({"1":["docs","project"],"2":["recruit","interview"]})){
-    for(const id of ids)if(legacy.byGrade[g]?.[id]===true)
-     rows.push({user_id:currentUser.id,task_date:day,task_key:g+":"+id});
-   }
-  }
-  if(rows.length){
-   const {error}=await client.from("daily_task_checks").upsert(rows,{onConflict:"user_id,task_date,task_key"});
-   if(error)throw error;
-  }
-
-   status("기존 즐겨찾기·할 일 "+(imported+rows.length)+"건을 가져왔습니다. 학년은 포털 회원정보를 따릅니다.");
+  status("기존 즐겨찾기 "+imported+"건을 가져왔습니다. 학년은 포털 회원정보를 따릅니다.");
   window.dispatchEvent(new Event("portal-personal-updated"));
   window.dispatchEvent(new Event("portal-learning-ready"));
  }catch(error){console.error("Device import failed",error);status("기존 기록을 가져오지 못했습니다. 새로고침 후 다시 시도해 주세요.");}

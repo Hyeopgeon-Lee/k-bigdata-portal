@@ -1,4 +1,4 @@
-import {esc,fmt,tag,url,table,panel,readmeAreas,label} from './ready-common.mjs?v=20261129-ready-dashboard-1';
+import {esc,fmt,tag,url,table,panel,readmeAreas,label} from './ready-common.mjs?v=20261201-cleanup-2';
 
 // Student-only presentation: the API remains the source of the readiness rules.
 const icon=(name)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+({github:'<path d="M9 19c-4 1-4-2-6-2m12 4v-4a4 4 0 0 0-1-3c3 0 5-2 5-5a5 5 0 0 0-1-3c0-1 0-2-1-3-2 0-3 1-4 1a10 10 0 0 0-4 0C8 4 7 3 5 3 4 4 4 5 4 6a5 5 0 0 0-1 3c0 3 2 5 5 5a4 4 0 0 0-1 3v4"/>',book:'<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0 0 4h14M8 7h8M8 11h6"/>',briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18m-11 0v3h4v-3"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 15l2 2 5-5"/>',check:'<path d="m5 12 4 4L19 6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',arrow:'<path d="m9 6 6 6-6 6"/>'}[name]||'')+'</svg>';

@@ -6,7 +6,7 @@ const html=read('ready.html'),js=read('js/ready.js'),css=read('css/ready.css');
 assert.equal((html.match(/<h1\b/g)||[]).length,1,'one shared page title');
 assert.match(html,/<main id="main-content" class="ready-main"/);
 assert.match(html,/<div class="container ready-workspace">/);
-assert.match(html,/css\/ready.css\?v=20261129-ready-dashboard-1/);
+assert.match(html,/css\/ready.css\?v=20261201-cleanup-2/);
 assert.match(js,/if\(role\?\.isAdmin===true\)\{accessPanel\('admin'\);return\}/);
 assert.match(js,/href="admin\/ready.html"/);
 assert.match(js,/if\(role\?\.profile&&\(role\.profile\.signup_type!=='student'/);

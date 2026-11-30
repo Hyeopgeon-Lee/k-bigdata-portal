@@ -51,9 +51,9 @@ jobs:
           node --test tests/study-midnight.test.mjs tests/study-session-recovery.test.mjs tests/study-feature.test.mjs tests/study-weekly-hours.test.mjs tests/study-next-week.test.mjs tests/admin-study-share.test.mjs
           psql -h localhost -U postgres -d midnight_test -v ON_ERROR_STOP=1 -f tests/study-midnight-db.sql
       - name: Install browser test runtime
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
+        uses: ./.github/actions/setup-portal-browser
+        with:
+          engine: chromium
       - name: Capture baseline and verify KST midnight interaction
         run: |
           git worktree add --detach "$RUNNER_TEMP/study-base" "$(git rev-parse HEAD^)"

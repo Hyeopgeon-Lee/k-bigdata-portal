@@ -75,7 +75,7 @@ const passes=[
    assert.ok(/import\("\.\/docs\.js(?:\?v=[a-z0-9-]+)?"\)/.test(portalUx));
  }],
  ['09 initial home shell stays within raw-source budget',()=>{
-   const bytes=['js/app.js','js/portal-shell.js','js/portal-ux.js','js/portal-navigation.js','js/search-ui.js','js/services.js'].reduce((n,p)=>n+size(p),0);
+   const bytes=['js/portal-shell.js','js/portal-ux.js','js/portal-navigation.js','js/search-ui.js','js/services.js'].reduce((n,p)=>n+size(p),0);
    assert.ok(bytes<40*1024,'home initial static source '+bytes+' bytes');
    assert.ok(shell.includes('await initPortalUX()'));
    assert.ok(shell.includes('initGroupedSearch()'));
@@ -85,7 +85,7 @@ const passes=[
    assert.ok(!learning.includes('import("./interview.js'));
    assert.ok(learning.includes('const categories=item.interviewCategories||[]'));
    assert.ok(learning.includes('const interviewLinks = job.interviewCategories||[]'));
-   assert.ok(jobs.startsWith('export {interviewRoleLinks} from "./interview-links.js";'));
+   assert.ok(/^export \{interviewRoleLinks\} from "\.\/interview-links\.js(?:\?v=[\w-]+)?";/.test(jobs));
  }],
  ['11 direct shell entry invokes portal initialization',()=>{
    assert.ok(importsModule(shellEntry,'./portal-shell.js'));

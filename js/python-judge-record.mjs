@@ -1,5 +1,5 @@
 // Python exercise submissions bypass the legacy persistent local queue.
-import {invalidateLearningReads} from './learning-activity.mjs?v=20261129-cleanup-1';
+import {invalidateLearningReads} from './learning-activity.mjs?v=20261201-cleanup-2';
 const validId=id=>/^PY-(?:0[0-9][0-9]|100)$/.test(id)&&id!=='PY-000';
 const outcomes=new Set(['correct','incorrect','syntax','runtime','timeout','condition','output_limit']);
 const account=()=>{

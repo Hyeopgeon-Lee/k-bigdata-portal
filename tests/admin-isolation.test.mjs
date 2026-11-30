@@ -35,7 +35,8 @@ for(let i=0;i<routes.length;i++){
  execFileSync(process.execPath,["--check",new URL("../admin/js/"+modules[i]+".js",import.meta.url).pathname]);
 }
 const auth=read("js/portal-auth.mjs");
-assert.match(read("teacher-learning.html"),/data-requires-super-admin/,"legacy faculty route protected");
+assert.match(read("teacher-learning.html"),/location\.replace\("admin\/learning\.html"\+location\.search\+location\.hash\)/,"legacy route preserves URL and redirects to guarded admin page");
+assert.doesNotMatch(read("teacher-learning.html"),/data-module|teacher-summary/,"no obsolete protected content remains");
 assert.match(auth,/data-requires-super-admin/,"faculty modules suppressed for students");
 assert.match(auth,/href:"admin\/index.html"/);
 assert.doesNotMatch(auth,/function renderAdmin\(|function renderApprovalRequests\(|function renderWithdrawnDeletion\(/,

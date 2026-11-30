@@ -37,9 +37,9 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/study-pagination.test.mjs tests/quiz-list-progress.test.mjs tests/quiz-unified.test.mjs tests/interview-session.test.mjs tests/interview-mobile.test.mjs tests/industrial-written-ui.test.mjs tests/coding-page.test.mjs tests/practical-mobile.test.mjs tests/learning-tracking.test.mjs
-      - run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-portal-browser
+        with:
+          engine: chromium
       - name: Capture the current main branch for comparison
         if: github.event_name == 'pull_request'
         run: |
@@ -68,9 +68,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps webkit
+      - uses: ./.github/actions/setup-portal-browser
+        with:
+          engine: webkit
       - name: Compare baseline menu and confirm study navigation on WebKit
         env:
           PORTAL_ENGINE: webkit

@@ -1,5 +1,5 @@
 // SQL exercise submissions bypass the legacy persistent local queue.
-import {invalidateLearningReads} from './learning-activity.mjs?v=20261129-cleanup-1';
+import {invalidateLearningReads} from './learning-activity.mjs?v=20261201-cleanup-2';
 const validId=id=>/^SQL-(?:00[1-9]|0[1-9][0-9]|100)$/.test(id);
 const ENGINE='sql.js-1.17.0';
 const outcomes=new Set(['correct','incorrect','syntax','runtime','timeout','condition','output_limit']);

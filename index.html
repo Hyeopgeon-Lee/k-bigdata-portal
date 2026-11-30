@@ -16,11 +16,11 @@
   <link rel="stylesheet" href="css/home-ui.css?v=20261112-page-intro-2">
   <link rel="stylesheet" href="css/home-alerts.css?v=20261112-page-intro-2">
   <link rel="stylesheet" href="css/home-grade.css?v=20261113-admin-grade-exempt-1">
-  <link rel="stylesheet" href="css/home-engagement.css?v=20261112-page-intro-2">
+  <link rel="stylesheet" href="css/home-engagement.css?v=20261201-cleanup-2">
   <link rel="stylesheet" href="css/home-weekly-report.css?v=20261128-weekly-home-1">
 <!-- portal:assets:start (generated; edit scripts/portal-shell-template.mjs) -->
 <link rel="stylesheet" href="css/portal-navigation.css?v=20261112-page-intro-2">
-<script defer src="js/portal-navigation.js?v=20261129-cleanup-1"></script>
+<script defer src="js/portal-navigation.js?v=20261201-cleanup-2"></script>
 <!-- portal:assets:end -->
   <link rel="stylesheet" href="css/home-refresh.css?v=20261112-study-1">
   <link rel="stylesheet" href="css/home-alumni.css?v=20261112-page-intro-2">
@@ -126,8 +126,8 @@
 
     <section class="home-today container" id="home-today" aria-labelledby="home-today-title">
       <div class="home-today-heading">
-        <div><h2 id="home-today-title">오늘의 할 일</h2><p id="home-today-subtitle">하루 세 가지 목표를 준비하세요.</p></div>
-        <span class="home-today-caption">한 가지씩 완료하기</span>
+        <div><h2 id="home-today-title">오늘의 할 일</h2><p id="home-today-subtitle">실제 풀이 기록과 학년별 추천 활동을 확인하세요.</p></div>
+        <span class="home-today-caption">학습 기록 자동 집계</span>
       </div>
       <div class="home-today-layout">
         <section class="home-today-feature" aria-labelledby="home-today-recommendation">
@@ -137,8 +137,8 @@
           <a id="home-today-primary" class="home-today-primary" href="practical.html">지금 시작하기 →</a>
         </section>
         <section class="home-today-tracker" aria-labelledby="home-today-tracker-title">
-          <div class="home-today-tracker-head"><h3 id="home-today-tracker-title">오늘의 진행 현황</h3><strong id="home-today-count" class="home-today-count" aria-live="polite">0 / 3</strong></div>
-          <progress id="home-today-progress" class="home-today-progress" value="0" max="3" aria-label="오늘의 할 일 완료 현황"></progress>
+          <div class="home-today-tracker-head"><h3 id="home-today-tracker-title">오늘의 실기 학습</h3><strong id="home-today-count" class="home-today-count" aria-live="polite">— / 2문제</strong></div>
+          <progress id="home-today-progress" class="home-today-progress" value="0" max="2" aria-label="오늘의 실기 학습 진도"></progress>
           <ul id="home-today-list" class="home-today-list"><li class="home-today-task"><a href="practical.html">정보처리 실기 기출문제 →</a></li></ul>
           <p class="home-today-status" id="home-today-status">오늘의 학습을 확인하세요.</p>
         </section>
@@ -197,13 +197,12 @@
     </div>
     <div class="container footer-bottom"><p>© <span id="current-year"></span> K-BigData Service Portal</p></div>
   </footer>
-  <script type="module" src="js/app.js?v=20261129-cleanup-1"></script>
-  <script type="module" src="js/portal-shell-entry.js?v=20261129-cleanup-1"></script>
-  <script src="data/recruitments.js?v=20261016-2"></script>
+  <script type="module" src="js/portal-shell-entry.js?v=20261201-cleanup-2"></script>
+  <script src="data/recruitments.js?v=20261201-cleanup-2"></script>
   <script type="module" src="js/home-dashboard.js?v=20261201-sql-v1"></script>
   <script type="module" src="js/home-weekly-report.mjs?v=20261128-weekly-home-1"></script>
   <script type="module" src="js/home-alumni.js?v=20261128-performance-1"></script>
-  <script type="application/x-learning" data-module="js/home-engagement.js?v=20261128-performance-1"></script>
+  <script type="application/x-learning" data-module="js/home-engagement.js?v=20261201-cleanup-2"></script>
   <script type="module" src="js/home-schedule.js?v=20261128-performance-1"></script>
   <script type="module" src="js/home-recruit-alerts.js?v=20261020-grade3-final-1"></script>
 </body>

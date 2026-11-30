@@ -1,9 +1,9 @@
 import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-2";
 import {questions, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, normalizeInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261129-cleanup-1";
 import {matches} from "./search-core.js?v=20261005-perf-1";
-import {interviewRoleLinks} from "./interview-links.js?v=20261005-perf-3";
+import {interviewRoleLinks} from "./interview-links.js?v=20261201-cleanup-2";
 import {INTERVIEW_HISTORY_KEY,createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState} from "./interview-session.js?v=20261130-nav-2";
-import {learningReportUrl} from "./learning-report.js?v=20261009-1";
+import {learningReportUrl} from "./learning-report.js?v=20261201-cleanup-2";
 const esc=value=>String(value??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 const external=s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.name)+' ↗<span class="sr-only"> 외부 문서, 새 창</span></a>';
 const action=(key,text,primary=false,extra="")=>'<button type="button" class="button button-'+(primary?'primary':'secondary')+'" data-action="'+key+'" '+extra+'>'+esc(text)+'</button>';

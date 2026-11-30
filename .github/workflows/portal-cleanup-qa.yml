@@ -1,0 +1,47 @@
+name: Portal cleanup preflight
+on:
+  push:
+    branches: ['maintenance/portal-cleanup-*']
+  pull_request:
+    paths:
+      - 'js/home-engagement*'
+      - 'js/learning-dashboard.mjs'
+      - 'scripts/asset-version*'
+      - 'tests/portal-cleanup-browser.mjs'
+      - '.github/actions/setup-portal-browser/**'
+      - '.github/workflows/portal-cleanup-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify code and runtime indexes
+        run: |
+          node scripts/asset-versioning.mjs
+          node scripts/build-portal-shell.mjs --check
+          node scripts/build-learning-indexes.mjs --check
+          node scripts/build-sql-foundations.mjs --check
+          node --test tests/*.test.mjs
+      - uses: ./.github/actions/setup-portal-browser
+      - name: Compare existing and updated screens with isolated accounts
+        run: |
+          git worktree add --detach /tmp/portal-cleanup-base "$(git merge-base HEAD origin/main)"
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/portal-cleanup-after.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/portal-cleanup-base >/tmp/portal-cleanup-before.log 2>&1 &
+          node tests/portal-cleanup-browser.mjs
+          node tests/portal-home-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-cleanup-evidence
+          path: ui-screenshots/portal-cleanup/
+          if-no-files-found: warn

@@ -1,4 +1,4 @@
-import {recordLearningAttempt} from "./learning-activity.mjs?v=20261129-cleanup-1";
+import {recordLearningAttempt} from "./learning-activity.mjs?v=20261201-cleanup-2";
 
 export const gradeLabels = {correct:"맞혔어요", incorrect:"틀렸어요", ungraded:"판단 보류"};
 export function reviewControls() {

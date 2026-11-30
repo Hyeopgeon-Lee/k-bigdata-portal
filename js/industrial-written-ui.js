@@ -1,4 +1,4 @@
-import {mountWrittenExam} from "./written-exam-ui.mjs?v=20261130-nav-2";
+import {mountWrittenExam} from "./written-exam-ui.mjs?v=20261201-cleanup-2";
 mountWrittenExam({
  examType:"industrial",
  label:"정보처리산업기사",
