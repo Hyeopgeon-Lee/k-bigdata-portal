@@ -1,5 +1,5 @@
 /* Super-admin study attendance dashboard; RPC enforces professor authorization. */
-import {isStaleSession} from './study-session-state.mjs';
+import {studySessionSeconds} from './study-session-state.mjs?v=20261130-midnight-1';
 import {studyShareModel,attachStudyChartShare} from './study-chart-share.mjs?v=20261128-study-share-2';
 const db=window.portalSupabaseClient,$=id=>document.getElementById(id);
 const tabbed=document.body.dataset.learningTabs==='true';let view='week',monthSequence=0;
@@ -15,11 +15,7 @@ function selectedWeek(){
  const week=$('study-admin-week').value;
  return /^\d{4}-\d\d-\d\d$/.test(week)?week:monday();
 }
-function sessionDuration(s){
- if(s.status==='needs_review'||isStaleSession(s))return 0;
- if(s.status!=='active')return s.duration_seconds||0;
- return Math.max(0,Math.floor((Date.parse(s.paused_at||new Date().toISOString())-Date.parse(s.started_at))/1000)-(s.break_seconds||0));
-}
+const sessionDuration=s=>studySessionSeconds(s);
 function setStatus(m,bad=false){$('study-admin-status').textContent=m;$('study-admin-status').dataset.error=bad?'true':'false';}
 async function load(){
  const request=++loadSequence;
@@ -47,7 +43,7 @@ function render(){
  for(const person of students){
   const plan=report.plans.find(p=>p.user_id===person.id),selected=plan?.weekdays||[];
   const ss=report.sessions.filter(s=>s.user_id===person.id);
-  const attended=new Set(ss.filter(s=>s.status!=='needs_review'&&!isStaleSession(s)).map(s=>kdate(s.started_at)));
+  const attended=new Set(ss.filter(s=>sessionDuration(s)>0).map(s=>kdate(s.started_at)));
   const due=selected.map(d=>dateAt(week,d-1)).filter(date=>date<today);
   const attendedPlanned=due.filter(day=>attended.has(day)).length;
   const reasons=report.reasons.filter(r=>r.user_id===person.id);

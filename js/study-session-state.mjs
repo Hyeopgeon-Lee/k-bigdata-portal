@@ -2,15 +2,33 @@
 const HOUR=3600000,SEOUL=9*HOUR;
 const kdate=ms=>new Date(ms+SEOUL).toISOString().slice(0,10);
 
-export function isStaleSession(session,now=Date.now()){
- if(!session||session.status!=='active')return false;
+export function sessionDisposition(session,now=Date.now()){
+ if(!session||session.status!=='active')return 'inactive';
  const started=Date.parse(session.started_at);
- if(!Number.isFinite(started)||started>now)return false;
+ if(!Number.isFinite(started)||started>now)return 'active';
+ const paused=Date.parse(session.paused_at||'');
  const age=now-started;
- return age>=12*HOUR||(age>=6*HOUR&&kdate(started)<kdate(now));
+ if(Number.isFinite(paused)&&paused>=started&&paused<=now&&paused-started<12*HOUR
+    &&(kdate(paused)<kdate(now)||age>=12*HOUR))return 'close_pause';
+ return age>=12*HOUR?'review':'active';
+}
+export function isStaleSession(session,now=Date.now()){
+ return sessionDisposition(session,now)==='review';
+}
+export function needsOvernightConfirmation(session,now=Date.now()){
+ if(sessionDisposition(session,now)!=='active'||session.paused_at||session.overnight_confirmed_at)return false;
+ const started=Date.parse(session.started_at);
+ return Number.isFinite(started)&&kdate(started)<kdate(now);
+}
+export function studySessionSeconds(row,now=Date.now()){
+ if(!row||row.status==='needs_review'||isStaleSession(row,now))return 0;
+ if(row.status!=='active')return Math.max(0,Number(row.duration_seconds)||0);
+ const end=row.paused_at?Date.parse(row.paused_at):now;
+ const elapsed=Math.floor((end-Date.parse(row.started_at))/1000)-(Number(row.break_seconds)||0);
+ return Number.isFinite(elapsed)?Math.max(0,elapsed):0;
 }
 export function studyActionButton(action){
- return action==='start'||action==='resume'||action==='restart'
+ return action==='start'||action==='resume'||action==='restart'||action==='confirm'
   ?'study-session-primary':action==='pause'?'study-pause':'study-end';
 }
 export function describeStudyError(error){

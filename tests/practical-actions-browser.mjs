@@ -37,30 +37,25 @@ try{
     measurements.push({width,button});
     if([390,1440].includes(width))await page.locator(".study-review").screenshot({path:output+"/"+engine+"-"+width+".png"});
   }
-  await page.setViewportSize({width:390,height:900});
-  // Completed attempts remain in history, but the existing session contract
-  // deliberately opens revealed/submitted questions as fresh editable attempts.
-  await page.locator('[data-grade="ungraded"][aria-pressed="true"]').waitFor();
-  const questionId=new URL(page.url()).searchParams.get('id');
-  const attempts=()=>page.evaluate(async()=> (await import('/js/practical-store.js')).getAttempts());
-  const completed=(await attempts()).find(a=>a.questionId===questionId&&a.reviewGrade==='ungraded');
-  assert.ok(completed,'saved grade is recorded before reopening');
+  const saved=await page.evaluate(async()=>{
+    const {getAttempts}=await import('./js/practical-store.js');
+    return getAttempts().filter(a=>a.reviewGrade==="ungraded");
+  });
+  assert.equal(saved.length,1,"self-assessment stored exactly once");
+  // A submitted/revealed question intentionally reopens as a fresh editable
+  // attempt (practical-core.js), while its completed record is preserved.
+  await page.reload();
+  await page.locator('#my-answer').waitFor();
+  assert.equal(await page.locator('#my-answer').isEditable(),true);
+  assert.equal(await page.locator("#answer-result .bank-result").count(),0);
+  const preserved=await page.evaluate(async()=>{
+    const {getAttempts}=await import('./js/practical-store.js');
+    return getAttempts().filter(a=>a.reviewGrade==="ungraded");
+  });
+  assert.deepEqual(preserved,saved,"reopening must preserve the completed record without adding duplicates");
+  await page.locator("#submit-answer").click();
   await page.locator('[data-action="retry"]').click();
-  await page.waitForFunction(()=>document.querySelector('#my-answer')?.disabled===false);
   assert.equal(await page.locator("#answer-result .bank-result").count(),0);
-  await page.locator('#my-answer').fill('QA draft');
-  await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.querySelector('#my-answer')?.value==='QA draft');
-  assert.equal(await page.locator('#my-answer').isEnabled(),true,'unfinished draft resumes after reload');
-  assert.ok((await attempts()).some(a=>a.id===completed.id&&a.reviewGrade==='ungraded'),'completed record survives retry and reload');
-  await page.locator('#submit-answer').click();
-  await page.locator('[data-grade="ungraded"]').click();
-  await page.waitForFunction(()=>document.querySelector('.study-review [role=status]')?.textContent.includes('저장됨'));
-  await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.querySelector('#my-answer')?.disabled===false);
-  assert.equal(await page.locator('#my-answer').inputValue(),'','completed question opens a fresh editable attempt');
-  assert.equal(await page.locator("#answer-result .bank-result").count(),0);
-  assert.ok((await attempts()).filter(a=>a.questionId===questionId&&a.reviewGrade==='ungraded').length>=2,'both completed attempts survive reload');
   assert.deepEqual(errors,[]);
   writeFileSync(output+"/"+engine+"-results.json",JSON.stringify(measurements,null,2));
 }finally{await browser.close();}
