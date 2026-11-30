@@ -6,7 +6,7 @@ self.onmessage=async e=>{
   if(type==='init'){
    importScripts('../assets/sql-wasm/v1.17.0/sql-wasm.js');
    const SQL=await self.initSqlJs({locateFile:()=>new URL('../assets/sql-wasm/v1.17.0/sql-wasm.wasm',self.location.href).href});
-   const core=await import('./sql-judge-core.mjs?v=20261201-sql-v1');ready={SQL,core};
+   const core=await import('./sql-judge-core.mjs?v=20261201-sql-grid-v1');ready={SQL,core};
    self.postMessage({type:'ready'});return;
   }
   if(type!=='grade'||!ready)return;

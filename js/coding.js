@@ -1,3 +1,4 @@
+import {renderSQLProblem} from './sql-grid-view.mjs?v=20261201-sql-grid-v1';
 import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisclosure} from "./quiz-unified.js?v=20261112-answer-focus-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
@@ -8,7 +9,7 @@ import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=2026
 import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261201-sql-v1";
 import {getUbuntuRelatedOptions} from "../data/coding-ubuntu-command-reference.js?v=20261111-command-options-1";
 import {learningReportUrl} from "./learning-report.js?v=20261020-study-share-1";
-import {mountPythonJudge,mountCJudge,mountJavaJudge,mountSQLJudge} from "./python-judge-ui.mjs?v=20261201-sql-v1";
+import {mountPythonJudge,mountCJudge,mountJavaJudge,mountSQLJudge} from "./python-judge-ui.mjs?v=20261201-sql-grid-v1";
 import {fetchLatestSQLAnswer,sqlPracticeHelp} from "./sql-judge-record.mjs?v=20261201-sql-v1";
 import {fetchLatestJavaAnswer,javaPracticeHelp} from "./java-judge-record.mjs?v=20261201-java-v1";
 import {fetchLatestCAnswer,cPracticeHelp} from "./c-judge-record.mjs?v=20261130-c17-v1";
@@ -530,6 +531,16 @@ async function showQuestion(q) {
   $("#coding-statement").textContent = q.statement;
   renderConsoleText($("#coding-input"),q.language==="java" && q.inputDisplay ? q.inputDisplay : visibleUbuntuConsole(q,q.input),q.language==="linux");
   renderConsoleText($("#coding-output"),visibleUbuntuConsole(q,q.output,true),q.language==="linux");
+  const sql=q.language==="sql",io=$(".coding-io"),sqlInput=$("#coding-sql-input"),sqlOutput=$("#coding-sql-output");
+  io.classList.toggle("coding-io--sql",sql);
+  $("#coding-input").hidden=sql;$("#coding-output").hidden=sql;
+  sqlInput.hidden=!sql;sqlOutput.hidden=!sql;
+  if(sql){
+    io.classList.toggle("coding-io--sql-compact",q.kind==="SELECT"&&q.tables.length===1&&q.schema[q.tables[0]].columns.length<=6&&q.tests[0].expected.result.columns.length<=3);
+    renderSQLProblem(q,sqlInput,sqlOutput);
+  }else{
+    io.classList.remove("coding-io--sql-compact");sqlInput.replaceChildren();sqlOutput.replaceChildren();
+  }
   const ubuntuOutputNote = $("#coding-ubuntu-output-note");
   ubuntuOutputNote.textContent = q.language === "linux" ? (q.outputNote || "") : "";
   ubuntuOutputNote.hidden = !ubuntuOutputNote.textContent;
