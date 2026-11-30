@@ -15,9 +15,9 @@ async function loadLanguage(language){
  const promise=(async()=>{
   const sample=language==="linux"?[]:(await import("../data/coding-samples.js?v=20261111-ubuntu-vim-only-2")).codingProblems.filter(p=>p.language===language);
   let full=[];
-  if(language==="java")full=(await import("../data/coding-java-98.js?v=20261113-java062-flush-cleanup-1")).javaProblems;
-  if(language==="c"){const [f,a]=await Promise.all([import("../data/coding-c-foundations.js?v=20261111-essential-ranges-1"),import("../data/coding-c-advanced.js?v=20261111-essential-ranges-1")]);full=[...f.cFoundationProblems,...a.cAdvancedProblems];}
-  if(language==="python"){const [f,a]=await Promise.all([import("../data/coding-python-foundations.js?v=20261111-essential-ranges-1"),import("../data/coding-python-advanced.js?v=20261111-essential-ranges-1")]);full=[...f.pythonFoundationProblems,...a.pythonAdvancedProblems];}
+  if(language==="java")full=(await import("../data/coding-java-98.js?v=20261130-beginner-1")).javaProblems;
+  if(language==="c"){const [f,a]=await Promise.all([import("../data/coding-c-foundations.js?v=20261130-beginner-1"),import("../data/coding-c-advanced.js?v=20261130-beginner-1")]);full=[...f.cFoundationProblems,...a.cAdvancedProblems];}
+  if(language==="python"){const [f,a]=await Promise.all([import("../data/coding-python-foundations.js?v=20261130-beginner-1"),import("../data/coding-python-advanced.js?v=20261130-beginner-1")]);full=[...f.pythonFoundationProblems,...a.pythonAdvancedProblems];}
   if(language==="linux"){full=(await import("../data/coding-ubuntu-ppt.js?v=20261111-vim-reference-1")).ubuntuPptProblems;lsOptionRows=full.find(p=>p.id==="LINUX-004")?.commandParts||[];}
   const byId=new Map([...sample,...full].map(q=>[q.id,q]));
   for(const q of codingProblems.filter(q=>q.language===language)){const detail=byId.get(q.id);if(!detail)throw Error("문제 상세 누락: "+q.id);Object.assign(q,detail);}

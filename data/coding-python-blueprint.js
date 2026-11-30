@@ -70,7 +70,7 @@ export const pythonBlueprint = [
     "output": "7\n9",
     "boundary": "입력 순서·공백",
     "traceFocus": "a=7,b=9; 첫째 줄 7→둘째 줄9",
-    "concept": "split(), map()"
+    "concept": "split(), int(), print()"
   },
   {
     "id": "PY-007",
@@ -93,8 +93,8 @@ export const pythonBlueprint = [
     "input": "1 2 3",
     "output": "6",
     "boundary": "세 음수·0·양수 혼합",
-    "traceFocus": "a=1,b=2,c=3, total:0→6",
-    "concept": "map(), 덧셈"
+    "traceFocus": "a=1, b=2, c=3, total=6",
+    "concept": "split(), int(), 덧셈"
   },
   {
     "id": "PY-009",
@@ -117,7 +117,7 @@ export const pythonBlueprint = [
     "input": "5 A",
     "output": "5 A",
     "boundary": "자료형 변환·출력 공백",
-    "traceFocus": "number=5, letter='A'",
+    "traceFocus": "number=5, ch=\"A\"",
     "concept": "split(), int(), print()"
   },
   {
@@ -130,7 +130,7 @@ export const pythonBlueprint = [
     "output": "36",
     "boundary": "음수·0·끝값",
     "traceFocus": "n=6 → square=36",
-    "concept": "제곱 연산자 **"
+    "concept": "곱셈으로 제곱 계산"
   },
   {
     "id": "PY-012",
@@ -141,7 +141,7 @@ export const pythonBlueprint = [
     "input": "8 3",
     "output": "11\n5\n24",
     "boundary": "음수·0",
-    "traceFocus": "sum=11,diff=5,product=24",
+    "traceFocus": "total=11, difference=5, product=24",
     "concept": "사칙 연산"
   },
   {
@@ -153,8 +153,8 @@ export const pythonBlueprint = [
     "input": "17 5",
     "output": "3 2",
     "boundary": "A<B·B=1·나누는 수0 불가",
-    "traceFocus": "a=17,b=5, q=3,r=2",
-    "concept": "//, %"
+    "traceFocus": "quotient=3, remainder=2",
+    "concept": "정수 몫 //, 나머지 %"
   },
   {
     "id": "PY-014",
@@ -178,7 +178,7 @@ export const pythonBlueprint = [
     "output": "6.0",
     "boundary": "밑변0·높이0",
     "traceFocus": "base=3,height=4,area=6.0",
-    "concept": "나눗셈 /, :.1f"
+    "concept": "float(), 나눗셈 /, f-string"
   },
   {
     "id": "PY-016",
@@ -201,7 +201,7 @@ export const pythonBlueprint = [
     "input": "3671",
     "output": "1 1 11",
     "boundary": "0·59·60·3600·86399",
-    "traceFocus": "total=3671,h=1,m=1,s=11",
+    "traceFocus": "seconds=3671, hours=1, minutes=1, remain=11",
     "concept": "//, %"
   },
   {
@@ -214,7 +214,7 @@ export const pythonBlueprint = [
     "output": "20 10",
     "boundary": "같은 수·음수",
     "traceFocus": "a:10→20,b:20→10,temp:미정→10",
-    "concept": "대입문 순서"
+    "concept": "임시 변수와 대입문"
   },
   {
     "id": "PY-019",
@@ -261,7 +261,7 @@ export const pythonBlueprint = [
     "input": "3 8",
     "output": "8",
     "boundary": "음수·범위·동일값 입력 제외",
-    "traceFocus": "a=3,b=8 → max=8",
+    "traceFocus": "a=3, b=8, b 출력",
     "concept": "비교 연산"
   },
   {
@@ -273,7 +273,7 @@ export const pythonBlueprint = [
     "input": "5 12 9",
     "output": "12",
     "boundary": "동률·모두 음수",
-    "traceFocus": "current_max:5→12→12",
+    "traceFocus": "best:5→12",
     "concept": "조건과 갱신"
   },
   {
@@ -357,7 +357,7 @@ export const pythonBlueprint = [
     "input": "1 7 2",
     "output": "9",
     "boundary": "메뉴 전 범위·몫 0",
-    "traceFocus": "choice=1,result=9",
+    "traceFocus": "menu=1, result=9",
     "concept": "if/elif"
   },
   {
@@ -393,7 +393,7 @@ export const pythonBlueprint = [
     "input": "5 -1 4 2",
     "output": "-1",
     "boundary": "전부 음수·동률",
-    "traceFocus": "current_min:5→-1",
+    "traceFocus": "smallest:5→-1",
     "concept": "갱신 조건"
   },
   {
@@ -406,7 +406,7 @@ export const pythonBlueprint = [
     "output": "29",
     "boundary": "1900·2000·2월·4월",
     "traceFocus": "year=2024,month=2; leap=True,days=29",
-    "concept": "중첩 분기"
+    "concept": "논리 연산과 중첩 조건문"
   },
   {
     "id": "PY-035",
@@ -417,7 +417,7 @@ export const pythonBlueprint = [
     "input": "20000",
     "output": "19000",
     "boundary": "9999·10000·49999·50000",
-    "traceFocus": "price=20000, rate=5, discount=1000,total=19000",
+    "traceFocus": "price=20000, rate=5, discount=1000, payment=19000",
     "concept": "조건·정수 나눗셈"
   },
   {
@@ -430,7 +430,7 @@ export const pythonBlueprint = [
     "output": "1 2 3 4 5",
     "boundary": "N=1·N=20·끝 공백 금지",
     "traceFocus": "i:1→2→3→4→5",
-    "concept": "range(), for"
+    "concept": "range(), for, print(end=...)"
   },
   {
     "id": "PY-037",
@@ -442,7 +442,7 @@ export const pythonBlueprint = [
     "output": "4 3 2 1",
     "boundary": "N=1·반복 끝",
     "traceFocus": "i:4→3→2→1",
-    "concept": "range(시작,끝,음수)"
+    "concept": "range(시작, 끝, 음수), for"
   },
   {
     "id": "PY-038",
@@ -454,7 +454,7 @@ export const pythonBlueprint = [
     "output": "2 4 6 8",
     "boundary": "N=2·홀수 N",
     "traceFocus": "i:2→4→6→8",
-    "concept": "range step"
+    "concept": "range()의 증가 폭"
   },
   {
     "id": "PY-039",
@@ -466,7 +466,7 @@ export const pythonBlueprint = [
     "output": "3 6 9",
     "boundary": "N=3·N=59",
     "traceFocus": "i:3→6→9",
-    "concept": "range step"
+    "concept": "range()의 증가 폭"
   },
   {
     "id": "PY-040",
@@ -514,7 +514,7 @@ export const pythonBlueprint = [
     "output": "16",
     "boundary": "B=0·음수 밑·0 밑",
     "traceFocus": "result:1→2→4→8→16",
-    "concept": "곱셈 반복"
+    "concept": "반복 곱셈"
   },
   {
     "id": "PY-044",
@@ -550,7 +550,7 @@ export const pythonBlueprint = [
     "output": "***\n***",
     "boundary": "R=1·C=1",
     "traceFocus": "r:0→1, c:0→2",
-    "concept": "중첩 반복"
+    "concept": "중첩 반복문"
   },
   {
     "id": "PY-047",
@@ -585,8 +585,8 @@ export const pythonBlueprint = [
     "input": "1200",
     "output": "4",
     "boundary": "N=0·10·1000",
-    "traceFocus": "temp:1200→120→12→1→0, digits:0→4",
-    "concept": "while, //10"
+    "traceFocus": "n:1200→120→12→1, digits:1→4",
+    "concept": "while, 정수 나눗셈 //"
   },
   {
     "id": "PY-050",
@@ -597,7 +597,7 @@ export const pythonBlueprint = [
     "input": "120",
     "output": "21",
     "boundary": "N=0·100·10",
-    "traceFocus": "n:120→12→1→0, reverse:0→0→2→21",
+    "traceFocus": "n:120→12→1→0, reversed_number:0→0→2→21",
     "concept": "%, //, while"
   },
   {
@@ -621,8 +621,8 @@ export const pythonBlueprint = [
     "input": "13",
     "output": "PRIME",
     "boundary": "2·4·9·99991",
-    "traceFocus": "divisor:2→3, flag 유지",
-    "concept": "for, break"
+    "traceFocus": "divisor:2→3→4, prime=True",
+    "concept": "while, break, 소수 판별"
   },
   {
     "id": "PY-053",
@@ -646,7 +646,7 @@ export const pythonBlueprint = [
     "output": "6",
     "boundary": "서로소·같은 수",
     "traceFocus": "a,b:(12,18)→(18,12)→(12,6)→(6,0)",
-    "concept": "while, 다중 대입"
+    "concept": "while, 임시 변수, 나머지"
   },
   {
     "id": "PY-055",
@@ -658,7 +658,7 @@ export const pythonBlueprint = [
     "output": "36",
     "boundary": "서로소·같은 수",
     "traceFocus": "gcd=6, lcm=(12//6)*18=36",
-    "concept": "GCD, 정수 연산"
+    "concept": "최대공약수와 정수 몫"
   },
   {
     "id": "PY-056",
@@ -681,8 +681,8 @@ export const pythonBlueprint = [
     "input": "1 2 3 4 5",
     "output": "3.0",
     "boundary": "전부 0·음수·소수 평균",
-    "traceFocus": "sum:0→15, avg=3.0",
-    "concept": "len(), /, format"
+    "traceFocus": "total:0→15, average=3.0",
+    "concept": "리스트 순회, 실수 나눗셈, f-string"
   },
   {
     "id": "PY-058",
@@ -693,7 +693,7 @@ export const pythonBlueprint = [
     "input": "5 -3 7 1 0",
     "output": "7 -3",
     "boundary": "전부 음수·중복",
-    "traceFocus": "min:5→-3; max:5→7",
+    "traceFocus": "minimum:5→-3, maximum:5→7",
     "concept": "비교·리스트 인덱스"
   },
   {
@@ -729,8 +729,8 @@ export const pythonBlueprint = [
     "input": "1 4 4 5 6\n4",
     "output": "1",
     "boundary": "없음·중복·첫째",
-    "traceFocus": "index: -1→1",
-    "concept": "enumerate, break"
+    "traceFocus": "position:-1→1",
+    "concept": "range(), 인덱스, break"
   },
   {
     "id": "PY-062",
@@ -837,7 +837,7 @@ export const pythonBlueprint = [
     "input": "hello",
     "output": "5",
     "boundary": "길이1·20",
-    "traceFocus": "count:0→1→2→3→4→5",
+    "traceFocus": "length:0→5",
     "concept": "for, 누적"
   },
   {
@@ -897,7 +897,7 @@ export const pythonBlueprint = [
     "input": "1 2 3",
     "output": "1 99",
     "boundary": "참조 복사 금지·리스트 얕은 복사",
-    "traceFocus": "source[0]:1→99, cloned[0]=1 유지",
+    "traceFocus": "numbers[0]:1→99, copied[0]=1",
     "concept": "list.copy(), 참조"
   },
   {
@@ -933,7 +933,7 @@ export const pythonBlueprint = [
     "input": "1 -2 3 -4 5",
     "output": "1 4 9 16 25",
     "boundary": "음수·0",
-    "traceFocus": "squares:[]→[1,4,9,16,25]",
+    "traceFocus": "squared=[1,4,9,16,25]",
     "concept": "list comprehension"
   },
   {
@@ -969,7 +969,7 @@ export const pythonBlueprint = [
     "input": "Kim 90 Lee 80 Park 70\nLee",
     "output": "80",
     "boundary": "없는 키·중복 이름 입력 금지",
-    "traceFocus": "scores={'Kim':90,...}, target='Lee'→80",
+    "traceFocus": "query=\"Lee\", 조회 결과 80",
     "concept": "dict.get()"
   },
   {
@@ -1077,7 +1077,7 @@ export const pythonBlueprint = [
     "input": "banana",
     "output": "a",
     "boundary": "동률·한 글자",
-    "traceFocus": "freq a=3,n=2,b=1, winner='a'",
+    "traceFocus": "counts[\"a\"]=3, counts[\"n\"]=2, counts[\"b\"]=1",
     "concept": "dict count, tie-break"
   },
   {
@@ -1150,7 +1150,7 @@ export const pythonBlueprint = [
     "output": "12",
     "boundary": "서로소·동일",
     "traceFocus": "a,b:(24,36)→(36,24)→(24,12)→(12,0)",
-    "concept": "유클리드 함수"
+    "concept": "유클리드 호제법, 임시 변수"
   },
   {
     "id": "PY-097",
@@ -1173,7 +1173,7 @@ export const pythonBlueprint = [
     "input": "1 2 3",
     "output": "1 99",
     "boundary": "리스트 별칭·복사",
-    "traceFocus": "original[0]=1 유지, copy[0]:1→99",
+    "traceFocus": "numbers[0]=1, changed[0]=99",
     "concept": "mutable, copy()"
   },
   {
@@ -1185,7 +1185,7 @@ export const pythonBlueprint = [
     "input": "4 2 3",
     "output": "8",
     "boundary": "번호1/2/3·음수",
-    "traceFocus": "choice=3→mul(4,2)→8",
+    "traceFocus": "menu=3, mul(4,2)=8",
     "concept": "함수 선택"
   },
   {
@@ -1197,7 +1197,7 @@ export const pythonBlueprint = [
     "input": "80 90 100 70 60",
     "output": "80.0 100",
     "boundary": "전부 0·전부100·음수 금지",
-    "traceFocus": "total:0→400, avg=80.0, best=100",
+    "traceFocus": "total=400, 평균 80.0, best=100",
     "concept": "함수 tuple 반환"
   }
 ];

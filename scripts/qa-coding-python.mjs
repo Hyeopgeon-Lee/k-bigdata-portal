@@ -3,9 +3,10 @@ import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {spawnSync} from "node:child_process";
+import {codingProblems as samples} from "../data/coding-samples.js";
 const repo=resolve(import.meta.dirname,"..");
 const dir=mkdtempSync(join(tmpdir(),"python-coding-qa-"));
-for(const name of ["coding-python-blueprint.js","coding-python-utils.js","coding-python-foundations.js","coding-python-advanced.js"])
+for(const name of ["coding-python-blueprint.js","coding-python-guidance.js","coding-python-utils.js","coding-python-foundations.js","coding-python-advanced.js"])
   cpSync(join(repo,"data",name),join(dir,name));
 writeFileSync(join(dir,"package.json"),'{"type":"module"}');
 const more={
@@ -94,12 +95,13 @@ try {
  const [{pythonFoundationProblems},{pythonAdvancedProblems}] = await Promise.all([
   import(pathToFileURL(join(dir,"coding-python-foundations.js")).href),
   import(pathToFileURL(join(dir,"coding-python-advanced.js")).href)]);
- const all=[...pythonFoundationProblems,...pythonAdvancedProblems];
+ const generated=[...pythonFoundationProblems,...pythonAdvancedProblems];
+ if(generated.length!==98||generated.some(p=>p.id==="PY-001"||p.id==="PY-041"))errors.push("Original problem replaced or generated count changed");
+ const all=[...samples.filter(p=>p.language==="python"),...generated];
  const names=new Set(all.map(x=>x.id));
- if(all.length!==98||names.size!==98)errors.push("Problem count/IDs expected 98 distinct");
+ if(all.length!==100||names.size!==100)errors.push("Problem count/IDs expected 100 distinct");
  for(const p of all){
   const n=Number(p.id.split("-")[1]);
-  if(n===1||n===41)errors.push("Original problem replaced "+p.id);
   const lines=p.code.split("\n").filter(s=>s.trim());
   if(lines.some(x=>!x.includes(" # ")))errors.push("Unannotated code "+p.id);
   if(!p.trace?.length||!p.title||!p.statement||!p.output)errors.push("Missing metadata "+p.id);
@@ -115,6 +117,6 @@ try {
    }
   }
  }
- console.log("Python compiled:",count+"/98; executed:",cases,"; errors:",errors.length);
+ console.log("Python compiled:",count+"/100; executed:",cases,"; errors:",errors.length);
  if(errors.length){console.error(errors.slice(0,70).join("\n"));process.exitCode=1;}
 }finally{rmSync(dir,{recursive:true,force:true});}

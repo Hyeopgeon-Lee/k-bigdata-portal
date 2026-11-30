@@ -1,4 +1,5 @@
-import {pythonBlueprint} from "./coding-python-blueprint.js?v=20261111-essential-ranges-1";
+import {pythonBlueprint} from "./coding-python-blueprint.js?v=20261130-beginner-1";
+import {pythonGuidance} from "./coding-python-guidance.js?v=20261130-beginner-1";
 const byNumber=new Map(pythonBlueprint.map(p=>[Number(p.id.slice(3)),p]));
 function description(line) {
   const s=line.trim();
@@ -11,8 +12,12 @@ function description(line) {
   if(s.startsWith("else:"))return "앞선 조건이 거짓일 때 실행합니다";
   if(s.startsWith("break"))return "현재 반복문을 종료합니다";
   if(s.startsWith("continue"))return "이번 회차를 건너뛰고 다음 반복으로 이동합니다";
+  if(s==="print()")return "줄을 바꿉니다";
+  if(s.startsWith("print(")&&s.includes('end=""'))return "줄바꿈 없이 같은 줄에 출력합니다";
   if(s.startsWith("print("))return "계산한 값을 문제의 출력 형식으로 출력합니다";
-  if(s.includes("input()")||s.includes("input("))return "표준 입력의 문자열을 읽고 필요한 자료형으로 변환합니다";
+  if(s.includes("list(map("))return "입력을 공백으로 나누어 각 값을 정수로 변환하고 리스트에 저장합니다";
+  if(s.includes("input().split()"))return "한 줄의 입력을 공백으로 나눕니다";
+  if(s.includes("input("))return "입력값을 읽어 변수에 저장합니다";
   if(s.includes(".append("))return "기존 리스트 뒤에 원소를 추가하여 원본을 변경합니다";
   if(s.includes(".sort("))return "리스트 자체의 원소 순서를 변경합니다. 반환값은 None입니다";
   if(s.includes("sorted("))return "원본은 유지하고 정렬된 새 리스트를 생성합니다";
@@ -21,7 +26,7 @@ function description(line) {
   if(s.includes(".get("))return "딕셔너리에서 키를 조회하고 기본값을 사용합니다";
   if(s.includes("+=")||s.includes("++"))return "이전 변수 값에 오른쪽 값을 누적합니다";
   if(s.includes("-="))return "이전 변수 값에서 오른쪽 값을 뺍니다";
-  if(s.includes("=")&&!s.includes("=="))return "오른쪽 표현식을 계산해 왼쪽 변수·원소에 저장합니다";
+  if(/^[A-Za-z_]\w*(?:\[[^\]]+\])?\s*=(?!=)/.test(s))return "오른쪽 표현식을 계산해 왼쪽 변수·원소에 저장합니다";
   if(s==="pass")return "별도 처리 없이 진행합니다";
   return "이 문장을 실행하여 다음 코드로 진행합니다";
 }
@@ -46,19 +51,24 @@ function annotate(source, example, traceDetails) {
 function traceFor(spec,details) {
   const notes=(details||"").split("|").filter(Boolean);
   const trace=[["입력","예제 입력",spec.input==="입력 없음"?"입력 없음":spec.input,spec.input==="입력 없음"?"시작":spec.input]];
-  notes.forEach((note,i)=>trace.push([String(i+1)+"단계",spec.traceFocus,note,note.includes("→")?note.split("→").at(-1).trim():note]));
+  notes.forEach((note,i)=>{
+    const target=note.match(/^([A-Za-z_]\w*(?:\[[^\]]+\])?)(?=[:=])/)?.[1] || (/출력/.test(note)?"화면":"실행 단계");
+    trace.push([String(i+1)+"단계",target,note,note.includes("→")?note.split("→").at(-1).trim():note]);
+  });
   trace.push(["출력","예제 결과","입력 예제를 기준으로 계산",spec.output]);
   return trace;
 }
 export function makePythonProblem(n,source,opts={}){
  const spec=byNumber.get(n);
  if(!spec||[1,41].includes(n))throw Error("기존 문제 보존: "+n);
+ const guidance=pythonGuidance.get(n);
+ if(!guidance || guidance.length!==2)throw Error("문제별 힌트·해설 없음: "+n);
  const code=(opts.prefix?opts.prefix.trim()+"\n\n":"")+source.trim();
  return {id:spec.id,language:"python",level:spec.level,topic:spec.topic,title:spec.title,
    statement:spec.statement,input:spec.input,output:spec.output,
-   hint:opts.hint||"입력·출력 형식을 확인하고 "+spec.concept+" 개념을 사용해 보세요. 변수 변화: "+spec.traceFocus,
+   hint:guidance[0],
    code:annotate(code,spec.input,opts.trace||""),
-   explanation:opts.explanation||spec.concept+"을(를) 사용해 문제를 해결합니다. 예제에서 "+spec.traceFocus+"의 과정을 확인하고, "+spec.boundary+"도 검증하세요.",
+   explanation:guidance[1],
    trace:traceFor(spec,opts.trace||spec.traceFocus),
    constraints:spec.boundary,concept:spec.concept,testCases:opts.tests||[]
  };

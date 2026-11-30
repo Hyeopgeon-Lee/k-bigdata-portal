@@ -1,4 +1,4 @@
-import {makePythonProblem} from "./coding-python-utils.js?v=20261111-essential-ranges-1";
+import {makePythonProblem} from "./coding-python-utils.js?v=20261130-beginner-1";
 const definitions=[
  [
   2,
@@ -30,7 +30,7 @@ const definitions=[
  ],
  [
   6,
-  "a, b = map(int, input().split())\nprint(a)\nprint(b)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nprint(a)\nprint(b)",
   {
    "trace": "a=7, b=9|첫 print → 7|둘째 print → 9"
   }
@@ -44,21 +44,21 @@ const definitions=[
  ],
  [
   8,
-  "a, b, c = map(int, input().split())\ntotal = a + b + c\nprint(total)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nc = int(parts[2])\ntotal = a + b + c\nprint(total)",
   {
    "trace": "a=1, b=2, c=3|total:미정→1+2+3=6|출력→6"
   }
  ],
  [
   9,
-  "name = input().strip()\nprint(f\"Hello, {name}!\")",
+  "name = input()\nprint(f\"Hello, {name}!\")",
   {
    "trace": "name:문자열 'Mina' 입력|f-string 치환 → Hello, Mina!"
   }
  ],
  [
   10,
-  "number, ch = input().split()\nprint(int(number), ch)",
+  "parts = input().split()\nnumber = int(parts[0])\nch = parts[1]\nprint(number, ch)",
   {
    "trace": "number='5', ch='A'|int(number): '5' → 5|출력 5 A"
   }
@@ -79,21 +79,21 @@ const definitions=[
  ],
  [
   13,
-  "a, b = map(int, input().split())\nquotient = a // b\nremainder = a % b\nprint(quotient, remainder)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nquotient = a // b\nremainder = a % b\nprint(quotient, remainder)",
   {
    "trace": "a=17,b=5|quotient:미정→3|remainder:미정→2"
   }
  ],
  [
   14,
-  "width, height = map(int, input().split())\narea = width * height\nperimeter = 2 * (width + height)\nprint(area, perimeter)",
+  "parts = input().split()\nwidth = int(parts[0])\nheight = int(parts[1])\narea = width * height\nperimeter = 2 * (width + height)\nprint(area, perimeter)",
   {
    "trace": "width=3,height=5|area:미정→15|perimeter:미정→16"
   }
  ],
  [
   15,
-  "base, height = map(float, input().split())\narea = base * height / 2\nprint(f\"{area:.1f}\")",
+  "parts = input().split()\nbase = float(parts[0])\nheight = float(parts[1])\narea = base * height / 2\nprint(f\"{area:.1f}\")",
   {
    "trace": "base=3.0,height=4.0|area=3*4/2→6.0"
   }
@@ -114,7 +114,7 @@ const definitions=[
  ],
  [
   18,
-  "a, b = map(int, input().split())\ntemp = a\na = b\nb = temp\nprint(a, b)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\ntemp = a\na = b\nb = temp\nprint(a, b)",
   {
    "trace": "a=10,b=20|temp:미정→10|a:10→20|b:20→10"
   }
@@ -142,14 +142,14 @@ const definitions=[
  ],
  [
   22,
-  "a, b = map(int, input().split())\nif a > b:\n    print(a)\nelse:\n    print(b)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nif a > b:\n    print(a)\nelse:\n    print(b)",
   {
    "trace": "a=3,b=8|a>b 거짓|else → 8"
   }
  ],
  [
   23,
-  "a, b, c = map(int, input().split())\nbest = a\nif b > best:\n    best = b\nif c > best:\n    best = c\nprint(best)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nc = int(parts[2])\nbest = a\nif b > best:\n    best = b\nif c > best:\n    best = c\nprint(best)",
   {
    "trace": "best:미정→5|best:5→12 (b 비교)|c=9이므로 best=12 유지"
   }
@@ -170,7 +170,7 @@ const definitions=[
  ],
  [
   26,
-  "year = int(input())\nleap = (year % 400 == 0) or (year % 4 == 0 and year % 100 != 0)\nprint(\"LEAP\" if leap else \"COMMON\")",
+  "year = int(input())\nleap = (year % 400 == 0) or (year % 4 == 0 and year % 100 != 0)\nif leap:\n    print(\"LEAP\")\nelse:\n    print(\"COMMON\")",
   {
    "trace": "year=2000|year%400=0 참|leap:미정→True → LEAP"
   }
@@ -191,21 +191,21 @@ const definitions=[
  ],
  [
   29,
-  "a, b = map(int, input().split())\nif a > b:\n    print(\">\")\nelif a < b:\n    print(\"<\")\nelse:\n    print(\"=\")",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nif a > b:\n    print(\">\")\nelif a < b:\n    print(\"<\")\nelse:\n    print(\"=\")",
   {
    "trace": "a=5,b=7|a>b 거짓|a<b 참 → <"
   }
  ],
  [
   30,
-  "menu, a, b = map(int, input().split())\nif menu == 1:\n    result = a + b\nelif menu == 2:\n    result = a - b\nelif menu == 3:\n    result = a * b\nelse:\n    result = a // b\nprint(result)",
+  "parts = input().split()\nmenu = int(parts[0])\na = int(parts[1])\nb = int(parts[2])\nif menu == 1:\n    result = a + b\nelif menu == 2:\n    result = a - b\nelif menu == 3:\n    result = a * b\nelse:\n    result = a // b\nprint(result)",
   {
    "trace": "menu=1,a=7,b=2|menu==1 참|result:미정→9"
   }
  ],
  [
   31,
-  "n = int(input())\nprint(\"IN\" if 1 <= n <= 100 else \"OUT\")",
+  "n = int(input())\nif 1 <= n <= 100:\n    print(\"IN\")\nelse:\n    print(\"OUT\")",
   {
    "trace": "n=100|1<=100<=100 참 → IN"
   }
@@ -219,14 +219,14 @@ const definitions=[
  ],
  [
   33,
-  "a, b, c, d = map(int, input().split())\nsmallest = a\nif b < smallest:\n    smallest = b\nif c < smallest:\n    smallest = c\nif d < smallest:\n    smallest = d\nprint(smallest)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nc = int(parts[2])\nd = int(parts[3])\nsmallest = a\nif b < smallest:\n    smallest = b\nif c < smallest:\n    smallest = c\nif d < smallest:\n    smallest = d\nprint(smallest)",
   {
    "trace": "smallest:미정→5|smallest:5→-1 (b=-1)|c=4,d=2 → -1 유지"
   }
  ],
  [
   34,
-  "year, month = map(int, input().split())\nleap = year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)\ndays = 31\nif month == 2:\n    days = 29 if leap else 28\nelif month in (4, 6, 9, 11):\n    days = 30\nprint(days)",
+  "parts = input().split()\nyear = int(parts[0])\nmonth = int(parts[1])\nleap = year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)\ndays = 31\nif month == 2:\n    if leap:\n        days = 29\n    else:\n        days = 28\nelif month == 4 or month == 6 or month == 9 or month == 11:\n    days = 30\nprint(days)",
   {
    "trace": "year=2024,month=2|leap=True|days:31→29"
   }
@@ -240,30 +240,30 @@ const definitions=[
  ],
  [
   36,
-  "n = int(input())\nresult = []\nfor i in range(1, n + 1):\n    result.append(str(i))\nprint(\" \".join(result))",
+  "n = int(input())\nfor i in range(1, n + 1):\n    if i > 1:\n        print(\" \", end=\"\")\n    print(i, end=\"\")\nprint()",
   {
-   "trace": "n=5|i=1,result:[]→['1']|i=2,result:['1']→['1','2']|i=5,result→['1','2','3','4','5']"
+   "trace": "i=1 → 화면에 1 출력|i=2 → 화면에 1 2 출력|i=3 → 화면에 1 2 3 출력|i=4 → 화면에 1 2 3 4 출력|i=5 → 화면에 1 2 3 4 5 출력"
   }
  ],
  [
   37,
-  "n = int(input())\nresult = []\nfor i in range(n, 0, -1):\n    result.append(str(i))\nprint(\" \".join(result))",
+  "n = int(input())\nfor i in range(n, 0, -1):\n    if i < n:\n        print(\" \", end=\"\")\n    print(i, end=\"\")\nprint()",
   {
-   "trace": "n=4|i:4→3→2→1|result:[]→['4','3','2','1']"
+   "trace": "i=4 → 화면에 4 출력|i=3 → 화면에 4 3 출력|i=2 → 화면에 4 3 2 출력|i=1 → 화면에 4 3 2 1 출력"
   }
  ],
  [
   38,
-  "n = int(input())\nresult = []\nfor i in range(2, n + 1, 2):\n    result.append(str(i))\nprint(\" \".join(result))",
+  "n = int(input())\nfor i in range(2, n + 1, 2):\n    if i > 2:\n        print(\" \", end=\"\")\n    print(i, end=\"\")\nprint()",
   {
-   "trace": "n=8|i:2→4→6→8|result:[]→['2','4','6','8']"
+   "trace": "i=2 → 화면에 2 출력|i=4 → 화면에 2 4 출력|i=6 → 화면에 2 4 6 출력|i=8 → 화면에 2 4 6 8 출력"
   }
  ],
  [
   39,
-  "n = int(input())\nresult = []\nfor i in range(3, n + 1, 3):\n    result.append(str(i))\nprint(\" \".join(result))",
+  "n = int(input())\nfor i in range(3, n + 1, 3):\n    if i > 3:\n        print(\" \", end=\"\")\n    print(i, end=\"\")\nprint()",
   {
-   "trace": "n=11|i:3→6→9|result:[]→['3','6','9']"
+   "trace": "i=3 → 화면에 3 출력|i=6 → 화면에 3 6 출력|i=9 → 화면에 3 6 9 출력"
   }
  ],
  [
@@ -282,7 +282,7 @@ const definitions=[
  ],
  [
   43,
-  "a, b = map(int, input().split())\nresult = 1\nfor i in range(b):\n    result *= a\nprint(result)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nresult = 1\nfor i in range(b):\n    result *= a\nprint(result)",
   {
    "trace": "a=2,b=4,result=1|i=0,result:1→2|i=1,result:2→4|i=2,result:4→8|i=3,result:8→16"
   }
@@ -303,7 +303,7 @@ const definitions=[
  ],
  [
   46,
-  "rows, cols = map(int, input().split())\nfor r in range(rows):\n    line = \"\"\n    for c in range(cols):\n        line += \"*\"\n    print(line)",
+  "parts = input().split()\nrows = int(parts[0])\ncols = int(parts[1])\nfor r in range(rows):\n    line = \"\"\n    for c in range(cols):\n        line += \"*\"\n    print(line)",
   {
    "trace": "rows=2,cols=3|r=0,line:''→'*'→'**'→'***'|r=1,line:''→'*'→'**'→'***'"
   }
@@ -324,14 +324,14 @@ const definitions=[
  ],
  [
   49,
-  "n = int(input())\ndigits = 0\nwhile True:\n    digits += 1\n    n //= 10\n    if n == 0:\n        break\nprint(digits)",
+  "n = int(input())\ndigits = 1\nwhile n >= 10:\n    n //= 10\n    digits += 1\nprint(digits)",
   {
-   "trace": "n=1200,digits=0|n:1200→120,digits:0→1|n:120→12,digits:1→2|n:12→1,digits:2→3|n:1→0,digits:3→4"
+   "trace": "n=1200,digits=1|n:1200→120,digits:1→2|n:120→12,digits:2→3|n:12→1,digits:3→4"
   }
  ],
  [
   50,
-  "n = int(input())\nreversed_number = 0\nwhile True:\n    digit = n % 10\n    reversed_number = reversed_number * 10 + digit\n    n //= 10\n    if n == 0:\n        break\nprint(reversed_number)",
+  "n = int(input())\nreversed_number = 0\nwhile n > 0:\n    digit = n % 10\n    reversed_number = reversed_number * 10 + digit\n    n //= 10\nprint(reversed_number)",
   {
    "trace": "n=120,reversed_number=0|digit=0 → reversed_number=0,n:120→12|digit=2 → reversed_number:0→2,n:12→1|digit=1 → reversed_number:2→21,n:1→0"
   }

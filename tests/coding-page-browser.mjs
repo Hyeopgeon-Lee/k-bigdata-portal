@@ -231,6 +231,28 @@ try{
   assert.ok(await maskedPage.locator("#coding-answer").isVisible(),"student can reveal the solution on demand");
   assert.match(await maskedPage.locator("#coding-code").innerText(),/^pwd$/,"revealed answer is intact");
   await maskContext.close();
+  // Actual rendered answers and hints use the revised lazy-loaded question data.
+  const cleanContext=await browser.newContext({viewport:{width:390,height:820}});
+  await approvedStudent(cleanContext);
+  const cleanPage=await cleanContext.newPage();
+  cleanPage.on("pageerror",e=>failures.push("beginner-guidance: "+e.message));
+  for(const [id,hintPattern,answerPattern,forbidden] of [
+    ["JAVA-015",/3\.0/,/System\.out\.printf\("%.2f%n", avg\)/,/Locale|import java\.util\.\*/],
+    ["JAVA-057",/실수형/,/System\.out\.printf\("%.2f%n", avg\)/,/Locale|배열 크기 :/],
+    ["C-022",/조건/,/if \(a > b\)/,/\?[^\n]*:/],
+    ["PY-052",/약수 후보/,/while divisor \* divisor <= n:/,/입력·출력 형식을 확인하고/]
+  ]){
+    await cleanPage.goto("http://127.0.0.1:8765/coding.html?id="+id,{waitUntil:"domcontentloaded"});
+    await cleanPage.locator("#coding-id").filter({hasText:id}).waitFor({timeout:15000});
+    assert.ok(await cleanPage.locator("#coding-answer").isHidden(),id+" answer starts hidden");
+    await cleanPage.locator("#coding-hint-button").click();
+    assert.match(await cleanPage.locator("#coding-hint-text").innerText(),hintPattern,id+" hint");
+    await cleanPage.locator("#coding-answer-button").click();
+    const answer=await cleanPage.locator("#coding-code").innerText();
+    assert.match(answer,answerPattern,id+" answer");
+    assert.doesNotMatch(answer,forbidden,id+" removed pattern");
+  }
+  await cleanContext.close();
   assert.deepEqual(failures,[],"no JavaScript runtime errors in learning UI");
   console.log("PASS: learning/practical navigation parity at 360/390/430/768/1280, sharing, reporting, layout and saved drafts");
 }finally{await browser.close();}

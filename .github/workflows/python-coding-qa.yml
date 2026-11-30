@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "data/coding-python-*.js"
+      - "data/coding-samples.js"
       - "scripts/qa-coding-python.mjs"
       - ".github/workflows/python-coding-qa.yml"
   workflow_dispatch:
