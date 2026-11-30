@@ -40,6 +40,12 @@ jobs:
       - run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
+      - name: Capture the current main branch for comparison
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add --detach /tmp/navigation-baseline "${{ github.event.pull_request.base.sha }}"
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/navigation-baseline >/tmp/study-navigation-baseline.log 2>&1 &
+          BASELINE=1 PORTAL_BASE_URL=http://127.0.0.1:8766 NAV_OUTPUT=ui-screenshots/study-navigation/baseline node tests/study-navigation-browser.mjs
       - name: Responsive page navigation and browser back/forward
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-navigation.log 2>&1 &

@@ -78,11 +78,29 @@ async function execute(service,width){
   await cards().first().waitFor({state:"visible",timeout:15000});
   assert.equal(await cards().nth(interview&&!desktop?20:0).getAttribute("data-id"),id);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const search=interview?p.locator("#local-query"):list.locator(".qb-search input");
+  await search.fill("no-such-study-navigation-question");
+  await cards().first().waitFor({state:"hidden"});
+  assert.equal(await numbered().isVisible(),false);
+  await search.fill("");
+  await cards().first().waitFor({state:"visible"});
+  if(desktop)assert.equal(await numbered().locator('[aria-current="page"]').innerText(),"1");
+  // A shared URL must have an explicit safe list return even on a fresh document.
+  await p.goto(base+"/"+service+".html?id="+encodeURIComponent(id),{waitUntil:"domcontentloaded"});
+  await detail().waitFor({state:"visible",timeout:20000});
+  await listButton().click();
+  await cards().first().waitFor({state:"visible",timeout:15000});
+  assert.equal(new URL(p.url()).searchParams.has("id"),false);
   assert.deepEqual(errors,[]);
   console.log("PASS",service,width);
  }catch(e){failures.push({service,width,error:e.stack,errors,url:p.url()});console.error("FAIL",service,width,e.message);await p.screenshot({path:output+"/"+service+"-"+width+"-failed.png"}).catch(()=>{});}
  finally{await context.close();}
 }
-try{for(const width of widths)await Promise.all(services.map(s=>execute(s,width)));}
+try{for(const width of widths)await Promise.all(services.map(s=>execute(s,width)));
+ if(!baseline)for(const width of widths.filter(w=>w>=801)){
+   const rows=evidence.filter(row=>row.width===width);
+   if(rows.length===services.length)for(const row of rows.slice(1))assert.deepEqual(row.style,rows[0].style, "PC pagination computed style parity at "+width);
+ }
+}
 finally{await browser.close();writeFileSync(output+"/evidence.json",JSON.stringify({evidence,failures},null,2));}
 assert.equal(failures.length,0,JSON.stringify(failures,null,2));
