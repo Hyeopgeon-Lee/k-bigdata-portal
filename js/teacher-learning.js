@@ -1,3 +1,4 @@
+import {PYTHON_SOLVE_LABELS} from "./python-solve-types.mjs?v=20261130-python-solve-types-1";
 import {renderLearningVisualization} from './learning-visualization.mjs?v=20261128-learning-share-1';
 /* Aggregated, super-admin-only data comes from the guarded Edge Function. */
 const db=window.portalSupabaseClient, get=id=>document.getElementById(id);
@@ -124,7 +125,7 @@ function updatePeriodControls(data){
 const answers=node('section',null,'lv-answer-panel');
 answers.setAttribute('aria-live','polite');
 let answerRequest=0;
-const results={correct:'정답',incorrect:'오답',completed:'완료',ungraded:'미판정',timeout:'시간 초과',syntax:'문법 오류',runtime:'실행 오류',condition:'풀이 조건 미충족',output_limit:'출력 한도 초과'};
+const results={unknown:'판정 상태 미확인',correct:'정답',incorrect:'오답',completed:'완료',ungraded:'미판정',timeout:'시간 초과',syntax:'문법 오류',runtime:'실행 오류',condition:'풀이 조건 미충족',output_limit:'출력 한도 초과'};
 function action(label,callback){
  const button=node('button',label,'learn-period-arrow');
  button.type='button';button.addEventListener('click',callback);return button;
@@ -135,7 +136,7 @@ async function showAnswers(subject,wrong,periodStart,offset=0){
  answers.replaceChildren(node('p','제출 답안 조회 중…'));
  try{
   const python=subject==='PYTHON';
-  const {data,error}=await db.rpc(python?'admin_python_judge_answers':'admin_learning_answers',{
+  const {data,error}=await db.rpc(python?'admin_python_judge_answers_v2':'admin_learning_answers',{
    p_period:periodMode,p_start:start,p_grade:Number(gradeFilter),...(python?{}:{p_subject:subject}),p_wrong:wrong,p_offset:offset
   });
   if(seq!==answerRequest)return;
@@ -144,10 +145,10 @@ async function showAnswers(subject,wrong,periodStart,offset=0){
    action(wrong?'전체 시도 보기':'오답만 보기',()=>showAnswers(subject,!wrong,periodStart)),
    action('닫기',()=>{answerRequest++;answers.replaceChildren();}));
   if(!data.length)answers.append(node('p','해당하는 제출 기록이 없습니다.'));
-  else answers.append(table(['학생','제출 시각','문제',...(python?['평가 방식']:[]),'결과','제출 답안'],data.slice(0,25).map(row=>{
+  else answers.append(table(['학생','제출 시각','문제',...(python?['평가 방식·풀이 유형']:[]),'결과','제출 답안'],data.slice(0,25).map(row=>{
    const raw=node('pre',row.answer_text||'저장된 답안 없음');
    raw.style.whiteSpace='pre-wrap';raw.style.overflowWrap='anywhere';
-   return [row.student||'이름 미확인',new Date(row.submitted_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}),row.question_id,...(python?[row.grading_method==='automatic'?'Python 자동 채점 (연습용)':'자가평가']:[]),python&&row.judge_status?(results[row.judge_status]||row.result)+' · '+row.passed_cases+'/'+row.total_cases:results[row.result]||row.result,raw];
+   return [row.student||'이름 미확인',new Date(row.submitted_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}),row.question_id,...(python?[row.grading_method==='automatic'?('Python 자동 채점 (연습용)'+(PYTHON_SOLVE_LABELS[row.solve_type]?' · '+PYTHON_SOLVE_LABELS[row.solve_type]:'')):'자가평가']:[]),python&&row.judge_status?(results[row.judge_status]||row.result)+' · '+row.passed_cases+'/'+row.total_cases:results[row.result]||row.result,raw];
   })));
   if(offset)answers.append(action('이전 25건',()=>showAnswers(subject,wrong,periodStart,offset-25)));
   if(data.length>25)answers.append(action('다음 25건',()=>showAnswers(subject,wrong,periodStart,offset+25)));
@@ -183,11 +184,14 @@ async function renderPythonSummary(target,data,sequence){
  if(sequence!==requestSequence||!block.isConnected)return;
  if(error||!summary)throw error||Error('NO_PYTHON_SUMMARY');
  const total=Number(summary.attempts),correct=Number(summary.correct);
- const cards=node('div',null,'learn-grid');cards.append(card('참여 학생',summary.participants+'명','중복 제외'),card('자동 채점',total+'회','기존 자가평가 '+summary.legacySelf+'회'),card('정답률',total?Math.round(correct/total*100)+'%':'—',correct+'/'+total+'회'));
+ const cards=node('div',null,'learn-grid');cards.append(card('참여 학생',summary.participants+'명','중복 제외'),card('자동 채점',total+'회','기존 자가평가 '+summary.legacySelf+'회'),card('코드 통과율',total?Math.round(correct/total*100)+'%':'—',correct+'/'+total+'회'));
  block.replaceChildren(node('h3','Python 자동 채점 · 연습용'),cards);
+ const types=node('div',null,'learn-grid learn-python-types');
+ for(const [key,label] of Object.entries(PYTHON_SOLVE_LABELS))types.append(card(label,Number(summary.solveTypes?.[key]||0)+'회','성공 제출 건수'));
+ block.append(node('h3','성공 제출의 풀이 유형'),types);
  const stat=Object.entries(summary.statuses||{}).map(([key,n])=>(results[key]||key)+' '+n+'회').join(' · ');
  if(stat)block.append(node('p',stat));
- block.append(node('small','학생 브라우저 판정 결과입니다. 선택 기간의 저장 기록을 조회하며 시험 성적이나 부정행위 검증에는 사용하지 않습니다.'));
+ block.append(node('small','정답 참고 해결은 자기 해결과 별도 집계합니다. 정답만 열람한 문제는 제출 건수에 포함하지 않습니다. 학생 브라우저의 연습용 판정입니다.'));
  }catch{if(sequence===requestSequence&&block.isConnected)block.replaceChildren(node('h3','Python 자동 채점 · 연습용'),node('p','자동 채점 통계를 조회하지 못했습니다.'));}
 }
 async function load(){

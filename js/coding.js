@@ -2,14 +2,14 @@ import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisc
 import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
-import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261128-performance-1";
+import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261130-python-solve-types-1";
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
 import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=20261129-cleanup-1";
 import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261128-performance-1";
 import {getUbuntuRelatedOptions} from "../data/coding-ubuntu-command-reference.js?v=20261111-command-options-1";
 import {learningReportUrl} from "./learning-report.js?v=20261020-study-share-1";
-import {mountPythonJudge} from "./python-judge-ui.mjs?v=20261130-python-judge-1";
-import {fetchLatestPythonAnswer} from "./python-judge-record.mjs?v=20261130-python-judge-1";
+import {mountPythonJudge} from "./python-judge-ui.mjs?v=20261130-python-solve-types-1";
+import {fetchLatestPythonAnswer,pythonPracticeHelp} from "./python-judge-record.mjs?v=20261130-python-solve-types-1";
 const loadedLanguages=new Map();
 let lsOptionRows=[];
 async function loadLanguage(language){
@@ -465,10 +465,35 @@ let codingAttemptId, codingStartedAt=Date.now(), codingHintUsed=false,codingSolu
 const pythonJudge=mountPythonJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
 let dashboard, reviewSession=false;
 let answerHighlighterPromise;
-let questionRequest=0;
+let questionRequest=0,helpPending=false;
+const pythonHelpButtons=()=>[$("#coding-hint-button"),$("#coding-answer-button"),$("#coding-trace-button")];
+function showHelpState(){
+ $("#python-help-status").textContent=codingSolutionUsed?"이 문제의 정답 열람 이력이 있어 통과하면 정답 참고 해결로 기록됩니다.":codingHintUsed?"힌트·풀이 추적 열람 이력이 있어 통과하면 힌트 활용 해결로 기록됩니다.":"도움 없이 통과하면 자기 해결입니다. 정답만 열람해도 새 풀이 기록은 추가되지 않습니다.";
+}
+function mergeHelp(h){codingHintUsed ||= h.usedHint;codingSolutionUsed ||= h.usedSolution;showHelpState();}
+async function permitPythonHelp(kind,selector){
+ if(current?.language!=="python"||!$(selector).hidden)return true;
+ const q=current,request=questionRequest,identity=globalThis.portalVerifiedUserId;
+ if(helpPending)return false;
+ // Read-only accounts retain access to content, but cannot submit attempts.
+ if(!globalThis.portalLearning?.write)return true;
+ if((kind==="solution"?codingSolutionUsed:codingHintUsed))return true;
+ helpPending=true;pythonJudge.setHelpBusy(true);pythonHelpButtons().forEach(b=>b.disabled=true);
+ $("#python-help-status").textContent="열람 이력을 서버에 저장하는 중…";
+ try{
+  const h=await pythonPracticeHelp(q.id,kind);
+  if(request!==questionRequest||current?.id!==q.id||identity!==globalThis.portalVerifiedUserId)return false;
+  mergeHelp(h);return true;
+ }catch{
+  if(request===questionRequest)$("#python-help-status").textContent="열람 이력을 저장하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.";
+  return false;
+ }finally{
+  if(request===questionRequest){helpPending=false;pythonJudge.setHelpBusy(false);pythonHelpButtons().forEach(b=>b.disabled=false);}
+ }
+}
 async function showQuestion(q) {
   if(!q)return;
-  const request=++questionRequest;pythonJudge.reset();
+  const request=++questionRequest;pythonJudge.reset();helpPending=false;pythonHelpButtons().forEach(b=>b.disabled=false);
   if(document.body.dataset.codingView!=="question"){current=q;listQuestions();return;}
   browserEntry?.enterDetail(q.id,entrySet||matching(),reviewSession?"review":"bank");
   try{await loadLanguage(q.language);}
@@ -500,6 +525,17 @@ async function showQuestion(q) {
   $("#coding-editor").value = q.language==="python"?"":getSafe(DRAFT_PREFIX + q.id);
   $(".coding-notice").textContent=q.language==="python"?"코드를 작성한 뒤 코드 실행 버튼을 누르면 즉시 자동 채점합니다. 제출 전 코드는 브라우저에 저장하지 않습니다.":"직접 작성한 답을 정답·해설과 비교한 뒤 내 풀이 결과를 선택하세요.";
   pythonJudge.reset(q.language==="python");
+  if(q.language==="python"){
+    const identity=globalThis.portalVerifiedUserId;
+    $("#python-help-status").textContent="열람 이력을 확인하는 중…";
+    // Prevent revealing help or running while the account's existing flags are being loaded.
+    helpPending=true;pythonJudge.setHelpBusy(true);pythonHelpButtons().forEach(b=>b.disabled=true);
+    void pythonPracticeHelp(q.id).then(h=>{
+      if(request===questionRequest&&identity===globalThis.portalVerifiedUserId&&helpPending)mergeHelp(h);
+    }).catch(()=>{
+      if(request===questionRequest)$("#python-help-status").textContent="열람 이력을 확인하지 못했습니다. 제출 시 서버 기록을 다시 확인합니다.";
+    }).finally(()=>{if(request===questionRequest){helpPending=false;pythonJudge.setHelpBusy(false);pythonHelpButtons().forEach(b=>b.disabled=false);}});
+  }else $("#python-help-status").textContent="";
   if(!$("#coding-editor").value){
     const questionId=q.id;
     const restore=q.language==="python"?fetchLatestPythonAnswer(questionId):fetchCloudDraft("coding",questionId);
@@ -624,8 +660,9 @@ async function copyCurrentProblemLink() {
 }
 $("#coding-share-button").addEventListener("click", () => { void shareCurrentProblem(); });
 $("#coding-link-button").addEventListener("click", () => { void copyCurrentProblemLink(); });
-$("#coding-hint-button").addEventListener("click", () => {if($("#coding-hint").hidden)codingHintUsed=true;reveal("#coding-hint","#coding-hint-button");});
-$("#coding-answer-button").addEventListener("click", () => {
+$("#coding-hint-button").addEventListener("click", async () => {const q=current,request=questionRequest;if(!await permitPythonHelp("hint","#coding-hint")||request!==questionRequest||q!==current)return;if($("#coding-hint").hidden)codingHintUsed=true;reveal("#coding-hint","#coding-hint-button");if(current.language==="python")showHelpState();});
+$("#coding-answer-button").addEventListener("click", async () => {
+  const requested=current,request=questionRequest;if(!await permitPythonHelp("solution","#coding-answer")||request!==questionRequest||requested!==current)return;
   reveal("#coding-answer","#coding-answer-button");
   const slot=$("#coding-review-slot"),q=current;
   if (!$("#coding-answer").hidden && q.language !== "linux") {
@@ -637,7 +674,7 @@ $("#coding-answer-button").addEventListener("click", () => {
       }
     });
   }
-  if(q.language==="python"){if(!$("#coding-answer").hidden)codingSolutionUsed=true;slot.hidden=true;return;}
+  if(q.language==="python"){if(!$("#coding-answer").hidden)codingSolutionUsed=true;showHelpState();slot.hidden=true;return;}
   slot.hidden=$("#coding-answer").hidden;
   if(slot.hidden||slot.dataset.questionId===q.id)return;
   // Render assessment controls only once. Toggling the solution must not recreate
@@ -657,7 +694,7 @@ $("#coding-answer-button").addEventListener("click", () => {
     retry.onclick=()=>{reviewSession=true;showQuestion(q);};slot.append(retry);
   }
 });
-$("#coding-trace-button").addEventListener("click", () => reveal("#coding-trace","#coding-trace-button"));
+$("#coding-trace-button").addEventListener("click", async () => {const request=questionRequest;if(!await permitPythonHelp("hint","#coding-trace")||request!==questionRequest)return;if(current.language==="python"&&$("#coding-trace").hidden){codingHintUsed=true;showHelpState();}reveal("#coding-trace","#coding-trace-button");});
 $("#coding-editor").addEventListener("input", event => {
   if(current.language==="python"){pythonJudge.markEdited();return;}
   setSafe(DRAFT_PREFIX + current.id, event.target.value);

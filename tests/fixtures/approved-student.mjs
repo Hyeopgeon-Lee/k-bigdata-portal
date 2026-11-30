@@ -64,6 +64,12 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        const row={...original};
        if(table==="learning_attempts"){
         if(merge&&rows.some(r=>r.user_id===row.user_id&&r.client_attempt_id===row.client_attempt_id))continue;
+        if(row.metadata?.assessment==="browser_python"){
+         const flags=db.pythonPracticeHelp?.[row.question_id]||{};
+         row.used_hint=!!(row.used_hint||flags.usedHint);row.metadata.used_solution=!!(row.metadata.used_solution||flags.usedSolution);
+         row.metadata.help_tracking="account_v1";
+         row.metadata.solve_type=row.result!=="correct"?"not_solved":row.metadata.used_solution?"solution":row.used_hint?"hint":"independent";
+        }
         row.submitted_at??=new Date().toISOString();row.id??="fixture-learning-"+String(rows.length+1).padStart(8,"0");
        }
        if(table==="personal_tasks"){
@@ -104,8 +110,18 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
-      if(name==="admin_python_judge_summary"&&superAdmin)return {data:{participants:2,attempts:4,correct:3,legacySelf:1,statuses:{correct:3,runtime:1}},error:null};
-      if(name==="admin_python_judge_answers"&&superAdmin)return {data:[{student:"테스트 학생",submitted_at:new Date().toISOString(),question_id:"PY-001",result:"correct",answer_text:"print(7)",grading_method:"automatic",judge_status:"correct",passed_cases:"5",total_cases:"5"}],error:null};
+      if(name==="portal_my_learning_overview"&&(database().learning_attempts||[]).length){
+       const attempts=[fixtureLearningAttempt,...database().learning_attempts.map(a=>({...a,python_solve_type:a.metadata?.solve_type}))];
+       return {data:{period:attempts,progress:attempts,review:[],recent:attempts,count:attempts.length,recovered:0},error:null};
+      }
+      if(name==="python_practice_help"){
+       const data=database(),rows=data.pythonPracticeHelp||{},flags=rows[args.p_question_id]||{usedHint:false,usedSolution:false};
+       if(args.p_kind){flags.usedHint||=args.p_kind==="hint";flags.usedSolution||=args.p_kind==="solution";rows[args.p_question_id]=flags;data.pythonPracticeHelp=rows;save(data);}
+       return {data:flags,error:null};
+      }
+
+      if(name==="admin_python_judge_summary"&&superAdmin)return {data:{participants:2,attempts:4,correct:3,legacySelf:1,solveTypes:{independent:1,hint:1,solution:1},statuses:{correct:3,runtime:1}},error:null};
+      if((name==="admin_python_judge_answers"||name==="admin_python_judge_answers_v2")&&superAdmin)return {data:[{student:"테스트 학생",submitted_at:new Date().toISOString(),question_id:"PY-001",result:"correct",answer_text:"print(7)",grading_method:"automatic",judge_status:"correct",passed_cases:"5",total_cases:"5",solve_type:"solution"}],error:null};
       if(layoutFixtures&&name==="my_university_transfer")return {data:{record:null,prior_education:null},error:null};
       if(layoutFixtures&&name==="my_student_alumni_mail_preferences")return {data:{career_enabled:false,news_enabled:true},error:null};
       if(layoutFixtures&&name==="my_academic_request")return {data:{requested_status:"2",state:"approved",decision_note:"테스트 승인"},error:null};

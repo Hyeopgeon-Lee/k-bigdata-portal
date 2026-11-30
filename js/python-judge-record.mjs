@@ -15,6 +15,16 @@ export async function fetchLatestPythonAnswer(questionId){
  if(globalThis.portalVerifiedUserId!==id)throw Error("ACCOUNT_CHANGED");
  return data?.length?String(data[0].answer_text??''):null;
 }
+export async function pythonPracticeHelp(questionId,kind=null){
+ if(!validId(questionId)||![null,'hint','solution'].includes(kind))throw Error('INVALID_HELP');
+ const {id,permission,db}=account();
+ if(kind&&!permission.write)throw Error('READ_ONLY');
+ const {data,error}=await db.rpc('python_practice_help',{p_question_id:questionId,p_kind:kind});
+ if(error)throw error;
+ if(globalThis.portalVerifiedUserId!==id)throw Error('ACCOUNT_CHANGED');
+ if(typeof data?.usedHint!=='boolean'||typeof data?.usedSolution!=='boolean')throw Error('INVALID_HELP_RESPONSE');
+ return data;
+}
 export function preparePythonAttempt({questionId,code,verdict,elapsedSeconds,usedHint,usedSolution}){
  const {id,permission}=account();
  if(!permission.write)throw Error('READ_ONLY');
@@ -22,13 +32,18 @@ export function preparePythonAttempt({questionId,code,verdict,elapsedSeconds,use
  return {user_id:id,bank:'coding',question_id:questionId,client_attempt_id:crypto.randomUUID(),
    result:verdict.status==='correct'?'correct':'incorrect',grading_method:'automatic',answer_text:code,
    elapsed_seconds:Math.max(0,Math.min(86400,Math.round(elapsedSeconds)||0)),used_hint:!!usedHint,question_revision:verdict.revision,
-   metadata:{source:'portal',language:'python',assessment:'browser_python',trust:'client',engine:verdict.engine,judge_status:verdict.status,passed_cases:verdict.passed,total_cases:verdict.total,used_solution:!!usedSolution}};
+   metadata:{source:'portal',language:'python',assessment:'browser_python',trust:'client',help_tracking:'account_v1',hint_tracking:true,engine:verdict.engine,judge_status:verdict.status,passed_cases:verdict.passed,total_cases:verdict.total,used_solution:!!usedSolution}};
 }
 export async function savePythonAttempt(row){
  const {id,permission,db}=account();
  if(!permission.write||id!==row.user_id)throw Error('READ_ONLY_OR_ACCOUNT_CHANGED');
  const {error}=await db.from('learning_attempts').upsert([row],{onConflict:'user_id,client_attempt_id',ignoreDuplicates:true});
  if(error)throw error;
+ // An idempotent retry may return no new row; read the stored, server-classified attempt.
+ const {data,error:readError}=await db.from('learning_attempts').select('result,grading_method,metadata,used_hint').eq('user_id',id).eq('client_attempt_id',row.client_attempt_id).limit(1);
+ if(readError||!data?.length)throw readError||Error('MISSING_SAVED_ATTEMPT');
+ if(globalThis.portalVerifiedUserId!==id)throw Error('ACCOUNT_CHANGED');
  invalidateLearningReads();
  globalThis.document?.dispatchEvent(new CustomEvent('portal-learning-sync',{detail:{state:'saved',message:'Python 학습 결과가 서버에 저장되었습니다.'}}));
+ return data[0];
 }
