@@ -1,0 +1,55 @@
+name: Java WebAssembly judge QA
+on:
+  pull_request:
+    paths:
+      - "js/java-*.mjs"
+      - "js/vendor/teavm-java/**"
+      - "data/coding-java-tests.js"
+      - "assets/java-wasm/**"
+      - "scripts/*java-wasm*"
+      - "tests/java-*"
+      - "coding.html"
+      - "js/coding.js"
+      - "supabase/migrations/*java_browser_judge.sql"
+      - ".github/workflows/java-wasm-judge-qa.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  java-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install QA dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 @electric-sql/pglite@0.6.1
+          npx playwright install --with-deps chromium
+      - name: Pinned Java assets
+        run: python3 scripts/prepare-java-wasm-assets.py
+      - name: Original 100 exercises, 311 cases through actual runtime
+        run: node scripts/qa-java-wasm-runtime.mjs
+      - name: Database and record checks
+        run: |
+          node --test tests/java-judge-record.test.mjs tests/c-judge-record.test.mjs tests/python-judge-record.test.mjs
+          node scripts/qa-java-wasm-sql.mjs
+          node scripts/qa-c-wasm-sql.mjs
+          node scripts/qa-python-solve-sql.mjs
+      - name: Browser tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/java-wasm-server.log 2>&1 &
+          node tests/java-wasm-browser.mjs
+          JAVA_WASM_REAL=1 node tests/java-wasm-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: java-wasm-responsive-evidence
+          path: ui-screenshots/java-wasm/
+      # Generated binary artifacts are made available from the run; no automatic main-branch writes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-java-wasm-assets
+          path: assets/java-wasm/v0.2.0-p1/

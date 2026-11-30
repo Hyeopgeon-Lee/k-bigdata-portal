@@ -161,6 +161,18 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
               <p id="c-save-status" class="python-save-status" role="status" aria-live="polite"></p>
               <button id="c-retry-save" class="coding-btn" type="button" hidden>서버 저장 다시 시도</button>
             </section>
+            <section id="java-judge" class="python-judge" aria-label="Java 자동 채점" hidden>
+              <div class="coding-actions python-run-actions">
+                <button id="java-run" class="coding-btn coding-btn-primary" type="button">코드 실행 · 자동 채점</button>
+                <button id="java-cancel" class="coding-btn" type="button" hidden>실행 중지</button>
+              </div>
+              <p class="python-judge-note">Java 17 기초 실습 자동 채점 · 실제 컴파일 및 출력 비교 · 제출 기록은 서버에만 저장. 메서드·클래스·알고리즘 등 작성 조건은 직접 확인하세요.</p>
+              <p id="java-help-status" class="python-judge-note" role="status" aria-live="polite"></p>
+              <div id="java-status" class="python-status" role="status" aria-live="polite"></div>
+              <div id="java-results" class="python-results"></div>
+              <p id="java-save-status" class="python-save-status" role="status" aria-live="polite"></p>
+              <button id="java-retry-save" class="coding-btn" type="button" hidden>서버 저장 다시 시도</button>
+            </section>
             <div class="coding-actions coding-actions--help quiz-solve-actions" role="group" aria-label="문제 풀이 도움말">
               <button id="coding-hint-button" class="coding-btn quiz-solve-action quiz-solve-action--hint" type="button" aria-expanded="false" aria-controls="coding-hint">힌트 보기</button>
               <button id="coding-answer-button" class="coding-btn coding-btn-primary quiz-solve-action quiz-solve-action--answer" type="button" aria-expanded="false" aria-controls="coding-answer">정답과 줄별 주석</button>
@@ -235,7 +247,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
     }
   }
   </script>
-  <script type="application/x-learning" data-module="js/coding.js?v=20261130-c17-v1"></script>
+  <script type="application/x-learning" data-module="js/coding.js?v=20261201-java-v1"></script>
   <script type="application/x-learning" data-module="js/portal-shell-entry.js?v=20261129-cleanup-1"></script>
 </body>
 </html>

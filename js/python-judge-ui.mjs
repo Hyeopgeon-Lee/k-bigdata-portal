@@ -1,3 +1,4 @@
+import {prepareJavaAttempt,saveJavaAttempt} from "./java-judge-record.mjs?v=20261201-java-v1";
 import {preparePythonAttempt,savePythonAttempt} from './python-judge-record.mjs?v=20261130-python-solve-types-1';
 import {pythonSolveType,PYTHON_SOLVE_LABELS} from './python-solve-types.mjs?v=20261130-python-solve-types-1';
 import {prepareCAttempt,saveCAttempt} from './c-judge-record.mjs?v=20261130-c17-v1';
@@ -6,8 +7,9 @@ const labels={correct:'정답',incorrect:'오답',syntax:'문법 오류',runtime
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 export function mountPythonJudge(options){return mountJudge(options,'python');}
 export function mountCJudge(options){return mountJudge(options,'c');}
+export function mountJavaJudge(options){return mountJudge(options,"java");}
 function mountJudge({getQuestion,getCode,getContext,onSaved},language){
- const c=language==='c',name=c?'C17':'Python',node=id=>by(language+'-'+id);
+ const c=language==='c',java=language==='java',compiled=c||java,name=java?'Java':c?'C17':'Python',node=id=>by(language+'-'+id);
  const area=node('judge'),run=node('run'),cancel=node('cancel'),status=node('status'),details=node('results'),save=node('save-status'),retry=node('retry-save');
  let generation=0,runner=null,busy=false,pending=null,identity=null;
  function active(g){return g===generation&&!area.hidden;}
@@ -21,7 +23,7 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
  async function persist(g){
    if(!pending||!active(g))return;
    busy=true;buttons();save.textContent='서버에 학습 기록을 저장하는 중…';
-   try{const stored=await (c?saveCAttempt:savePythonAttempt)(pending);if(!active(g))return;pending=null;const kind=c?(stored.metadata?.solve_type==='not_solved'?null:stored.metadata?.solve_type):pythonSolveType(stored);save.textContent=(kind?'풀이 유형: '+PYTHON_SOLVE_LABELS[kind]+' · ':'')+'서버에 저장되었습니다.';onSaved?.();}
+   try{const stored=await (java?saveJavaAttempt:c?saveCAttempt:savePythonAttempt)(pending);if(!active(g))return;pending=null;const kind=compiled?(stored.metadata?.solve_type==='not_solved'?null:stored.metadata?.solve_type):pythonSolveType(stored);save.textContent=(kind?'풀이 유형: '+PYTHON_SOLVE_LABELS[kind]+' · ':'')+'서버에 저장되었습니다.';onSaved?.();}
    catch{if(active(g))save.textContent='자동 채점은 완료됐지만 서버에 저장하지 못했습니다. 이 화면에서 저장을 다시 시도하세요. 이동하거나 닫으면 미저장 기록이 사라집니다.';}
    finally{if(active(g)){busy=false;buttons();}}
  }
@@ -30,7 +32,7 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
    status.textContent=(labels[verdict.status]||'실행 오류')+(verdict.total&&verdict.status!=='engine_error'?' · '+verdict.passed+'/'+verdict.total+'개 통과':'');
    details.replaceChildren();
    if(verdict.status==='engine_error'){details.append(el('p','실행기를 불러오지 못했습니다. 인터넷 연결 또는 브라우저 환경을 확인하고 다시 실행하세요.'));return;}
-   if(verdict.status==='timeout')details.append(el('p',c?(verdict.message||'컴파일 또는 실행 시간이 초과되었습니다.'):'테스트 실행 시간이 제한(2.5초/테스트)을 초과했습니다. 반복문과 종료 조건을 확인하세요.'));
+   if(verdict.status==='timeout')details.append(el('p',compiled?(verdict.message||'컴파일 또는 실행 시간이 초과되었습니다.'):'테스트 실행 시간이 제한(2.5초/테스트)을 초과했습니다. 반복문과 종료 조건을 확인하세요.'));
    else if(verdict.message)details.append(el('p',(verdict.line?verdict.line+'행 · ':'')+verdict.message));
    for(const result of verdict.results||[]){
      const item=el('details',null,'python-case');item.open=result.status!=='correct'&&details.querySelector('details[open]')===null;
@@ -48,9 +50,9 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
    if(!code.trim()||[...code].length>10000){render({status:code.trim()?'too_long':'empty'});return;}
    busy=true;buttons();details.replaceChildren();save.textContent='';status.removeAttribute('data-result');status.textContent=name+' 실행기 준비 중… (최초 실행은 시간이 걸릴 수 있습니다)';
    try{
-     const createRunner=c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
+     const createRunner=java?(await import('./java-judge.mjs?v=20261201-java-v1')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
      if(!active(g))return;
-     runner=createRunner({onStatus:update=>{if(!active(g))return;status.textContent=update.phase==='loading'?(name+' 실행기 불러오는 중…'+(c&&update.bytes?' '+(update.bytes/1048576).toFixed(1)+'MB':'')):update.phase==='checking'?(c?'C17 컴파일 및 링크 중…':'문법 및 풀이 조건 검사 중…'):'테스트 '+update.index+'/'+update.total+' 실행 중…';}});
+     runner=createRunner({onStatus:update=>{if(!active(g))return;status.textContent=update.phase==='loading'?(name+' 실행기 불러오는 중…'+(compiled&&update.bytes?' '+(update.bytes/1048576).toFixed(1)+'MB':'')):update.phase==='checking'?(java?'Java 컴파일 중…':c?'C17 컴파일 및 링크 중…':'문법 및 풀이 조건 검사 중…'):'테스트 '+update.index+'/'+update.total+' 실행 중…';}});
      buttons();
      const verdict=await runner.grade(q,code);if(!active(g))return;
      runner=null;busy=false;buttons();
@@ -59,7 +61,7 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
      if(getCode()!==code)details.prepend(el('p','이 결과는 실행 버튼을 눌렀을 때의 코드입니다. 수정한 코드는 다시 실행하세요.'));
      if(['engine_error','empty','too_long'].includes(verdict.status))return;
      if(identity!==globalThis.portalVerifiedUserId){save.textContent='계정이 변경되어 저장하지 않았습니다.';return;}
-     try{pending=(c?prepareCAttempt:preparePythonAttempt)({questionId:q.id,code,verdict,...getContext()});}
+     try{pending=(java?prepareJavaAttempt:c?prepareCAttempt:preparePythonAttempt)({questionId:q.id,code,verdict,...getContext()});}
      catch{save.textContent='로그인 상태가 변경되어 저장할 수 없습니다.';return;}
      await persist(g);
    }catch{if(active(g)){runner?.cancel();runner=null;busy=false;buttons();render({status:'engine_error'});}}

@@ -1,4 +1,4 @@
-import {PYTHON_SOLVE_LABELS,pythonSolveType,countPythonSolveTypes} from "./python-solve-types.mjs?v=20261130-c17-v1";
+import {PYTHON_SOLVE_LABELS,pythonSolveType,countPythonSolveTypes} from "./python-solve-types.mjs?v=20261201-java-v1";
 import {flushLearningQueue} from './learning-activity.mjs?v=20261129-cleanup-1';
 const get=id=>document.getElementById(id);
 const label={coding:'기초 350제',ncp:'NCP 기출',practical:'정보처리 기출'};
@@ -68,6 +68,7 @@ async function load(){
  const auto=graded.filter(a=>a.grading_method==='automatic');
  const pythonCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('PY-')));
  const cCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('C-')));
+ const javaCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('JAVA-')));
  const pending=week.filter(a=>a.result==='ungraded'||a.result==='timeout');
  const review=overview.review;
  get('learn-summary').replaceChildren(
@@ -101,6 +102,10 @@ async function load(){
  cSection.append(element('h3','이번 주 C언어 풀이 유형'));const cGrid=element('div',null,'learn-grid learn-python-types');
  for(const [type,name] of Object.entries(PYTHON_SOLVE_LABELS))cGrid.append(stat(name,cCounts[type]+'회','성공 제출 건수'));
  cSection.append(cGrid,element('small','정답만 열람해도 새 풀이 기록은 추가되지 않습니다.'));get('learn-rates').append(cSection);
+ const javaSection=element('div',null,'learn-java-summary');
+ javaSection.append(element('h3','이번 주 Java 풀이 유형'));const javaGrid=element('div',null,'learn-grid learn-python-types');
+ for(const [type,name] of Object.entries(PYTHON_SOLVE_LABELS))javaGrid.append(stat(name,javaCounts[type]+'회','성공 제출 건수'));
+ javaSection.append(javaGrid,element('small','정답만 열람해도 새 풀이 기록은 추가되지 않습니다.'));get('learn-rates').append(javaSection);
  const reviewRoot=get('learn-review');reviewRoot.replaceChildren();
  if(!review.length)reviewRoot.append(element('p','현재 복습할 오답·판단 보류 문제가 없습니다.','learn-empty'));
  else for(const p of review.sort((a,b)=>b.incorrect_count-a.incorrect_count).slice(0,45)){
@@ -124,7 +129,7 @@ async function load(){
    const anchor=element('a',a.question_id);anchor.href=link(a);
    anchor.setAttribute('aria-label',name+' '+a.question_id+' 문제 다시 보기');
    question.append(element('span','문제','learn-mobile-label'),anchor);
-   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&/^(PY|C)-/.test(String(a.question_id))?((String(a.question_id).startsWith('C-')?'C언어 자동 채점':'Python 자동 채점')+(pythonSolveType(a)?' · '+PYTHON_SOLVE_LABELS[pythonSolveType(a)]:'')):'브라우저 비교'):'진도 기록','learn-history-method');
+   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&/^(PY|C|JAVA)-/.test(String(a.question_id))?((String(a.question_id).startsWith('JAVA-')?'Java 자동 채점':String(a.question_id).startsWith('C-')?'C언어 자동 채점':'Python 자동 채점')+(pythonSolveType(a)?' · '+PYTHON_SOLVE_LABELS[pythonSolveType(a)]:'')):'브라우저 비교'):'진도 기록','learn-history-method');
    const outcome=element('td',a.result==='ungraded'&&a.grading_method==='self'?'판단 보류':grade[a.result]||'미판정','learn-history-result');
    outcome.dataset.result=a.result;
    row.append(date,nameCell,question,method,outcome);

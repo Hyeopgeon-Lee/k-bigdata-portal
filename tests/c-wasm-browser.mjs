@@ -73,6 +73,7 @@ try{
  }
  if(!real){
   const {context,page}=await setup(390,false);
+  await context.route('**/assets/c-wasm/**',r=>r.abort());
   await grade(page,correct,'engine_error',false);assert.equal((await rows(page)).length,0);await context.close();console.log('PASS missing compiler assets: no attempt');
  }
 }finally{await browser.close();}

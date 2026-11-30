@@ -1,0 +1,20 @@
+{
+  "compiler.wasm": {
+    "bytes": 7854442,
+    "sha256": "8c37bce1c6fceeaffeffe93e10834309b67c8b6fb58c6f8a24547afe8be67f5d",
+    "gzipBytes": 2319129,
+    "gzipSha256": "3c98d0b35927c600c47efc29ca877a2b523814a366928cce8a02f6b29197f13e"
+  },
+  "sdk.bin": {
+    "bytes": 1261778,
+    "sha256": "738a82b7d7e7ff8d98b07bb076785da7035847a166afb8446fd150c4efce6103",
+    "gzipBytes": 224888,
+    "gzipSha256": "bb8658ae09631db629f85a9ea838f4c47275decd5f251c1805464f6b664e7825"
+  },
+  "runtime.bin": {
+    "bytes": 23710714,
+    "sha256": "781cd520691e5f2b5ae7b8feb00101dd3f5c7c4c1f9d1ac63fe5e781e0af8d47",
+    "gzipBytes": 16997975,
+    "gzipSha256": "65f1764ebf75ca184c50ccc740c30d013603fde7dfe54ec3012e82d5ab2e1ab6"
+  }
+}
