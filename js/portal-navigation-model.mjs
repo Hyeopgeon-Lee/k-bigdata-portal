@@ -1,10 +1,10 @@
-import {categories, services, portalNavLinks} from './services.js?v=20261129-cleanup-1';
+import {categories, services, portalNavLinks} from './services.js?v=20261201-sql-v1';
 
 export const shellVersion = '20261112-page-intro-2';
 export const portalPages = {
   index: {title:'통합 포털', group:null},
   services: {title:'전체 서비스', group:null, directory:true, eyebrow:'ALL SERVICES', description:'필요한 서비스를 찾아보세요.', headingId:'directory-title'},
-  coding: {title:'기초 코딩 350제', group:'learning', eyebrow:'CODING PRACTICE', description:'Java·C·Python·Ubuntu 문제풀이', headingId:'coding-heading', quiz:true},
+  coding: {title:'기초 코딩 450제', group:'learning', eyebrow:'CODING PRACTICE', description:'Java·C·Python·SQL·Ubuntu 문제풀이', headingId:'coding-heading', quiz:true},
   'k-bigdata-hub': {title:'K-BigData Hub · GitHub 연동', group:'learning', eyebrow:'STUDENT DEVELOPED · CHROME EXTENSION', description:'기초 코딩 문제의 내 풀이를 GitHub에 기록하는 Chrome 확장 프로그램입니다.'},
   study: {title:'자율학습 관리', group:null, navGroup:'learning', eyebrow:'STUDENT LEARNING · AFTER SCHOOL', description:'이번 주 자율학습을 계획하고 기록하세요.', locked:true},
   'study-absence': {title:'자율학습 미참여 사유', group:null, locked:true},

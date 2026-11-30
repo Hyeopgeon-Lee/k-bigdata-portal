@@ -266,13 +266,13 @@ body[data-page="my-learning"] .learn-sr-only{position:absolute!important;width:1
 }
 
 /* Python practice statistics are separate from legacy self assessment. */
-:is(.learn-python-summary,.learn-c-summary,.learn-java-summary){padding:16px;margin-top:16px;border:1px solid #dce5f1;border-radius:14px;background:#f8fbff;min-width:0}
-:is(.learn-python-summary,.learn-c-summary,.learn-java-summary) h3{margin:0 0 12px;font-size:18px;color:#143b7a}
-:is(.learn-python-summary,.learn-c-summary,.learn-java-summary) .learn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-:is(.learn-python-summary,.learn-c-summary,.learn-java-summary)>p,:is(.learn-python-summary,.learn-c-summary,.learn-java-summary)>small{display:block;margin:10px 0 0;font-size:13px;color:#4d647f;line-height:1.65;overflow-wrap:anywhere}
-@media(max-width:530px){:is(.learn-python-summary,.learn-c-summary,.learn-java-summary){padding:12px}:is(.learn-python-summary,.learn-c-summary,.learn-java-summary) .learn-grid{grid-template-columns:1fr}}
+:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary){padding:16px;margin-top:16px;border:1px solid #dce5f1;border-radius:14px;background:#f8fbff;min-width:0}
+:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary) h3{margin:0 0 12px;font-size:18px;color:#143b7a}
+:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary) .learn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary)>p,:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary)>small{display:block;margin:10px 0 0;font-size:13px;color:#4d647f;line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:530px){:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary){padding:12px}:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary) .learn-grid{grid-template-columns:1fr}}
 
-:is(.learn-python-summary,.learn-c-summary,.learn-java-summary) h3:not(:first-child){margin-top:16px}
-#learn-rates>:is(.learn-python-summary,.learn-c-summary,.learn-java-summary){grid-column:1/-1;margin-top:0}
-:is(.learn-python-summary,.learn-c-summary,.learn-java-summary) .learn-grid + h3{margin-top:16px}
-@media(min-width:531px){:is(.learn-python-summary,.learn-c-summary,.learn-java-summary) .learn-python-types{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary) h3:not(:first-child){margin-top:16px}
+#learn-rates>:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary){grid-column:1/-1;margin-top:0}
+:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary) .learn-grid + h3{margin-top:16px}
+@media(min-width:531px){:is(.learn-python-summary,.learn-c-summary,.learn-java-summary,.learn-sql-summary) .learn-python-types{grid-template-columns:repeat(2,minmax(0,1fr))}}

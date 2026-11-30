@@ -21,12 +21,13 @@ import {
   defaultHighlightStyle, bracketMatching, foldKeymap
 } from "@codemirror/language";
 import {shell} from "@codemirror/legacy-modes/mode/shell";
+import {sqlite} from "@codemirror/legacy-modes/mode/sql";
 import {autocompletion, closeCompletion, closeBrackets, closeBracketsKeymap} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, searchKeymap} from "@codemirror/search";
 import {lintKeymap} from "@codemirror/lint";
-import {codingCompletionOptions} from "./coding-completion-data.js?v=20261024-autocomplete-1";
+import {codingCompletionOptions} from "./coding-completion-data.js?v=20261201-sql-v1";
 
-const modes = {java:java(), c:cpp(), python:python(), linux:StreamLanguage.define(shell)};
+const modes = {java:java(), c:cpp(), python:python(), linux:StreamLanguage.define(shell), sql:StreamLanguage.define(sqlite)};
 /**
  * The stock basicSetup includes autocomplete, even if the visible toggle is off.
  * Retain all its editing features except autocomplete, which is isolated in a

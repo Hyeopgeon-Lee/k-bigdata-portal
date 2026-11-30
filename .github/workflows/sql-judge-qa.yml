@@ -1,0 +1,48 @@
+name: SQL browser judge QA
+on:
+  pull_request:
+    paths:
+      - 'js/sql-judge*'
+      - 'js/python-judge-ui.mjs'
+      - 'js/coding*.js'
+      - 'coding.html'
+      - 'data/coding-sql*'
+      - 'assets/sql-wasm/**'
+      - 'scripts/*sql*'
+      - 'tests/sql-judge*'
+      - 'supabase/migrations/*sql_browser_judge.sql'
+      - 'supabase/migrations/*sql_learning_metrics.sql'
+      - '.github/workflows/sql-judge-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install QA dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 @electric-sql/pglite@0.6.1
+          npx playwright install --with-deps chromium
+      - name: Verify pinned WASM and generated bank
+        run: |
+          (cd assets/sql-wasm/v1.17.0 && sha256sum -c SHA256SUMS)
+          node scripts/build-sql-foundations.mjs --check
+          node --test tests/sql-judge-core.test.mjs
+      - name: Database and access checks
+        run: node scripts/qa-sql-wasm-sql.mjs
+      - name: Real browser WASM and learning workflow
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sql-server.log 2>&1 &
+          sleep 1
+          node tests/sql-judge-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sql-responsive-evidence
+          path: ui-screenshots/sql/

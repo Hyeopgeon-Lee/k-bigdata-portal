@@ -113,8 +113,8 @@ async function facultyReport(week:string,students:any[],adminIds:Set<string>){
   const studentSet=new Set(students.map(s=>s.user_id));
   const cohort=attempts.filter(x=>studentSet.has(x.user_id)&&x.submitted_at>=period.start);
   const subjectKey=(x:any)=>x.bank==="coding"?String(x.question_id).split("-")[0]:x.bank==="ncp"?"NCP":"PRACTICAL";
-  const subjects=["JAVA","C","PYTHON","LINUX","NCP","PRACTICAL"].map(key=>
-    "<li>"+escape({JAVA:"Java",C:"C",PYTHON:"Python",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리"}[key])+
+  const subjects=["JAVA","C","PYTHON","SQL","LINUX","NCP","PRACTICAL"].map(key=>
+    "<li>"+escape({JAVA:"Java",C:"C",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리"}[key])+
     ": "+cohort.filter(x=>subjectKey(x)===key).length+"회</li>").join("");
   const self=cohort.filter(x=>x.grading_method==="self"&&["correct","incorrect"].includes(x.result));
   const automatic=cohort.filter(x=>x.grading_method==="automatic"&&["correct","incorrect"].includes(x.result));
