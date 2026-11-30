@@ -22,3 +22,14 @@
 
 /* Keep the visible cards balanced when a certificate holder has no foundational attempts. */
 #wr-subject-card[hidden] ~ .wr-card:last-child{grid-column:1/-1}
+
+/* Readable desktop report labels without altering the email or mobile layout. */
+@media(min-width:1024px){
+  .wr-kpi-label,.wr-kpi small,.wr-card>p,.wr-subject-head,.wr-subject-head span,
+  .wr-career-row,.wr-event-detail small,.wr-task label,.wr-footnote,.wr-empty{font-size:14px;line-height:1.65}
+  .wr-bar-value,.wr-bar-label,.wr-line-labels,.wr-line-labels small{font-size:13px}
+  .wr-event-detail strong{font-size:15px}
+  .wr-subject-head{flex-wrap:wrap;align-items:baseline}
+  .wr-subject-head span{white-space:normal}
+  .wr-task label{overflow-wrap:anywhere}
+}

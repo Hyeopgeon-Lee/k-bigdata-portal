@@ -1,0 +1,46 @@
+name: Desktop readability and mobile regression QA
+on:
+  pull_request:
+    paths:
+      - '**/*.html'
+      - 'css/**'
+      - 'tests/portal-desktop-browser.mjs'
+      - 'tests/fixtures/approved-student.mjs'
+      - '.github/workflows/portal-desktop-qa.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Static checks
+        run: |
+          node scripts/build-portal-shell.mjs --check
+          node tests/portal-my-page.test.mjs
+          node tests/portal-auth.test.mjs
+          node tests/university-transfer.test.mjs
+          node --check tests/portal-desktop-browser.mjs
+      - name: Prepare comparison and browser
+        run: |
+          git worktree add --detach /tmp/portal-base "${{ github.event.pull_request.base.sha }}"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Capture and compare authenticated page layouts
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/after-server.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/portal-base >/tmp/before-server.log 2>&1 &
+          node tests/portal-desktop-browser.mjs
+      - name: Upload screenshots and comparison evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-and-mobile-layout-comparison
+          path: ui-screenshots/desktop-audit/
+          if-no-files-found: ignore
