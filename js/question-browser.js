@@ -1,4 +1,4 @@
-import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-1";
+import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-2";
 /* Shared entry screen for all three question banks. */
 export function createQuestionBrowser({title, questions, category, categoryLabel, describe, searchText, openQuestion, scope, initialCategory="", preferInitialCategory=false, onCategoryChange=null, secondaryFilter=null, additionalFilter=null, extraCategories=[], metaText=null,progressFor=null,navigation=null}) {
   const main=document.querySelector("main");
@@ -98,7 +98,16 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
     if(!navigation)return;
     const url=new URL(location.href),state={...history.state,questionBrowser:snapshot()},queueIds=queue.map(q=>q.id);
     if(!queueIds.includes(id))queueIds.unshift(id);
-    if(marker()?.view!=="detail"){
+    const previous=marker();
+    // A shared URL entered from another page has no real local list entry.
+    // Do not manufacture a second same-document entry during initial load:
+    // WebKit can subsequently cancel ordinary links. The explicit list button
+    // still returns to the list, while list-originated details use native Back.
+    const direct=previous?.view==="detail"?previous.direct===true:previous?.view!=="list"&&url.searchParams.has("id");
+    if(direct){
+      url.searchParams.set("id",id);
+      history.replaceState({...state,studyQuestion:{view:"detail",id,ids:queueIds,kind,direct:true}},"",url);
+    }else if(previous?.view!=="detail"){
       const listURL=new URL(url);listURL.searchParams.delete("id");listURL.searchParams.delete("share");
       history.replaceState({...state,studyQuestion:{view:"list"},questionBrowser:{...snapshot(),ids:[]}},"",listURL);
       url.searchParams.set("id",id);
@@ -109,7 +118,7 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
     }
   }
   function returnToList(){
-    if(navigation&&marker()?.view==="detail")history.back();
+    if(navigation&&marker()?.view==="detail"&&!marker().direct)history.back();
     else navigation?.onReturn();
   }
   function clearDetail(){
