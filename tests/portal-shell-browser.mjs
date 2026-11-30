@@ -107,16 +107,20 @@ try{
     for(const [id,definition] of Object.entries(portalPages)){
       const label=`${engine} ${width} ${id}`,page=await context.newPage();monitor(page,label);
       try{
-        await ready(page,id+'.html');
-        // The former faculty page is a legacy admin-only route. Students must
-        // see a denial, not the management UI; its admin design lives in /admin/.
+        // The legacy faculty URL redirects to the separate /admin/ shell.
+        // Verify the actual authorization boundary, not the old student header.
         if(id==='teacher-learning'){
-          assert.equal(await page.locator('.admin-denied-note').isVisible(),true,
+          await page.goto(url(id+'.html'),{waitUntil:'domcontentloaded'});
+          await page.waitForURL('**/admin/learning.html',{waitUntil:'domcontentloaded'});
+          await page.locator('#admin-denied').waitFor({state:'visible',timeout:20000});
+          assert.equal(await page.locator('#admin-secure').isVisible(),false,
             'student cannot access the faculty management page');
-          assert.equal(await page.locator('#teacher-content').count(),0,
-            'management content is unmounted before its modules load');
+          assert.equal(await page.evaluate(()=>document.documentElement.dataset.adminAccess),'denied');
+          assert.equal(await page.evaluate(()=>window.portalAdminAllowed),false,
+            'privileged module is not authorized');
           continue;
         }
+        await ready(page,id+'.html');
         const state=await snapshot(page);evidence.push({engine,width,page:id,...state});
         check(label+' parity',()=>{
           assert.equal(state.headerCount,1);assert.equal(state.mainCount,1);assert.equal(state.shell,shellVersion);
@@ -132,7 +136,11 @@ try{
             assert.equal(state.pageIntro.rect.x,state.serviceBar.rect.x,'page title aligned with area navigation');
             assert.equal(state.pageIntro.rect.width,state.serviceBar.rect.width,'page title matches navigation width');
             assert.deepEqual(state.introTexts.slice(0,2),['← 포털 홈',definition.eyebrow],'back link and English label displayed');
-            for(const part of state.introParts)assert.ok(part?.rect.width>0&&part.rect.height>0,'all four intro elements visible');
+            // The industrial written intro intentionally replaces its description
+            // with a PDF manual (see renderPageIntro). Check the visible control.
+            for(const part of state.introParts.slice(0,id==='industrial-written'?3:4))
+              assert.ok(part?.rect.width>0&&part.rect.height>0,'required intro elements visible');
+            if(id==='industrial-written')assert.equal(state.introParts[3],null,'no redundant intro description');
             assert.ok(Math.abs(state.serviceBar.rect.x-state.header['.header-inner'].rect.x)<1,'service bar aligns with header');
             assert.ok(Math.abs(state.serviceBar.rect.width-state.header['.header-inner'].rect.width)<1,'service bar width matches header');
             assert.equal(state.serviceBar.rect.height,56,'service bar has common 56px height');
@@ -152,6 +160,11 @@ try{
           }
           if(definition.toolbar)assert.equal(state.toolbar.rect.height>0,width<=900,'toolbar visibility follows shared breakpoint');
         });
+        if(id==='industrial-written'){
+          const manual=page.locator('.portal-page-intro .written-manual-download');
+          assert.equal(await manual.isVisible(),true,'manual download replaces the description');
+          assert.equal(await manual.getAttribute('href'),'media/manuals/industrial-written-guide.pdf');
+        }
         if(id==='room'){
           const roomWidths=await page.evaluate(()=>{
             const pick=selector=>{
@@ -188,7 +201,7 @@ try{
     // them here can stall without a fully mocked Supabase RPC environment.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#coding-title').waitFor();
-    await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html');
+    await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html',{waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('.portal-service-nav [data-nav-id][aria-current="page"]').getAttribute('data-nav-id'),'docs');
     await page.goBack({waitUntil:'domcontentloaded'});assert.ok(page.url().includes('id=LINUX-002'));
     assert.ok(page.url().includes('id=LINUX-002'),'navigation preserves the deep-linked question');
@@ -196,9 +209,9 @@ try{
     const summary=page.locator('.portal-menu > summary');await summary.click();
     await page.waitForFunction(()=>document.querySelector('.portal-menu > summary').getAttribute('aria-expanded')==='true');
     assert.equal(await summary.getAttribute('aria-expanded'),'true','duplicate script does not double-toggle');await page.keyboard.press('Escape');
-    await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html');
+    await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html',{waitUntil:'domcontentloaded'});
     await page.locator('.portal-menu > summary').click();await page.locator('#portal-nav [data-portal-group="learning"]').click();
-    await page.waitForURL('**/services.html#learning'); // Navigation groups now link to the service directory.
+    await page.waitForURL('**/services.html#learning',{waitUntil:'domcontentloaded'}); // Navigation groups now link to the service directory.
     assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page','directory remains current while browsing categories');
     await page.goBack();await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
     // The virtual keyboard cannot be summoned by headless engines. A reduced
@@ -235,7 +248,10 @@ try{
     const page=await failedContent.newPage();
     try{
       await page.goto(url(id+'.html'),{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
+      if(id==='teacher-learning'){
+        await page.waitForURL('**/admin/learning.html',{waitUntil:'domcontentloaded'});
+        assert.equal(await page.locator('#admin-secure').isVisible(),false,'redirected admin content stays hidden without auth');
+      }else await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
       assert.equal(await page.locator('main').isVisible(),false,'auth-module failure is closed by default');
     }catch(error){record(engine+' failed-auth-module fallback '+id,error);}finally{await page.close();}
   }
