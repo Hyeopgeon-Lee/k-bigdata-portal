@@ -457,7 +457,7 @@ loadPracticalBank().then(result=>{
  const params=new URLSearchParams(location.search),id=params.get("id"),exam=params.get("exam"),shared=params.get("share")==="1";if(Object.keys(examLabels).includes(exam)){filters.exam=exam;$("#exam-filter").value=exam;}if(shared){const canonical=new URL(location.href);canonical.searchParams.delete("share");history.replaceState(history.state,"",canonical);}
  browserEntry=createQuestionBrowser({
    title:"정보처리 실기 기출문제",questions:sorted(bank),
-   navigation:{onReturn(){selectView("bank");browserEntry.show();},onForward(q,items,kind){
+   navigation:{onRestore(state){filters.exam=state.secondary||"all";$("#exam-filter").value=filters.exam;},onReturn(){selectView("bank");browserEntry.show();},onForward(q,items,kind){
      view="bank";queue=items;queueIndex=items.findIndex(item=>item.id===q.id);queueKind=kind||"bank";openQuestion(q.id,false);
    }},
    progressFor:q=>practicalProgress.get(q.id),

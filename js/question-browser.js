@@ -126,6 +126,7 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
       progressFilter=state.progressFilter||"all";search.value=state.query||"";page=Math.max(0,state.page||0);
       activeId=state.activeId||"";scroll=state.scroll||0;ids=state.ids||[];
       const dropdown=section.querySelector("#qb-additional-select");if(dropdown)dropdown.value=selectedAdditional;
+      navigation.onRestore?.(state);
     }
     if(target.view==="list"){navigation.onReturn();return;}
     if(target.view==="detail"){
@@ -211,6 +212,13 @@ export function createQuestionBrowser({title, questions, category, categoryLabel
     const set=shuffled.slice(0,10);if(set.length)begin(set[0],set);
   };
   function resume(id){
+    if(navigation&&id&&marker()?.view==="detail"&&marker()?.id===id){
+      const lookup=new Map(questions.map(q=>[q.id,q])),q=lookup.get(id);
+      if(q){
+        const set=(marker().ids||[]).map(key=>lookup.get(key)).filter(Boolean);
+        hide();navigation.onForward(q,set.length?set:[q],marker().kind);return true;
+      }
+    }
     if(!id||!ids.includes(id))return false;
     const lookup=new Map(questions.map(q=>[q.id,q]));
     const set=ids.map(key=>lookup.get(key));

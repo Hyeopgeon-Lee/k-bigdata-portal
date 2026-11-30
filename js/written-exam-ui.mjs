@@ -623,7 +623,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
   };
   browser=createQuestionBrowser({
    title:label+" 필기 기출문제",questions:bank,
-   navigation:{canNavigate:()=>!mock?.isActive(),onReturn(){selectView("bank");browser.show();},onForward(q,items,kind){
+   navigation:{canNavigate:()=>!mock?.isActive(),onRestore(state){chosenYear=state.selected||"";chosenSession=state.secondary||"";refreshFilters();},onReturn(){selectView("bank");browser.show();},onForward(q,items,kind){
      view="bank";queue=items;queueIndex=items.findIndex(item=>item.id===q.id);queueKind=kind||"bank";openQuestion(q.id);
    }},
    category:q=>String(q.year),categoryLabel:y=>y+"년",
@@ -674,6 +674,7 @@ export function mountWrittenExam({examType,label,storageKey,expectedSessions=[]}
   }
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="bank"&&current)browser.returnToList();else selectView(b.dataset.view);}));
   const requested=new URLSearchParams(location.search).get("id");
+  if(browser.resume(requested))return;
   if(requested&&bank.some(q=>q.id===requested)){queue=bank;queueIndex=bank.findIndex(q=>q.id===requested);queueKind="bank";openQuestion(requested);}
   else selectView("bank");
  }
