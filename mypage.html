@@ -20,7 +20,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css?v=20261112-page-intro-2">
 <link rel="stylesheet" href="css/portal-ux.css?v=20261112-page-intro-2">
-<link rel="stylesheet" href="css/my-page.css?v=20261130-academic-reason-1">
+<link rel="stylesheet" href="css/my-page.css?v=20261130-desktop-layout-1">
 <!-- portal:assets:start (generated; edit scripts/portal-shell-template.mjs) -->
 <link rel="stylesheet" href="css/portal-navigation.css?v=20261112-page-intro-2">
 <script defer src="js/portal-navigation.js?v=20261129-cleanup-1"></script>
@@ -68,6 +68,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
       </dl>
       <p id="my-page-academic-lock-note" class="my-page-notice" hidden>졸업생 네트워크에 등록된 계정은 학적 상태를 변경할 수 없습니다. 변경이 필요하면 담당 관리자에게 문의하세요.</p>
     </section>
+    <div class="my-page-row">
     <section class="my-page-panel my-page-contact" id="my-page-contact-panel" aria-labelledby="my-page-contact-heading" hidden>
       <div class="my-page-panel-head"><div><p class="my-page-kicker">CONTACT</p><h2 id="my-page-contact-heading">휴대전화번호 등록 · 수정</h2></div></div>
       <p class="my-page-description">휴대전화번호를 등록하거나 변경하세요.</p>
@@ -83,6 +84,8 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
       <p class="my-page-description">자격증 합격 이력을 관리하세요.</p>
       <a class="my-page-cert-link" href="my-certifications.html">자격증 등록 · 관리 →</a>
     </section>
+    </div>
+    <div class="my-page-row">
     <section class="my-page-panel my-page-summary my-page-transfer" id="my-page-transfer-panel" aria-labelledby="my-page-transfer-heading" hidden>
       <div class="my-page-panel-head"><div><p class="my-page-kicker">UNIVERSITY TRANSFER</p><h2 id="my-page-transfer-heading">대학교 편입 정보</h2></div><span class="my-page-state" id="my-page-transfer-state">확인 중</span></div>
       <p class="my-page-description">편입 현황을 등록하거나 변경하세요. 등록 정보는 본인과 학과 관리자만 확인할 수 있습니다.</p>
@@ -114,6 +117,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
         <p id="my-page-alumni-mail-message" class="my-page-message" role="status" aria-live="polite"></p>
       </form>
     </section>
+    </div>
     <section class="my-page-panel" id="my-page-academic-panel" aria-labelledby="my-page-academic-heading" hidden>
       <div class="my-page-panel-head"><div><p class="my-page-kicker">ACADEMIC STATUS</p><h2 id="my-page-academic-heading">학적 상태 변경 요청</h2></div></div>
       <p class="my-page-description">변경하려는 학적 상태를 선택하세요. 관리자 승인 후 포털에 반영됩니다.</p>
@@ -157,7 +161,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
       </form>
     </section>
   </div>
-<section class="panel" style="margin-top:16px"><h2>학과 행사·특강</h2><p>졸업생 및 재학생 대상 행사 안내를 확인하고 메일 수신 여부를 설정할 수 있습니다.</p><a class="button button--secondary" href="alumni/events.html#preferences">행사 안내 및 수신 설정</a></section>
+<section class="panel my-page-events" style="margin-top:16px"><h2>학과 행사·특강</h2><p>졸업생 및 재학생 대상 행사 안내를 확인하고 메일 수신 여부를 설정할 수 있습니다.</p><a class="button button--secondary" href="alumni/events.html#preferences">행사 안내 및 수신 설정</a></section>
 </main>
 <footer class="site-footer">
 <div class="container footer-grid"><div class="footer-brand"><span class="brand-mark" aria-hidden="true"><span></span></span><div><strong>빅데이터소프트웨어공학과</strong><p>한국폴리텍대학 서울강서캠퍼스</p></div></div><nav class="footer-links" aria-label="학과 대표 사이트"><p>학과 대표 사이트</p></nav></div>

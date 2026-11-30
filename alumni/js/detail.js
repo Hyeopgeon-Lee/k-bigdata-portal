@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="css/detail-recovery.css?v=20260928-7">');
+  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="css/detail-recovery.css?v=20261130-desktop-1">');
   const U=AlumniUI;
   const arr=v=>Array.isArray(v)?v.join(' · '):v||'';
   const narrative=v=>String(v||'').replace(/\r\n?/g,'\n').replace(/[ \t]+\*[ \t]+/g,'\n• ').replace(/[ \t]+(\d+\.)[ \t]+(?=[가-힣A-Za-z])/g,'\n\n$1 ').replace(/[ \t]+(\d+-\d+)[ \t]+(?=['"0-9A-Za-z가-힣])/g,'\n$1 ').replace(/\n{3,}/g,'\n\n').trim();
