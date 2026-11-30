@@ -2,13 +2,14 @@ import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisc
 import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
-import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261130-c17-v1";
+import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261201-java-v1";
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
 import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=20261129-cleanup-1";
 import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261128-performance-1";
 import {getUbuntuRelatedOptions} from "../data/coding-ubuntu-command-reference.js?v=20261111-command-options-1";
 import {learningReportUrl} from "./learning-report.js?v=20261020-study-share-1";
-import {mountPythonJudge,mountCJudge} from "./python-judge-ui.mjs?v=20261130-c17-v1";
+import {mountPythonJudge,mountCJudge,mountJavaJudge} from "./python-judge-ui.mjs?v=20261201-java-v1";
+import {fetchLatestJavaAnswer,javaPracticeHelp} from "./java-judge-record.mjs?v=20261201-java-v1";
 import {fetchLatestCAnswer,cPracticeHelp} from "./c-judge-record.mjs?v=20261130-c17-v1";
 import {fetchLatestPythonAnswer,pythonPracticeHelp} from "./python-judge-record.mjs?v=20261130-python-solve-types-1";
 const loadedLanguages=new Map();
@@ -138,7 +139,7 @@ const setSafe = (key, value) => {
 const knownIds = new Set(codingProblems.map(p => p.id));
 let doneIds = new Set();
 let codingProgress;
-const hasLocalDone=id=>!(/^(PY|C)-/.test(String(id)))&&doneIds.has(id);
+const hasLocalDone=id=>!(/^(PY|C|JAVA)-/.test(String(id)))&&doneIds.has(id);
 try {
   const saved = JSON.parse(getSafe(DONE_KEY, "[]"));
   if (Array.isArray(saved)) doneIds = new Set(saved.filter(id => knownIds.has(id)));
@@ -465,10 +466,11 @@ mountQuizDisclosure(document.getElementById("coding-answer"),{title:"해설",ope
 let codingAttemptId, codingStartedAt=Date.now(), codingHintUsed=false,codingSolutionUsed=false;
 const pythonJudge=mountPythonJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
 const cJudge=mountCJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
-const autoLanguage=q=>q?.language==="python"||q?.language==="c";
-const activeJudge=()=>current?.language==="c"?cJudge:pythonJudge;
-const helpStatus=()=>$(current?.language==="c"?"#c-help-status":"#python-help-status");
-const practiceHelp=(q,kind=null)=>q.language==="c"?cPracticeHelp(q.id,kind):pythonPracticeHelp(q.id,kind);
+const javaJudge=mountJavaJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
+const autoLanguage=q=>["python","c","java"].includes(q?.language);
+const activeJudge=()=>current?.language==="java"?javaJudge:current?.language==="c"?cJudge:pythonJudge;
+const helpStatus=()=>$(current?.language==="java"?"#java-help-status":current?.language==="c"?"#c-help-status":"#python-help-status");
+const practiceHelp=(q,kind=null)=>q.language==="java"?javaPracticeHelp(q.id,kind):q.language==="c"?cPracticeHelp(q.id,kind):pythonPracticeHelp(q.id,kind);
 let dashboard, reviewSession=false;
 let answerHighlighterPromise;
 let questionRequest=0,helpPending=false;
@@ -499,7 +501,7 @@ async function permitPythonHelp(kind,selector){
 }
 async function showQuestion(q) {
   if(!q)return;
-  const request=++questionRequest;pythonJudge.reset();cJudge.reset();helpPending=false;pythonHelpButtons().forEach(b=>b.disabled=false);
+  const request=++questionRequest;pythonJudge.reset();cJudge.reset();javaJudge.reset();helpPending=false;pythonHelpButtons().forEach(b=>b.disabled=false);
   if(document.body.dataset.codingView!=="question"){current=q;listQuestions();return;}
   browserEntry?.enterDetail(q.id,entrySet||matching(),reviewSession?"review":"bank");
   try{await loadLanguage(q.language);}
@@ -530,7 +532,7 @@ async function showQuestion(q) {
   renderExtraExamples(q);
   $("#coding-editor").value = autoLanguage(q)?"":getSafe(DRAFT_PREFIX + q.id);
   $(".coding-notice").textContent=autoLanguage(q)?"코드를 작성한 뒤 코드 실행 버튼을 누르면 즉시 자동 채점합니다. 제출 전 코드는 브라우저에 저장하지 않습니다.":"직접 작성한 답을 정답·해설과 비교한 뒤 내 풀이 결과를 선택하세요.";
-  pythonJudge.reset(q.language==="python");cJudge.reset(q.language==="c");
+  pythonJudge.reset(q.language==="python");cJudge.reset(q.language==="c");javaJudge.reset(q.language==="java");
   if(autoLanguage(q)){
     const identity=globalThis.portalVerifiedUserId;
     helpStatus().textContent="열람 이력을 확인하는 중…";
@@ -544,7 +546,7 @@ async function showQuestion(q) {
   }else helpStatus().textContent="";
   if(!$("#coding-editor").value){
     const questionId=q.id;
-    const restore=q.language==="c"?fetchLatestCAnswer(questionId):q.language==="python"?fetchLatestPythonAnswer(questionId):fetchCloudDraft("coding",questionId);
+    const restore=q.language==="java"?fetchLatestJavaAnswer(questionId):q.language==="c"?fetchLatestCAnswer(questionId):q.language==="python"?fetchLatestPythonAnswer(questionId):fetchCloudDraft("coding",questionId);
     void restore.then(text=>{
       if(!text||request!==questionRequest||current.id!==questionId||$("#coding-editor").value)return;
       $("#coding-editor").value=text;
@@ -707,7 +709,7 @@ $("#coding-editor").addEventListener("input", event => {
   debounceCloudDraft("coding",current.id,event.target.value);
 });
 function restoreCodingList(){
-  questionRequest++;pythonJudge.reset();cJudge.reset();dashboard?.showBank();reviewSession=false;entrySet=null;
+  questionRequest++;pythonJudge.reset();cJudge.reset();javaJudge.reset();dashboard?.showBank();reviewSession=false;entrySet=null;
   document.body.dataset.codingView="list";browserEntry.show();
 }
 function openCodingList(){browserEntry.returnToList();}

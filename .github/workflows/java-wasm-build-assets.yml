@@ -1,0 +1,28 @@
+name: Materialize pinned Java assets
+on:
+  pull_request:
+    branches: [main]
+    paths: ["scripts/prepare-java-wasm-assets.py", "scripts/java-wasm/**", "assets/java-wasm/**", ".github/workflows/java-wasm-build-assets.yml"]
+permissions:
+  contents: write
+jobs:
+  materialize:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/java-browser-judge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python3 scripts/prepare-java-wasm-assets.py
+      - name: Commit generated verified static assets to feature branch
+        run: |
+          git add assets/java-wasm/v0.2.0-p1/
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Materialize digest-verified Java WebAssembly assets'
+          git push origin HEAD:feat/java-browser-judge
