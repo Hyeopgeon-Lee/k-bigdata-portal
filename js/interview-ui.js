@@ -1,8 +1,8 @@
-import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-1";
+import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-2";
 import {questions, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, normalizeInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261129-cleanup-1";
 import {matches} from "./search-core.js?v=20261005-perf-1";
 import {interviewRoleLinks} from "./interview-links.js?v=20261005-perf-3";
-import {INTERVIEW_HISTORY_KEY,createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState} from "./interview-session.js?v=20261130-nav-1";
+import {INTERVIEW_HISTORY_KEY,createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState} from "./interview-session.js?v=20261130-nav-2";
 import {learningReportUrl} from "./learning-report.js?v=20261009-1";
 const esc=value=>String(value??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 const external=s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.name)+' ↗<span class="sr-only"> 외부 문서, 새 창</span></a>';
@@ -130,7 +130,7 @@ export function initInterview(){
      }
    }
    if(direct&&!asList)url.searchParams.set("id",direct.id);
-   history[push?"pushState":"replaceState"]({...base,interviewListEntry:practicing()&&!asList,[INTERVIEW_HISTORY_KEY]:snapshot},"",url);
+   history[push?"pushState":"replaceState"]({...base,interviewListEntry:practicing()&&!asList&&(push||base.interviewListEntry===true),[INTERVIEW_HISTORY_KEY]:snapshot},"",url);
  }
  function beginPractice(wasPractice){
    if(!wasPractice){saveState(false,true);saveState(true);}
@@ -275,8 +275,9 @@ export function initInterview(){
  }
  function browse(push=true){
    clearTimeout(interviewSearchTimer);
-   if(practicing()&&push){history.back();return;}
-   direct=null;session=null;mode="BROWSE";saveState(push);render();
+   const wasPractice=practicing();
+   if(wasPractice&&push&&history.state?.interviewListEntry){history.back();return;}
+   direct=null;session=null;mode="BROWSE";saveState(push&&!wasPractice);render();
    $("#filter-panel summary").focus({preventScroll:true});
    controls.scrollIntoView({block:"start",behavior:"auto"});
  }
@@ -294,8 +295,7 @@ export function initInterview(){
    filters=defaultFilters();input.value="";limit=20;page=0;browse();
  }
  $("#interview-stats").textContent=questions.length+"문제 · "+interviewGroups.length+"개 분야";
- if(!restoreState(history.state)){loadFromURL();if(practicing()){saveState(false,true);saveState(true);}else saveState();}
- else if(practicing()&&!history.state?.interviewListEntry){saveState(false,true);saveState(true);}
+ if(!restoreState(history.state)){loadFromURL();saveState();}
  input.value=filters.query;
  $("#random-one").addEventListener("click",()=>start(1));
  $("#random-ten").addEventListener("click",()=>start(10));

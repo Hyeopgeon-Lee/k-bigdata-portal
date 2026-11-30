@@ -1,5 +1,5 @@
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
-import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-1";
+import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
 import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261128-performance-1";
