@@ -1,5 +1,5 @@
 import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisclosure} from "./quiz-unified.js?v=20261112-answer-focus-1";
-import {createQuestionBrowser} from "./question-browser.js?v=20261117-language-persist-1";
+import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-1";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
 import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261128-performance-1";
@@ -466,6 +466,7 @@ async function showQuestion(q) {
   if(!q)return;
   const request=++questionRequest;
   if(document.body.dataset.codingView!=="question"){current=q;listQuestions();return;}
+  browserEntry?.enterDetail(q.id,entrySet||matching(),reviewSession?"review":"bank");
   try{await loadLanguage(q.language);}
   catch{if(request===questionRequest)$("#coding-title").textContent="문제 데이터를 불러오지 못했습니다. 다시 선택하세요.";return;}
   if(request!==questionRequest||document.body.dataset.codingView!=="question")return;
@@ -653,10 +654,11 @@ $("#coding-editor").addEventListener("input", event => {
   setSafe(DRAFT_PREFIX + current.id, event.target.value);
   debounceCloudDraft("coding",current.id,event.target.value);
 });
-function openCodingList(){
-  dashboard?.showBank();reviewSession=false;
-  browserEntry.show();
+function restoreCodingList(){
+  questionRequest++;dashboard?.showBank();reviewSession=false;entrySet=null;
+  document.body.dataset.codingView="list";browserEntry.show();
 }
+function openCodingList(){browserEntry.returnToList();}
 $("#coding-show-list").addEventListener("click",openCodingList);
 $("#coding-answer-jump").addEventListener("click",()=>scrollToQuizAnswer(document.querySelector(".coding-detail"),{editor:codeEditor}));
 function moveCoding(offset) {
@@ -765,6 +767,9 @@ codingProgress=createLearningProgressStore({
 });
 browserEntry=createQuestionBrowser({
  title:"기초 350제",questions:codingProblems,category:q=>q.language,categoryLabel:key=>labels[key],
+ navigation:{onReturn:restoreCodingList,onForward(q,items,kind){
+   dashboard?.showBank();reviewSession=kind==="review";entrySet=items;document.body.dataset.codingView="question";showQuestion(q);
+ }},
   initialCategory:preferredLanguage && preferredLanguage!=="all"?preferredLanguage:"",
   preferInitialCategory:preferredLanguage!==null,onCategoryChange:savePreferredLanguage,
  progressFor:q=>codingProgress.get(q.id),

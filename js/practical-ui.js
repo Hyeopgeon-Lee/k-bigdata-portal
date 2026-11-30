@@ -1,5 +1,5 @@
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
-import {createQuestionBrowser} from "./question-browser.js?v=20261116-progress-v1";
+import {createQuestionBrowser} from "./question-browser.js?v=20261130-nav-1";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261129-cleanup-1";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261129-cleanup-1";
 import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261128-performance-1";
@@ -191,7 +191,7 @@ async function copyCurrentProblemLink(){
   setShareStatus("링크를 복사할 수 없습니다. 다시 시도해 주세요.");
  }
 }
-function selectView(next){questionRequest++;document.querySelector("main").classList.remove("qb-browsing");const list=document.querySelector(".question-browser");if(list)list.hidden=true;disconnectSolveObserver();current=null;attempt=null;queue=[];view=next;pageLimit=24;setUrl();render();window.scrollTo({top:0,behavior:"auto"});}
+function selectView(next){if(next!=="bank")browserEntry?.clearDetail();questionRequest++;document.querySelector("main").classList.remove("qb-browsing");const list=document.querySelector(".question-browser");if(list)list.hidden=true;disconnectSolveObserver();current=null;attempt=null;queue=[];view=next;pageLimit=24;setUrl();render();window.scrollTo({top:0,behavior:"auto"});}
 function planToday(){
  const key=[localDay(),filters.exam,filters.language].join(":");
  const plans=getPreferences().dailyPlans||{},ids=plans[key];
@@ -253,6 +253,7 @@ async function openQuestion(id,fresh=false){
  id=aliases[id]||id;
  const q=bank.find(q=>q.id===id);if(!q)return;
  const request=++questionRequest;
+ browserEntry?.enterDetail(id,queue,queueKind);
  status.textContent="문제를 불러오는 중입니다…";
  try{await loadPracticalLanguage(bank,q.language);}catch{if(request===questionRequest)status.textContent="문제를 불러오지 못했습니다. 다시 선택해 주세요.";return;}
  if(request!==questionRequest)return;
@@ -368,7 +369,7 @@ root.addEventListener("click",event=>{
    const plan=planToday(),remaining=plan.filter(q=>!done.has(q.id));startQueue(remaining.length?remaining:plan,"today");
  }
  if(action==="quick-random")startQueue(shuffle(basicPool().filter(q=>q.sourceType==="reconstructed")).slice(0,5),"random");
- if(action==="bank-view"){selectView("bank");browserEntry?.show(false);}
+ if(action==="bank-view"){if(current)browserEntry.returnToList();else{selectView("bank");browserEntry?.show(false);}}
  if(action==="wrong-view")selectView("wrong");
  if(action==="progress-view")selectView("progress");
  if(action==="load-more"){pageLimit+=24;render();}
@@ -386,7 +387,7 @@ root.addEventListener("click",event=>{
  if(action==="next-unseen"){const done=new Set(getAttempts().map(a=>a.questionId)),next=sorted(bank.filter(q=>q.sourceType==="reconstructed"&&!done.has(q.id)))[0];if(next)openQuestion(next.id,false);else status.textContent="등록된 복원문제를 모두 풀었습니다. 전체 문제에서 복습하세요.";}
  if(action==="show-all"){filters.completion="all";$("#completion-filter").value="all";render();}
  if(action==="export-learning"){const url=URL.createObjectURL(new Blob([JSON.stringify(exportLearning(),null,2)],{type:"application/json"})),link=document.createElement("a");link.href=url;link.download="kbigdata-learning-"+localDay()+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- if(action==="back"){selectView("bank");browserEntry.show();}
+ if(action==="back"){browserEntry.returnToList();}
  if(action==="answer-jump"){scrollToQuizAnswer(root);return;}
  if(action==="share-problem")void shareCurrentProblem();
  if(action==="copy-problem-link")void copyCurrentProblemLink();
@@ -407,7 +408,7 @@ root.addEventListener("click",event=>{
      if(next)openQuestion(next.id,true);else{selectView("bank");browserEntry?.show(false);}
    }else{
      queueIndex++;if(queueIndex<queue.length)openQuestion(queue[queueIndex].id,false);
-     else if(queueKind==="bank"){selectView("bank");browserEntry.show();}
+     else if(queueKind==="bank"){browserEntry.returnToList();}
      else{const count=queue.length;savePreferences({learningQueue:null});selectView("bank");root.innerHTML='<section class="bank-empty"><h2 tabindex="-1">학습 완료</h2><p>'+count+'문제를 연습했습니다. 어려웠던 개념은 오답노트에서 다시 확인하세요.</p>'+button("bank-view","전체 문제로")+button("quick-random","다시 5문제")+'</section>';root.querySelector("h2").focus();}
    }
  }
@@ -424,7 +425,7 @@ root.addEventListener("click",event=>{
  if(action==="cancel-delete")$("#clear-confirm").innerHTML="";
  if(action==="delete-learning"){clearLocalLearning();refreshDeviceProgress();browserEntry?.refresh();render();}
 });
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{selectView(b.dataset.view);if(b.dataset.view==="bank")browserEntry?.show(false);}));
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="bank"&&current){browserEntry.returnToList();return;}selectView(b.dataset.view);if(b.dataset.view==="bank")browserEntry?.show(false);}));
 for(const key of ["exam","language","source","difficulty","type","sort","completion","year","round"]){$("#"+key+"-filter").addEventListener("change",event=>{filters[key]=event.target.value;pageLimit=24;render();});}
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filters[b.dataset.filter]=b.dataset.value;$("#"+b.dataset.filter+"-filter").value=b.dataset.value;pageLimit=24;const url=new URL(location.href);if(filters.exam==="all")url.searchParams.delete("exam");else url.searchParams.set("exam",filters.exam);history.replaceState(history.state,"",url);render();}));
 let bankSearchTimer=0;$("#bank-query").addEventListener("input",event=>{const value=event.target.value;clearTimeout(bankSearchTimer);bankSearchTimer=window.setTimeout(()=>{filters.query=value;pageLimit=24;render();},80);});
@@ -456,6 +457,9 @@ loadPracticalBank().then(result=>{
  const params=new URLSearchParams(location.search),id=params.get("id"),exam=params.get("exam"),shared=params.get("share")==="1";if(Object.keys(examLabels).includes(exam)){filters.exam=exam;$("#exam-filter").value=exam;}if(shared){const canonical=new URL(location.href);canonical.searchParams.delete("share");history.replaceState(history.state,"",canonical);}
  browserEntry=createQuestionBrowser({
    title:"정보처리 실기 기출문제",questions:sorted(bank),
+   navigation:{onReturn(){selectView("bank");browserEntry.show();},onForward(q,items,kind){
+     view="bank";queue=items;queueIndex=items.findIndex(item=>item.id===q.id);queueKind=kind||"bank";openQuestion(q.id,false);
+   }},
    progressFor:q=>practicalProgress.get(q.id),
    category:q=>q.language,categoryLabel:key=>key,
    secondaryFilter:{
