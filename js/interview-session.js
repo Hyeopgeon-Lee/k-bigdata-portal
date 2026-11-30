@@ -19,11 +19,11 @@ export function interviewSessionStats(session) {
   };
 }
 
-export function serializeInterviewState({mode,direct,session,filters,limit,lastRandom}) {
+export function serializeInterviewState({mode,direct,session,filters,limit,lastRandom,page=0,listScroll=0,activeId=""}) {
   return {
     version:2,mode,directId:direct?.id||null,
     filters:{category:filters.category,job:filters.job,difficulty:filters.difficulty,query:filters.query},
-    limit,lastRandom,
+    limit,lastRandom,page,listScroll,activeId,
     session:session?{
       ids:session.items.map(q=>q.id),index:session.index,mode:session.mode,
       opened:[...session.opened],glossaryOpened:[...session.glossaryOpened],
@@ -68,5 +68,8 @@ export function restoreInterviewState(snapshot, questions) {
   };
   return {mode:snapshot.mode,direct:direct||null,session,filters,
     limit:Number.isInteger(snapshot.limit)&&snapshot.limit>=20&&snapshot.limit<=150?snapshot.limit:20,
-    lastRandom:typeof snapshot.lastRandom==="string"?snapshot.lastRandom:null};
+    lastRandom:typeof snapshot.lastRandom==="string"?snapshot.lastRandom:null,
+    page:Number.isInteger(snapshot.page)&&snapshot.page>=0&&snapshot.page<150?snapshot.page:0,
+    listScroll:Number.isFinite(snapshot.listScroll)?Math.max(0,snapshot.listScroll):0,
+    activeId:lookup.has(snapshot.activeId)?snapshot.activeId:""};
 }

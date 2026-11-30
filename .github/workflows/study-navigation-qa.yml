@@ -1,0 +1,89 @@
+name: Study navigation QA
+on:
+  push:
+    paths:
+      - 'js/question-browser.js'
+      - 'js/study-pagination.js'
+      - 'css/study-pagination.css'
+      - 'js/interview-*.js'
+      - 'js/coding.js'
+      - 'js/practical-ui.js'
+      - 'js/written-exam-ui.mjs'
+      - 'tests/study-*'
+      - '.github/workflows/study-navigation-qa.yml'
+  pull_request:
+    paths:
+      - 'js/question-browser.js'
+      - 'js/study-pagination.js'
+      - 'css/study-pagination.css'
+      - 'js/interview-*.js'
+      - 'js/coding.js'
+      - 'js/practical-ui.js'
+      - 'js/written-exam-ui.mjs'
+      - 'tests/study-*'
+      - '.github/workflows/study-navigation-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/study-pagination.test.mjs tests/quiz-list-progress.test.mjs tests/quiz-unified.test.mjs tests/interview-session.test.mjs tests/interview-mobile.test.mjs tests/industrial-written-ui.test.mjs tests/coding-page.test.mjs tests/practical-mobile.test.mjs tests/learning-tracking.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Capture the current main branch for comparison
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add --detach /tmp/navigation-baseline "${{ github.event.pull_request.base.sha }}"
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/navigation-baseline >/tmp/study-navigation-baseline.log 2>&1 &
+          BASELINE=1 PORTAL_BASE_URL=http://127.0.0.1:8766 NAV_OUTPUT=ui-screenshots/study-navigation/baseline node tests/study-navigation-browser.mjs
+      - name: Responsive page navigation and browser back/forward
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-navigation.log 2>&1 &
+          node tests/study-navigation-browser.mjs
+      - name: Attach screenshots and computed styles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-navigation-evidence
+          path: ui-screenshots/study-navigation
+          if-no-files-found: ignore
+  webkit-navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps webkit
+      - name: Compare baseline menu and confirm study navigation on WebKit
+        env:
+          PORTAL_ENGINE: webkit
+          NAV_WIDTHS: "390,1440"
+          NAV_OUTPUT: ui-screenshots/study-navigation-webkit
+        run: |
+          git worktree add --detach /tmp/navigation-baseline "${{ github.event.pull_request.base.sha }}"
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/navigation-baseline >/tmp/study-navigation-baseline.log 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-navigation.log 2>&1 &
+          node tests/study-link-baseline.mjs
+          node tests/study-navigation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: study-navigation-webkit-evidence
+          path: ui-screenshots/study-navigation-webkit

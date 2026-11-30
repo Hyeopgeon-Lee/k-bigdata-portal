@@ -44,7 +44,7 @@ test("all three services use the same searchable list status and completion filt
  assert.match(common,/qb-progress-detail/);
  assert.match(common,/progressFilter==="done"/);
  assert.match(common,/progressFilter==="unseen"/);
- assert.match(common,/return \{show,resume,refresh:render,selectCategory\}/);
+ assert.match(common,/return \{show,resume,refresh:render,selectCategory,enterDetail,returnToList,clearDetail\}/);
  assert.match(activity,/fetchLearningProgress\(bank=null\)/);
  assert.match(activity,/query\.eq\('bank',bank\)/);
  for(const path of ["js/coding.js","js/practical-ui.js","js/ncp-quiz.js"]){
