@@ -11,7 +11,7 @@
 .coding-summary-card span{display:block;color:#596881;font-size:13px}
 .coding-summary-card strong{display:block;color:#142d70;font-size:27px;margin-top:3px;line-height:1.35}
 .coding-summary-card small{color:#65738c;font-size:12px}
-.coding-language{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}
+.coding-language{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:22px 0}
 .coding-language button{cursor:pointer;min-height:94px;text-align:left;padding:16px;border:1px solid #dae3f1;border-radius:14px;background:#fff;color:#132443}
 .coding-language button[aria-pressed="true"]{border:2px solid #1f55b8;background:#eff5ff;box-shadow:0 5px 20px #1b4fa41f}
 .coding-language button b{display:block;font-size:18px}

@@ -7,8 +7,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const json=p=>JSON.parse(read(p));
 test('index generator produces all source questions with no missing or overlapping details',()=>{
  execFileSync(process.execPath,['scripts/build-learning-indexes.mjs','--check'],{cwd:new URL('../',import.meta.url)});
- assert.equal(codingIndex.length,350);
- assert.equal(new Set(codingIndex.map(q=>q.id)).size,350);
+ assert.equal(codingIndex.length,450);
+ assert.equal(new Set(codingIndex.map(q=>q.id)).size,450);
  const {bank}=json('data/practical/indexed/index.json');
  assert.equal(bank.length,386);
  const details=['c','java','python','sql'].flatMap(l=>json('data/practical/indexed/'+l+'.json'));
