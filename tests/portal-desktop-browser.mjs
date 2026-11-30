@@ -116,6 +116,13 @@ async function inspect(path,width,variant,role){
     const bounds=await panel.boundingBox();
     assert.ok(bounds&&bounds.width>0&&bounds.x>=0&&bounds.x+bounds.width<=snapshot.viewport+1,lang+' panel fits viewport');
    }
+   if(snapshot.headings.includes(JAVA_HEADING)&&snapshot.headings.includes(C_HEADING)){
+    const metrics=await page.evaluate(()=>['.learn-c-summary','.learn-java-summary'].map(selector=>{
+     const e=document.querySelector(selector),s=getComputedStyle(e),r=e.getBoundingClientRect();
+     return {width:r.width,padding:s.padding,background:s.backgroundColor,border:s.border,radius:s.borderRadius,grid:s.gridColumn,heading:getComputedStyle(e.querySelector('h3')).fontSize,columns:getComputedStyle(e.querySelector('.learn-grid')).gridTemplateColumns};
+    }));
+    assert.deepEqual(metrics[0],metrics[1],'Java and C summary style contract matches');
+   }
    // Retain screenshots and overflow metrics of the actual page; compare the old
    // elements with only newly introduced summaries temporarily hidden.
    for(const keys of [['c'],['java'],['c','java']]){
