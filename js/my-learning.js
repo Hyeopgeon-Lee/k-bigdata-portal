@@ -97,7 +97,7 @@ async function load(){
  for(const [type,name] of Object.entries(PYTHON_SOLVE_LABELS))pythonGrid.append(stat(name,pythonCounts[type]+'회','성공 제출 건수'));
  pythonSection.append(pythonGrid,element('small','정답만 열람해도 새 풀이 기록은 추가되지 않습니다.'));
  get('learn-rates').append(pythonSection);
- const cSection=element('div',null,'learn-python-summary');
+ const cSection=element('div',null,'learn-c-summary');
  cSection.append(element('h3','이번 주 C언어 풀이 유형'));const cGrid=element('div',null,'learn-grid learn-python-types');
  for(const [type,name] of Object.entries(PYTHON_SOLVE_LABELS))cGrid.append(stat(name,cCounts[type]+'회','성공 제출 건수'));
  cSection.append(cGrid,element('small','정답만 열람해도 새 풀이 기록은 추가되지 않습니다.'));get('learn-rates').append(cSection);

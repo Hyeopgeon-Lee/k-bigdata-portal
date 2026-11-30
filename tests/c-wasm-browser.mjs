@@ -61,6 +61,13 @@ try{
    await enter(page,'int main(){while(1){}}');await page.locator('#c-run').click();await page.locator('#c-cancel').waitFor();await page.locator('#c-cancel').click();await page.waitForFunction(()=>document.querySelector('#c-status').textContent.includes('취소'));
    assert.equal((await rows(page)).length,5);
    await page.reload({waitUntil:'domcontentloaded'});await page.locator('#c-run').waitFor();await page.waitForFunction(()=>document.querySelector('#c-help-status').textContent.includes('정답 열람 이력'));
+   await page.locator('button[data-view="progress"]').click();
+   const summary=page.locator('.cd-card').filter({has:page.getByRole('heading',{name:'C언어 풀이 유형',exact:true})});
+   await summary.waitFor({timeout:20000});assert.equal(await summary.getByText('1회',{exact:true}).count(),1);
+   await page.goto(base+'/my-learning.html',{waitUntil:'domcontentloaded'});
+   const personal=page.locator('.learn-c-summary');await personal.waitFor({timeout:20000});
+   assert.equal(await personal.getByText('1회',{exact:true}).count(),1);
+   assert.match(await page.locator('#learn-recent').innerText(),/C언어 자동 채점/);
   }
   await context.close();console.log('PASS',real?'real compiler':'fixture compiler / real WASI Worker',width);
  }
