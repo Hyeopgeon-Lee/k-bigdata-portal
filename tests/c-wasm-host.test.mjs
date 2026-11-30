@@ -16,3 +16,13 @@ test('sysroot rejects traversal and accepts ordinary GNU tar files',()=>{
  assert.deepEqual(parseSysroot(tar('include/test.h')).map(([name,bytes])=>[name,...bytes]),[['include/test.h',97]]);
  assert.throws(()=>parseSysroot(tar('../escape')),/INVALID_TAR_ENTRY/);
 });
+
+test('upstream PAX extended paths are resolved while traversal is rejected',()=>{
+ const enc=new TextEncoder();
+ function entry(name,type,data){const bytes=new Uint8Array(512+Math.ceil(data.length/512)*512);bytes.set(enc.encode(name));bytes.set(enc.encode(data.length.toString(8).padStart(11,'0')+'\0'),124);bytes[156]=type;bytes.set(data,512);return bytes;}
+ function record(path){const field=' path='+path+'\n';let n=field.length+1;while(String(n).length+field.length!==n)n=String(n).length+field.length;return enc.encode(String(n)+field);}
+ function archive(path){const a=entry('PaxHeader/file',120,record(path)),b=entry('truncated',48,enc.encode('x'));const result=new Uint8Array(a.length+b.length+512);result.set(a);result.set(b,a.length);return result;}
+ const name='include/'+'a'.repeat(120)+'.h';
+ assert.equal(parseSysroot(archive(name))[0][0],name);
+ assert.throws(()=>parseSysroot(archive('../private')),/INVALID_TAR_ENTRY/);
+});
