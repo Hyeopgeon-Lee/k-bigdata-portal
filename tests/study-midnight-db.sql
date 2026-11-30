@@ -24,7 +24,7 @@ CREATE TABLE cron.test_jobs(name text PRIMARY KEY,schedule text,command text);
 CREATE FUNCTION cron.schedule(p_name text,p_schedule text,p_command text) RETURNS bigint LANGUAGE plpgsql AS $$
 BEGIN INSERT INTO cron.test_jobs VALUES(p_name,p_schedule,p_command)
  ON CONFLICT(name) DO UPDATE SET schedule=excluded.schedule,command=excluded.command; RETURN 1; END $$;
-\ir ../supabase/migrations/20261130163000_study_session_recovery_midnight.sql
+\ir ../supabase/migrations/20261130083355_study_session_recovery_midnight.sql
 DO $$
 DECLARE r public.study_sessions; old_id uuid; new_id uuid; uid uuid:='11111111-1111-4111-8111-111111111111'; other_id uuid:='22222222-2222-4222-8222-222222222222';
 BEGIN

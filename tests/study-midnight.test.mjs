@@ -44,7 +44,7 @@ test('a rest begun after midnight remains resumable until its own date boundary 
  assert.equal(needsOvernightConfirmation(row,at('2026-11-30T15:20:00Z')),false);
 });
 test('SQL migration has server clock, locks, owner validation, private worker and idempotent cron',()=>{
- const sql=readFileSync(new URL('../supabase/migrations/20261130163000_study_session_recovery_midnight.sql',import.meta.url),'utf8');
+ const sql=readFileSync(new URL('../supabase/migrations/20261130083355_study_session_recovery_midnight.sql',import.meta.url),'utf8');
  for(const text of ['clock_timestamp()','FOR UPDATE','pg_try_advisory_xact_lock','study_disposition','study_session_disposition','user_id=v_uid','private.portal_study_write_allowed()','ended_at=p_row.paused_at','study_effective_seconds','WHERE id=p_row.id AND status=\'active\'','kbigdata-study-midnight-reconcile']) {
   if(text==='study_disposition')continue;
   assert.ok(sql.includes(text),text);
