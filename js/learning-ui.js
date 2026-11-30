@@ -58,7 +58,7 @@ const page=document.body.dataset.page;
 async function loadPageModules(){
  const id=new URLSearchParams(location.search).get("id");
  if(page==="interview"){
-  ({initInterview}=await import("./interview-ui.js?v=20261129-cleanup-1"));
+  ({initInterview}=await import("./interview-ui.js?v=20261130-nav-2"));
   return;
  }
  if(page==="certifications"){
