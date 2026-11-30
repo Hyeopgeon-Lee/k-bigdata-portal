@@ -6,7 +6,7 @@ Only the noeh compiler/linker pair is needed for C17. The separate stdio-only WA
 
 ## Before deployment
 
-1. Run the C17 WebAssembly judge QA workflow on the implementation branch. A successful run publishes the verified compressed assets and manifest as an Actions artifact.
+1. Run the C17 WebAssembly judge QA workflow on the implementation branch. It requires the committed runtime files, verifies their pinned SHA-256 digests and tests those exact bytes. A successful run publishes the verified compressed assets and manifest as an Actions artifact.
 2. Confirm the three verified `.gz` files and `manifest.json` are present on the reviewed branch. They are about 27 MiB combined. Do not merge a branch lacking these assets.
 3. Apply `20261130170000_c_browser_judge.sql` on staging first; verify the migration and browser workflow against staging.
 4. Deploy only after the real Clang/WASI test, browser regression and DB migration verification pass.

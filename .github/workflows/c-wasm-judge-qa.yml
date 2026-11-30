@@ -36,8 +36,13 @@ jobs:
           node scripts/qa-c-wasm-cases.mjs
           node --test tests/c-wasm-host.test.mjs tests/c-judge-record.test.mjs
           node scripts/qa-c-wasm-sql.mjs
-      - name: Prepare and verify pinned upstream assets
-        run: node scripts/prepare-c-wasm-assets.mjs
+      - name: Verify committed pinned runtime assets
+        run: |
+          test -f assets/c-wasm/v0.1.0/manifest.json
+          test -f assets/c-wasm/v0.1.0/clang22-noeh.gz
+          test -f assets/c-wasm/v0.1.0/lld22-noeh.gz
+          test -f assets/c-wasm/v0.1.0/sysroot22.tar.gz
+          node scripts/prepare-c-wasm-assets.mjs
       - name: All 100 questions with real Clang/Lld Wasm
         run: node scripts/qa-c-wasm-runtime.mjs
       - name: Real browser Worker and responsive interaction tests
