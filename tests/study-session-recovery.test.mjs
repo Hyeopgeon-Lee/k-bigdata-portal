@@ -8,7 +8,8 @@ const session=(started_at)=>({status:'active',started_at});
 test('stale detection allows an overnight session without cutting off at midnight',()=>{
  const started='2026-11-15T14:30:00Z'; // 23:30 in Seoul
  assert.equal(isStaleSession(session(started),Date.parse('2026-11-15T17:00:00Z')),false);
- assert.equal(isStaleSession(session(started),Date.parse('2026-11-15T20:31:00Z')),true);
+ assert.equal(isStaleSession(session(started),Date.parse('2026-11-15T20:31:00Z')),false);
+ assert.equal(isStaleSession(session(started),Date.parse('2026-11-16T02:30:00Z')),true);
  assert.equal(isStaleSession(session('2026-11-16T00:00:00Z'),Date.parse('2026-11-16T12:01:00Z')),true);
  assert.equal(isStaleSession({...session(started),status:'completed'},Date.now()),false);
 });
@@ -25,7 +26,7 @@ test('display precise common errors without disclosing backend details',()=>{
 });
 test('study UI reconciles server state and never silently reuses abandoned timers',()=>{
  const src=read('js/study.js'),html=read('study.html'),auth=read('js/portal-auth.mjs');
- assert.match(src,/study_restart_stale_session/);
+ assert.match(src,/study_session_transition/);
  assert.match(src,/isStaleSession\(active\)/);
  assert.match(src,/await load\(\)/);
  assert.match(src,/sessionBusy/);
