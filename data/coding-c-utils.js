@@ -1,5 +1,5 @@
 import {cBlueprint} from "./coding-c-blueprint.js?v=20261111-essential-ranges-1";
-import {cGuidance} from "./coding-c-guidance.js?v=20261110-c069-example-1";
+import {cGuidance} from "./coding-c-guidance.js?v=20261130-beginner-1";
 const byNumber = new Map(cBlueprint.map(p=>[Number(p.id.slice(2)),p]));
 const stdIncludes = ["#include <stdio.h>"];
 const beginnerFunctionDescriptions = {
@@ -25,7 +25,7 @@ function describeLine(line) {
   if(l.startsWith("typedef")||/^struct\s+\w+\s*\{/.test(l))return "구조체 형태를 정의합니다";
   if(l.startsWith("int main("))return "프로그램 실행이 시작됩니다";
   if(l.startsWith("return 0"))return "정상적으로 프로그램을 종료합니다";
-  if(l.startsWith("return 1"))return "문제에서 지정한 예외 조건으로 프로그램을 종료합니다";
+  if(l.startsWith("return 1"))return "잘못된 입력 또는 처리 실패로 프로그램을 종료합니다";
   const definedFunction=l.match(/^(?:int|void|double|float|long)\s+([A-Za-z_]\w*)\s*\([^;]*\)\s*\{$/);
   if(definedFunction)return beginnerFunctionDescriptions[definedFunction[1]]||"함수를 정의하고 매개변수를 지정합니다";
   if(/^return\s+/.test(l))return "계산한 결과를 호출한 위치에 반환합니다";
@@ -114,7 +114,7 @@ export function makeCProblem(n,body,options={}) {
   if(!guidance||guidance.length!==2)throw Error("문제별 힌트·해설 없음: "+n);
   const headers=[...stdIncludes];
   const all=(body||"")+"\n"+(options.prefix||"");
-  if(/\b(strlen|strcmp|strchr|strcspn|snprintf|string.h)\b/.test(all))headers.push("#include <string.h>");
+  if(/\b(strlen|strcmp|strchr|strcspn|string.h)\b/.test(all))headers.push("#include <string.h>");
   if(/\b(toupper|tolower)\b/.test(all))headers.push("#include <ctype.h>");
   let program=headers.join("\n")+"\n"+(options.prefix?options.prefix.trim()+"\n":"")+"int main(void) {\n"
     +body.trim().split("\n").map(line=>"    "+line).join("\n")

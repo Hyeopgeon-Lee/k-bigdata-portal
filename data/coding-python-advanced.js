@@ -1,15 +1,15 @@
-import {makePythonProblem} from "./coding-python-utils.js?v=20261111-essential-ranges-1";
+import {makePythonProblem} from "./coding-python-utils.js?v=20261130-beginner-1";
 const definitions=[
  [
   51,
-  "n = int(input())\ntotal = 0\nwhile True:\n    digit = n % 10\n    total += digit\n    n //= 10\n    if n == 0:\n        break\nprint(total)",
+  "n = int(input())\ntotal = 0\nwhile n > 0:\n    digit = n % 10\n    total += digit\n    n //= 10\nprint(total)",
   {
    "trace": "n=248,total=0|digit=8,total:0→8,n:248→24|digit=4,total:8→12,n:24→2|digit=2,total:12→14,n:2→0"
   }
  ],
  [
   52,
-  "n = int(input())\nprime = True\ndivisor = 2\nwhile divisor * divisor <= n:\n    if n % divisor == 0:\n        prime = False\n        break\n    divisor += 1\nprint(\"PRIME\" if prime else \"COMPOSITE\")",
+  "n = int(input())\nprime = True\ndivisor = 2\nwhile divisor * divisor <= n:\n    if n % divisor == 0:\n        prime = False\n        break\n    divisor += 1\nif prime:\n    print(\"PRIME\")\nelse:\n    print(\"COMPOSITE\")",
   {
    "trace": "n=13,prime=True|divisor=2,13%2≠0|divisor:2→3,13%3≠0|divisor:3→4,4*4>13 종료 → PRIME"
   }
@@ -23,14 +23,14 @@ const definitions=[
  ],
  [
   54,
-  "a, b = map(int, input().split())\nwhile b != 0:\n    remainder = a % b\n    a = b\n    b = remainder\nprint(a)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nwhile b != 0:\n    remainder = a % b\n    a = b\n    b = remainder\nprint(a)",
   {
    "trace": "a=12,b=18|remainder=12,a:12→18,b:18→12|remainder=6,a:18→12,b:12→6|remainder=0,a:12→6,b:6→0"
   }
  ],
  [
   55,
-  "a, b = map(int, input().split())\nx, y = a, b\nwhile y != 0:\n    remainder = x % y\n    x, y = y, remainder\nlcm = a // x * b\nprint(lcm)",
+  "parts = input().split()\na = int(parts[0])\nb = int(parts[1])\nx = a\ny = b\nwhile y != 0:\n    remainder = x % y\n    x = y\n    y = remainder\nlcm = a // x * b\nprint(lcm)",
   {
    "trace": "a=12,b=18|x,y:(12,18)→(18,12)→(12,6)→(6,0)|gcd=x=6|lcm=12//6*18→36"
   }
@@ -65,9 +65,9 @@ const definitions=[
  ],
  [
   60,
-  "numbers = list(map(int, input().split()))\nresult = []\nfor i in range(4, -1, -1):\n    result.append(numbers[i])\nprint(*result)",
+  "numbers = list(map(int, input().split()))\nfor i in range(4, -1, -1):\n    if i < 4:\n        print(\" \", end=\"\")\n    print(numbers[i], end=\"\")\nprint()",
   {
-   "trace": "numbers=[1,2,3,4,5]|i:4→3→2→1→0|result:[]→[5]→[5,4]→[5,4,3,2,1]"
+   "trace": "i=4 → 5|i=3 → 5 4|i=2 → 5 4 3|i=1 → 5 4 3 2|i=0 → 5 4 3 2 1"
   }
  ],
  [
@@ -79,28 +79,28 @@ const definitions=[
  ],
  [
   62,
-  "numbers = list(map(int, input().split()))\nold, new = map(int, input().split())\nfor i in range(5):\n    if numbers[i] == old:\n        numbers[i] = new\nprint(*numbers)",
+  "numbers = list(map(int, input().split()))\nold, new = map(int, input().split())\nfor i in range(5):\n    if numbers[i] == old:\n        numbers[i] = new\nfor i in range(len(numbers)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(numbers[i], end=\"\")\nprint()",
   {
    "trace": "numbers=[1,2,1,4,5],old=1,new=9|numbers[0]:1→9|numbers[2]:1→9|결과 [9,2,9,4,5]"
   }
  ],
  [
   63,
-  "numbers = list(map(int, input().split()))\ndiffs = []\nfor i in range(4):\n    difference = numbers[i + 1] - numbers[i]\n    diffs.append(difference)\nprint(*diffs)",
+  "numbers = list(map(int, input().split()))\ndiffs = []\nfor i in range(4):\n    difference = numbers[i + 1] - numbers[i]\n    diffs.append(difference)\nfor i in range(len(diffs)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(diffs[i], end=\"\")\nprint()",
   {
    "trace": "numbers=[1,3,6,10,15]|difference:2→3→4→5|diffs:[]→[2]→[2,3]→[2,3,4]→[2,3,4,5]"
   }
  ],
  [
   64,
-  "numbers = list(map(int, input().split()))\nfor step in range(4):\n    for j in range(4 - step):\n        if numbers[j] > numbers[j + 1]:\n            temp = numbers[j]\n            numbers[j] = numbers[j + 1]\n            numbers[j + 1] = temp\nprint(*numbers)",
+  "numbers = list(map(int, input().split()))\nfor step in range(4):\n    for j in range(4 - step):\n        if numbers[j] > numbers[j + 1]:\n            temp = numbers[j]\n            numbers[j] = numbers[j + 1]\n            numbers[j + 1] = temp\nfor i in range(len(numbers)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(numbers[i], end=\"\")\nprint()",
   {
    "trace": "numbers 초기 [5,1,3,2,4]|step=0 종료 [1,3,2,4,5]|step=1 종료 [1,2,3,4,5]|나머지는 변경 없음"
   }
  ],
  [
   65,
-  "values = list(map(int, input().split()))\nmatrix = [values[0:3], values[3:6]]\ntotals = []\nfor row in matrix:\n    row_sum = 0\n    for value in row:\n        row_sum += value\n    totals.append(row_sum)\nprint(*totals)",
+  "values = list(map(int, input().split()))\nmatrix = [values[0:3], values[3:6]]\ntotals = []\nfor row in matrix:\n    row_sum = 0\n    for value in row:\n        row_sum += value\n    totals.append(row_sum)\nprint(totals[0], totals[1])",
   {
    "trace": "matrix=[[1,2,3],[4,5,6]]|첫 행 row_sum:0→1→3→6, totals:[]→[6]|둘째 행 row_sum:0→4→9→15, totals:[6]→[6,15]"
   }
@@ -142,28 +142,28 @@ const definitions=[
  ],
  [
   71,
-  "numbers = list(map(int, input().split()))\nfirst = numbers[:3]\nprint(*first)",
+  "numbers = list(map(int, input().split()))\nfirst = numbers[:3]\nprint(first[0], first[1], first[2])",
   {
    "trace": "numbers=[1,2,3,4,5]|first:미정→[1,2,3]|원본 유지"
   }
  ],
  [
   72,
-  "numbers = list(map(int, input().split()))\nlast = numbers[-2:]\nprint(*last)",
+  "numbers = list(map(int, input().split()))\nlast = numbers[-2:]\nprint(last[0], last[1])",
   {
    "trace": "numbers=[1,2,3,4,5]|last:미정→[4,5]|음수 인덱스 -2,-1"
   }
  ],
  [
   73,
-  "numbers = list(map(int, input().split()))\nextra = list(map(int, input().split()))\nfor value in extra:\n    numbers.append(value)\nprint(*numbers)",
+  "numbers = list(map(int, input().split()))\nextra = list(map(int, input().split()))\nfor value in extra:\n    numbers.append(value)\nfor i in range(len(numbers)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(numbers[i], end=\"\")\nprint()",
   {
    "trace": "numbers=[1,2,3],extra=[4,5]|append(4):numbers→[1,2,3,4]|append(5):numbers→[1,2,3,4,5]"
   }
  ],
  [
   74,
-  "numbers = list(map(int, input().split()))\nordered = sorted(numbers)\nprint(*ordered)",
+  "numbers = list(map(int, input().split()))\nordered = sorted(numbers)\nfor i in range(len(ordered)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(ordered[i], end=\"\")\nprint()",
   {
    "trace": "numbers=[5,2,4,1,3]|ordered:미정→[1,2,3,4,5]|numbers는 변경되지 않음"
   }
@@ -192,21 +192,21 @@ const definitions=[
  ],
  [
   78,
-  "numbers = list(map(int, input().split()))\nsquared = [value * value for value in numbers]\nprint(*squared)",
+  "numbers = list(map(int, input().split()))\nsquared = [value * value for value in numbers]\nfor i in range(len(squared)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(squared[i], end=\"\")\nprint()",
   {
    "trace": "numbers=[1,-2,3,-4,5]|squared=[1,4,9,16,25]|원본 numbers 유지"
   }
  ],
  [
   79,
-  "numbers = list(map(int, input().split()))\nevens = [value for value in numbers if value % 2 == 0]\nif evens:\n    print(*evens)\nelse:\n    print(\"EMPTY\")",
+  "numbers = list(map(int, input().split()))\nevens = [value for value in numbers if value % 2 == 0]\nif len(evens) > 0:\n    for i in range(len(evens)):\n        if i > 0:\n            print(\" \", end=\"\")\n        print(evens[i], end=\"\")\n    print()\nelse:\n    print(\"EMPTY\")",
   {
    "trace": "numbers=[1,2,3,4,5]|2와 4가 조건 참 → evens=[2,4]|EMPTY 분기는 실행하지 않음"
   }
  ],
  [
   80,
-  "numbers = list(map(int, input().split()))\nnumbers.sort(reverse=True)\nprint(*numbers)",
+  "numbers = list(map(int, input().split()))\nnumbers.sort(reverse=True)\nfor i in range(len(numbers)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(numbers[i], end=\"\")\nprint()",
   {
    "trace": "numbers=[5,2,4,1,3]|sort(reverse=True) 후 numbers→[5,4,3,2,1]|sort 반환값은 None"
   }
@@ -241,7 +241,7 @@ const definitions=[
  ],
  [
   85,
-  "tokens = input().split()\nscores = {}\nfor i in range(0, 6, 2):\n    scores[tokens[i]] = int(tokens[i + 1])\nnames = sorted(scores)\nprint(*names)",
+  "tokens = input().split()\nscores = {}\nfor i in range(0, 6, 2):\n    scores[tokens[i]] = int(tokens[i + 1])\nnames = sorted(scores)\nfor i in range(len(names)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(names[i], end=\"\")\nprint()",
   {
    "trace": "scores={'banana':2,'apple':3,'cherry':1}|names:미정→['apple','banana','cherry']"
   }
@@ -255,21 +255,21 @@ const definitions=[
  ],
  [
   87,
-  "first = set(map(int, input().split()))\nsecond = set(map(int, input().split()))\ncommon = sorted(first & second)\nif common:\n    print(*common)\nelse:\n    print(\"EMPTY\")",
+  "first = set(map(int, input().split()))\nsecond = set(map(int, input().split()))\ncommon = sorted(first & second)\nif common:\n    for i in range(len(common)):\n        if i > 0:\n            print(\" \", end=\"\")\n        print(common[i], end=\"\")\n    print()\nelse:\n    print(\"EMPTY\")",
   {
    "trace": "first={1,2,3,4},second={3,4,5,6}|first & second={3,4}|common=[3,4]"
   }
  ],
  [
   88,
-  "first = set(map(int, input().split()))\nsecond = set(map(int, input().split()))\ncombined = sorted(first | second)\nprint(*combined)",
+  "first = set(map(int, input().split()))\nsecond = set(map(int, input().split()))\ncombined = sorted(first | second)\nfor i in range(len(combined)):\n    if i > 0:\n        print(\" \", end=\"\")\n    print(combined[i], end=\"\")\nprint()",
   {
    "trace": "first={1,2,3,4},second={3,4,5,6}|합집합={1,2,3,4,5,6}|combined 정렬 후 출력"
   }
  ],
  [
   89,
-  "first = set(map(int, input().split()))\nsecond = set(map(int, input().split()))\ndifference = sorted(first - second)\nif difference:\n    print(*difference)\nelse:\n    print(\"EMPTY\")",
+  "first = set(map(int, input().split()))\nsecond = set(map(int, input().split()))\ndifference = sorted(first - second)\nif difference:\n    for i in range(len(difference)):\n        if i > 0:\n            print(\" \", end=\"\")\n        print(difference[i], end=\"\")\n    print()\nelse:\n    print(\"EMPTY\")",
   {
    "trace": "first={1,2,3,4},second={3,4,5,6}|차집합={1,2}|difference=[1,2]"
   }
@@ -299,7 +299,7 @@ const definitions=[
  ],
  [
   93,
-  "n = int(input())\nresult = is_even(n)\nprint(\"EVEN\" if result else \"ODD\")",
+  "n = int(input())\nresult = is_even(n)\nif result:\n    print(\"EVEN\")\nelse:\n    print(\"ODD\")",
   {
    "prefix": "def is_even(n):\n    return n % 2 == 0",
    "trace": "n=8|is_even(8):8%2=0 참 → True|EVEN 출력"
@@ -325,7 +325,7 @@ const definitions=[
   96,
   "a, b = map(int, input().split())\nresult = gcd(a, b)\nprint(result)",
   {
-   "prefix": "def gcd(a, b):\n    while b != 0:\n        remainder = a % b\n        a, b = b, remainder\n    return a",
+   "prefix": "def gcd(a, b):\n    while b != 0:\n        remainder = a % b\n        a = b\n        b = remainder\n    return a",
    "trace": "gcd(24,36):a,b=(24,36)|a,b:(24,36)→(36,24)→(24,12)→(12,0)|return 12"
   }
  ],
