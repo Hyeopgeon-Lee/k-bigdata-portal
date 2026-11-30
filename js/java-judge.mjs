@@ -1,7 +1,7 @@
 import {javaTestCases,normalizeJavaOutput,JAVA_TEST_REVISION} from '../data/coding-java-tests.js?v=20261201-java-v1';
 import {JAVA_ENGINE} from './java-wasm-core.mjs';
 const COMPILER_URL=new URL('./java-wasm-compiler-worker.mjs?v=20261201-java-v1',import.meta.url);
-const EXEC_URL=new URL('./c-wasm-execution-worker.mjs?v=20261130-c17-v1',import.meta.url);
+const EXEC_URL=new URL('./java-wasm-execution-worker.mjs?v=20261201-java-v2',import.meta.url);
 let compiler=null,owner=null,seq=0;
 function killCompiler(){compiler?.terminate();compiler=null;owner=null;}
 addEventListener('pagehide',killCompiler);
@@ -36,12 +36,23 @@ export function createJavaRunner({onStatus=()=>{}}={}){
   return new Promise(resolve=>{
    let w;try{w=new Worker(EXEC_URL,{type:'module'});}catch{return resolve({status:'engine_error'});}
    execution=w;
+   let timer,phase='initializing';
    const finish=result=>{clearTimeout(timer);w.terminate();if(execution===w)execution=null;finishPending=null;resolve(result);};
-   const timer=setTimeout(()=>finish({status:'timeout',message:'테스트 실행 시간(3초) 초과'}),3000);
+   const engineTimeout=()=>finish({status:'engine_error',message:'Java 실행 Worker 준비 시간 초과'});
+   timer=setTimeout(engineTimeout,30000);
    finishPending=finish;
-   w.onmessage=({data})=>finish(data);
+   w.onmessage=({data})=>{
+    if(data.phase==='ready'&&phase==='initializing'){
+     phase='transferring';clearTimeout(timer);timer=setTimeout(engineTimeout,30000);
+     try{w.postMessage({module,stdin});}catch{finish({status:'engine_error'});}return;
+    }
+    if(data.phase==='running'&&phase==='transferring'){
+     phase='running';clearTimeout(timer);timer=setTimeout(()=>finish({status:'timeout',message:'테스트 실행 시간(3초) 초과'}),3000);return;
+    }
+    if(phase==='running'&&data.status)finish(data);
+    else finish({status:'engine_error',message:'Java 실행 Worker 응답 오류'});
+   };
    w.onerror=()=>finish({status:'engine_error'});w.onmessageerror=w.onerror;
-   try{w.postMessage({module,stdin});}catch{finish({status:'engine_error'});}
   });
  }
  async function grade(q,code){

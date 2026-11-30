@@ -71,6 +71,19 @@ try{
   }
   await context.close();console.log('PASS',real?'real compiler':'fixture compiler / real WASI Worker',width);
  }
+ if(real){
+  const {context,page}=await setup(390,false);
+  // 3.5s network delay is explicitly preparation, not a student's runtime timeout.
+  await context.route('**/js/java-wasm-execution-worker.mjs*',async route=>{
+   await new Promise(resolve=>setTimeout(resolve,3500));await route.continue();
+  });
+  await page.goto(base+'/coding.html?id=JAVA-008',{waitUntil:'domcontentloaded'});
+  await page.locator('#java-run').waitFor({timeout:20000});
+  const scanner='import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner s=new Scanner(System.in); System.out.printf("%.2f%n",s.nextDouble()); }}';
+  await grade(page,scanner,'correct');
+  assert.match(await page.locator('#java-status').innerText(),/3\/3/);
+  await context.close();console.log('PASS Scanner, %n, HALF_UP and slow execution Worker initialization');
+ }
  if(!real){
   const {context,page}=await setup(390,false);
   await context.route('**/assets/java-wasm/**',r=>r.abort());

@@ -50,7 +50,7 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
    if(!code.trim()||[...code].length>10000){render({status:code.trim()?'too_long':'empty'});return;}
    busy=true;buttons();details.replaceChildren();save.textContent='';status.removeAttribute('data-result');status.textContent=name+' 실행기 준비 중… (최초 실행은 시간이 걸릴 수 있습니다)';
    try{
-     const createRunner=java?(await import('./java-judge.mjs?v=20261201-java-v1')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
+     const createRunner=java?(await import('./java-judge.mjs?v=20261201-java-v2')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
      if(!active(g))return;
      runner=createRunner({onStatus:update=>{if(!active(g))return;status.textContent=update.phase==='loading'?(name+' 실행기 불러오는 중…'+(compiled&&update.bytes?' '+(update.bytes/1048576).toFixed(1)+'MB':'')):update.phase==='checking'?(java?'Java 컴파일 중…':c?'C17 컴파일 및 링크 중…':'문법 및 풀이 조건 검사 중…'):'테스트 '+update.index+'/'+update.total+' 실행 중…';}});
      buttons();
