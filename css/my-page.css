@@ -36,6 +36,15 @@
 .my-page-phone input{width:100%;min-width:0;min-height:48px;padding:10px 13px;border:1px solid #b7c8dc;border-radius:10px;color:#172b4d;background:#fff;font-size:16px;font-family:inherit}
 .my-page-phone input:focus-visible{outline:3px solid #8bb5f9;outline-offset:1px}
 .my-page-notice{background:#f4f7fb;border-radius:10px;padding:12px 14px;margin:16px 0;font-size:12.5px;line-height:1.7;color:#475672;word-break:keep-all}
+/* Keep the academic reason field consistent with the other account inputs. */
+.my-page-academic-reason{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.my-page-academic-reason label{display:block;margin:0;color:#293e60;font-size:14px;font-weight:750;line-height:1.5}
+.my-page-academic-reason label span{font-size:12px;font-weight:500;color:#64748b}
+.my-page-academic-reason textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:116px;padding:12px 14px;border:1px solid #bfcde0;border-radius:10px;background:#fff;color:#172b4d;font:inherit;font-size:16px;line-height:1.6;resize:vertical;transition:border-color .15s,box-shadow .15s}
+.my-page-academic-reason textarea::placeholder{color:#64748b;opacity:1}
+.my-page-academic-reason textarea:focus{border-color:#2559ab;outline:3px solid #8bb5f9;outline-offset:1px}
+.my-page-academic-reason p{margin:0;font-size:12px;line-height:1.5;color:#64748b;text-align:right}
+@media(max-width:740px){.my-page-academic-reason textarea{min-height:124px;padding:12px}}
 .my-page-password-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px;row-gap:14px}
 .my-page-password-field{display:grid;align-content:start;gap:9px;min-width:0}
 .my-page-security{grid-column:1/-1}
