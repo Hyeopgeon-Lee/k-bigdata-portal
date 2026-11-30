@@ -5,6 +5,12 @@ on:
       - "data/coding-python-*.js"
       - "data/coding-samples.js"
       - "scripts/qa-coding-python.mjs"
+      - "scripts/qa-python-judge.mjs"
+      - "js/python-judge*.mjs"
+      - "tests/python-judge*.mjs"
+      - "coding.html"
+      - "css/coding.css"
+      - "js/coding.js"
       - ".github/workflows/python-coding-qa.yml"
   workflow_dispatch:
 permissions:
@@ -22,3 +28,23 @@ jobs:
           python-version: "3.12"
       - name: Python 3.12 compilation and input-output tests
         run: node scripts/qa-coding-python.mjs
+
+      - name: Install pinned Python runtime and browser QA
+        run: |
+          npm install --no-save --no-package-lock pyodide@314.0.8 playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify all cases against the exact browser Python harness
+        run: |
+          node scripts/qa-python-judge.mjs
+          node --test tests/python-judge-record.test.mjs
+      - name: Verify five viewports, server-only persistence and error states
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/python-judge-server.log 2>&1 &
+          node tests/python-judge-browser.mjs
+          node tests/python-judge-isolation-browser.mjs
+          node tests/python-judge-admin-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: python-judge-responsive-evidence
+          path: ui-screenshots/python-judge/
