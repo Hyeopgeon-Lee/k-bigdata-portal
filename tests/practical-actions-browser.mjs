@@ -37,8 +37,23 @@ try{
     measurements.push({width,button});
     if([390,1440].includes(width))await page.locator(".study-review").screenshot({path:output+"/"+engine+"-"+width+".png"});
   }
+  const saved=await page.evaluate(async()=>{
+    const {getAttempts}=await import('./js/practical-store.js');
+    return getAttempts().filter(a=>a.reviewGrade==="ungraded");
+  });
+  assert.equal(saved.length,1,"self-assessment stored exactly once");
+  // A submitted/revealed question intentionally reopens as a fresh editable
+  // attempt (practical-core.js), while its completed record is preserved.
   await page.reload();
-  await page.locator('[data-grade="ungraded"][aria-pressed="true"]').waitFor();
+  await page.locator('#my-answer').waitFor();
+  assert.equal(await page.locator('#my-answer').isEditable(),true);
+  assert.equal(await page.locator("#answer-result .bank-result").count(),0);
+  const preserved=await page.evaluate(async()=>{
+    const {getAttempts}=await import('./js/practical-store.js');
+    return getAttempts().filter(a=>a.reviewGrade==="ungraded");
+  });
+  assert.deepEqual(preserved,saved,"reopening must preserve the completed record without adding duplicates");
+  await page.locator("#submit-answer").click();
   await page.locator('[data-action="retry"]').click();
   assert.equal(await page.locator("#answer-result .bank-result").count(),0);
   assert.deepEqual(errors,[]);

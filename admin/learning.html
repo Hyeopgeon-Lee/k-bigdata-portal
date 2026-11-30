@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko" data-admin-access="pending"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>학급 학습통계 | 포털 관리자</title><style id="learning-lock">body>:not(#portal-auth-layer):not(#learning-notice){display:none!important}#learning-notice{position:fixed;inset:0;display:grid;place-items:center;background:#f7f9fc;color:transparent;font-size:0;z-index:1}#learning-notice::after{content:"";width:32px;height:32px;border:3px solid #dce6f3;border-top-color:#245791;border-radius:50%;animation:admin-spin .8s linear infinite}@keyframes admin-spin{to{transform:rotate(360deg)}}</style>
 <link rel="stylesheet" href="../css/style.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/learning-dashboard.css?v=20261128-learning-restore-1"><link rel="stylesheet" href="../css/study.css?v=20261116-study-recovery-1"><link rel="stylesheet" href="css/admin.css?v=20261128-ui-1"><link rel="stylesheet" href="../css/written-dashboard.css?v=20261128-performance-1"><link rel="stylesheet" href="css/admin-mobile.css?v=20261128-ui-1"><link rel="stylesheet" href="css/learning-grades.css?v=20261128-study-share-1"><link rel="stylesheet" href="css/learning-visualization.css?v=20261128-learning-share-1"><link rel="stylesheet" href="css/learning-tabs.css?v=20261128-learning-tabs-1"></head>
-<body data-admin-module="learning.js" data-admin-page="learning" data-learning-tabs="true" data-admin-module-version="20261128-learning-share-1"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
+<body data-admin-module="learning.js" data-admin-page="learning" data-learning-tabs="true" data-admin-module-version="20261130-midnight-1"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
 <header class="admin-header site-header">
   <div class="admin-header-inner header-inner">
     <a class="admin-brand brand" href="index.html" aria-label="학과 관리자 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="admin-brand-copy brand-copy"><strong>빅데이터SW학과</strong><small>관리자 포털</small></span></a>
@@ -96,7 +96,7 @@
  <p id="study-diagnostics-count" class="study-text">진단 현황 확인 중…</p>
  <p id="study-diagnostics-status" class="learn-status study-status" role="status" aria-live="polite"></p>
  <h3>장시간 종료하지 않은 학습</h3>
- <p class="study-text">12시간 이상 지속되거나 전날 시작한 뒤 6시간 이상 경과한 기록입니다. 실제 학습을 확인한 후 검토 대상으로 전환하세요.</p>
+ <p class="study-text">공부 시작 후 12시간 이상 종료되지 않은 기록입니다. 정상 휴식 중인 기록은 휴식 시작 전 공부시간만 자동 저장됩니다.</p>
  <div id="study-diagnostics-stale" class="study-diagnostic-list"></div>
  <h3>교수자 확인이 필요한 기록</h3>
  <p class="study-text">기존 기록을 보존한 상태로 인정 시간 또는 미인정 사유를 입력합니다. 미인정 기록은 학습시간에 포함되지 않습니다.</p>

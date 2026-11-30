@@ -36,6 +36,14 @@ function monitor(page,label){
   page.on('console',message=>{if(message.type()==='error')record(label+' console',new Error(message.text()));});
   page.on('response',response=>{if(new URL(response.url()).origin===new URL(base).origin&&response.status()>=400)record(label+' HTTP '+response.status(),new Error(response.url()));});
 }
+async function settledAuth(page){
+  // A page can expose its common navigation before protected module imports
+  // finish. Navigating away at that point cancels imports in WebKit and logs
+  // a false auth failure. Require successful completion, not merely a visible menu.
+  await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'
+    && !document.querySelector('script[data-module]')
+    && !document.getElementById('learning-lock'),null,{timeout:20000});
+}
 async function ready(page,file){
   await page.goto(url(file),{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
@@ -47,6 +55,7 @@ async function ready(page,file){
   if(model?.locked || model?.group==='learning'){
     await page.waitForFunction(()=>!document.getElementById('learning-lock') && document.querySelector('.site-header')?.getBoundingClientRect().height>0,{timeout:16000});
   }
+  await settledAuth(page);
   // The auth stylesheet is injected after the navigation stylesheet. Disable only
   // shell transitions during pixel/style snapshots so load timing does not make
   // border colors differ across otherwise identical pages and browser engines.
@@ -65,7 +74,7 @@ async function snapshot(page){
     const relativeRect=node=>{const value=rect(node),origin=rect(nav);value.x=Math.round((value.x-origin.x)*100)/100;value.y=Math.round((value.y-origin.y)*100)/100;return value;};
     const buttons=[...(nav?.querySelectorAll('.portal-nav-current .portal-nav-items a')||[])].map(node=>{const value=style(node);delete value.backgroundColor;delete value.color;delete value.borderTopColor;return {id:node.dataset.navId,style:value,rect:relativeRect(node)};});
     const moreNode=nav?.querySelector('.portal-nav-more summary');
-    return {header:commonHeader,serviceBar:component('.portal-service-nav'),pageIntro:component('.portal-page-intro'),introParts:['.portal-page-back','.portal-page-eyebrow','.portal-page-title','.portal-page-description'].map(component),introTexts:['.portal-page-back','.portal-page-eyebrow','.portal-page-title'].map(selector=>document.querySelector(selector)?.textContent?.trim()||''),headerCount:document.querySelectorAll('.site-header').length,mainCount:document.querySelectorAll('main').length,shell:document.querySelector('.site-header')?.dataset.portalShell,scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,headerLinks:[...document.querySelectorAll('#portal-nav a')].map(a=>({href:a.getAttribute('href'),text:a.textContent.trim()})),active:active?{id:active.dataset.navId,style:style(active)}:null,buttons,allServices:[...(nav?.querySelectorAll('[data-nav-id]')||[])].map(a=>a.dataset.navId),toolbar:component('.study-header'),more:moreNode?{style:style(moreNode),rect:relativeRect(moreNode)}:null,brandText:[...document.querySelectorAll('.brand-full,.brand-short')].filter(el=>getComputedStyle(el).display!=='none').map(el=>el.textContent)};
+    return {header:commonHeader,serviceBar:component('.portal-service-nav'),pageIntro:component('.portal-page-intro'),introParts:['.portal-page-back','.portal-page-eyebrow','.portal-page-title','.portal-page-description'].map(component),manual:component('.portal-page-intro .written-manual-download'),manualHref:document.querySelector('.portal-page-intro .written-manual-download')?.getAttribute('href'),introTexts:['.portal-page-back','.portal-page-eyebrow','.portal-page-title'].map(selector=>document.querySelector(selector)?.textContent?.trim()||''),headerCount:document.querySelectorAll('.site-header').length,mainCount:document.querySelectorAll('main').length,shell:document.querySelector('.site-header')?.dataset.portalShell,scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,headerLinks:[...document.querySelectorAll('#portal-nav a')].map(a=>({href:a.getAttribute('href'),text:a.textContent.trim()})),active:active?{id:active.dataset.navId,style:style(active)}:null,buttons,allServices:[...(nav?.querySelectorAll('[data-nav-id]')||[])].map(a=>a.dataset.navId),toolbar:component('.study-header'),more:moreNode?{style:style(moreNode),rect:relativeRect(moreNode)}:null,brandText:[...document.querySelectorAll('.brand-full,.brand-short')].filter(el=>getComputedStyle(el).display!=='none').map(el=>el.textContent)};
   });
 }
 async function interactions(page,width,id){
@@ -107,16 +116,19 @@ try{
     for(const [id,definition] of Object.entries(portalPages)){
       const label=`${engine} ${width} ${id}`,page=await context.newPage();monitor(page,label);
       try{
-        await ready(page,id+'.html');
-        // The former faculty page is a legacy admin-only route. Students must
-        // see a denial, not the management UI; its admin design lives in /admin/.
+        // The legacy faculty route redirects before student navigation initializes.
+        // Keep the real admin guard in the test; do not grant the student admin access.
         if(id==='teacher-learning'){
-          assert.equal(await page.locator('.admin-denied-note').isVisible(),true,
-            'student cannot access the faculty management page');
-          assert.equal(await page.locator('#teacher-content').count(),0,
-            'management content is unmounted before its modules load');
+          await page.goto(url(id+'.html'),{waitUntil:'domcontentloaded'});
+          await page.waitForURL('**/admin/learning.html');
+          await page.locator('#admin-denied').waitFor({state:'visible',timeout:20000});
+          assert.equal(await page.locator('#admin-secure').isVisible(),false,
+            'student cannot access the redirected faculty management page');
+          assert.equal(await page.evaluate(()=>window.portalAdminAllowed===true),false,
+            'management modules must not be authorized');
           continue;
         }
+        await ready(page,id+'.html');
         const state=await snapshot(page);evidence.push({engine,width,page:id,...state});
         check(label+' parity',()=>{
           assert.equal(state.headerCount,1);assert.equal(state.mainCount,1);assert.equal(state.shell,shellVersion);
@@ -132,7 +144,15 @@ try{
             assert.equal(state.pageIntro.rect.x,state.serviceBar.rect.x,'page title aligned with area navigation');
             assert.equal(state.pageIntro.rect.width,state.serviceBar.rect.width,'page title matches navigation width');
             assert.deepEqual(state.introTexts.slice(0,2),['← 포털 홈',definition.eyebrow],'back link and English label displayed');
-            for(const part of state.introParts)assert.ok(part?.rect.width>0&&part.rect.height>0,'all four intro elements visible');
+            // Industrial written practice intentionally uses its manual PDF CTA
+            // instead of the description (see renderIntro in shell template).
+            for(const part of (id==='industrial-written'?state.introParts.slice(0,3):state.introParts))
+              assert.ok(part?.rect.width>0&&part.rect.height>0,'required intro elements visible');
+            if(id==='industrial-written'){
+              assert.equal(state.introParts[3],null,'description is intentionally replaced');
+              assert.ok(state.manual?.rect.width>0&&state.manual?.rect.height>0,'manual CTA visible');
+              assert.equal(state.manualHref,'media/manuals/industrial-written-guide.pdf');
+            }
             assert.ok(Math.abs(state.serviceBar.rect.x-state.header['.header-inner'].rect.x)<1,'service bar aligns with header');
             assert.ok(Math.abs(state.serviceBar.rect.width-state.header['.header-inner'].rect.width)<1,'service bar width matches header');
             assert.equal(state.serviceBar.rect.height,56,'service bar has common 56px height');
@@ -188,19 +208,20 @@ try{
     // them here can stall without a fully mocked Supabase RPC environment.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#coding-title').waitFor();
-    await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html');
+    await settledAuth(page);
+    await page.locator('.portal-nav-more summary').click(); await page.locator('.portal-nav-other a[data-nav-id="docs"]').click();await page.waitForURL('**/docs.html');await settledAuth(page);
     assert.equal(await page.locator('.portal-service-nav [data-nav-id][aria-current="page"]').getAttribute('data-nav-id'),'docs');
-    await page.goBack({waitUntil:'domcontentloaded'});assert.ok(page.url().includes('id=LINUX-002'));
+    await page.goBack({waitUntil:'domcontentloaded'});await settledAuth(page);assert.ok(page.url().includes('id=LINUX-002'));
     assert.ok(page.url().includes('id=LINUX-002'),'navigation preserves the deep-linked question');
     await page.addScriptTag({url:url('js/portal-navigation.js?v='+shellVersion)});
     const summary=page.locator('.portal-menu > summary');await summary.click();
     await page.waitForFunction(()=>document.querySelector('.portal-menu > summary').getAttribute('aria-expanded')==='true');
     assert.equal(await summary.getAttribute('aria-expanded'),'true','duplicate script does not double-toggle');await page.keyboard.press('Escape');
-    await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html');
+    await page.locator('.site-header .brand').click();await page.waitForURL('**/index.html');await settledAuth(page);
     await page.locator('.portal-menu > summary').click();await page.locator('#portal-nav [data-portal-group="learning"]').click();
-    await page.waitForURL('**/services.html#learning'); // Navigation groups now link to the service directory.
+    await page.waitForURL('**/services.html#learning');await settledAuth(page); // Navigation groups now link to the service directory.
     assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page','directory remains current while browsing categories');
-    await page.goBack();await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
+    await page.goBack();await settledAuth(page);await page.waitForFunction(()=>document.querySelector('#portal-nav a').getAttribute('aria-current')==='page');assert.equal(await page.locator('#portal-nav a').first().getAttribute('aria-current'),'page');
     // The virtual keyboard cannot be summoned by headless engines. A reduced
     // visual viewport while an input has focus checks the same layout constraint.
     await ready(page,'coding.html?id=LINUX-002');await page.locator('#coding-show-list').click();await page.locator('.question-browser input').focus();await page.setViewportSize({width:390,height:420});
@@ -235,8 +256,14 @@ try{
     const page=await failedContent.newPage();
     try{
       await page.goto(url(id+'.html'),{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
-      assert.equal(await page.locator('main').isVisible(),false,'auth-module failure is closed by default');
+      if(id==='teacher-learning'){
+        await page.waitForURL('**/admin/learning.html');
+        assert.equal(await page.locator('#admin-secure').isVisible(),false,'redirected admin content stays hidden without auth');
+        assert.equal(await page.locator('main').isVisible(),false,'redirected admin page is locked');
+      }else{
+        await page.waitForFunction(()=>document.documentElement.dataset.portalNavigationReady==='true');
+        assert.equal(await page.locator('main').isVisible(),false,'auth-module failure is closed by default');
+      }
     }catch(error){record(engine+' failed-auth-module fallback '+id,error);}finally{await page.close();}
   }
   await failedContent.close();
