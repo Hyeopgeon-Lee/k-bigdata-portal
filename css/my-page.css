@@ -96,3 +96,44 @@
 .my-page-transfer-form .my-page-message{margin:0}
 .my-page-transfer-prior{grid-column:1/-1;justify-self:start;min-height:44px;padding:8px 12px;border:1px solid #b7c8dc;border-radius:9px;color:#173f8f;background:#f7faff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 @media(max-width:480px){.my-page-transfer-form .my-page-status-fieldset,.my-page-transfer-names{grid-template-columns:minmax(0,1fr)}.my-page-transfer-prior{width:100%}}
+
+/* Account settings only. Flatten the grouping on mobile/tablet so the existing
+   DOM order, card sizes, touch targets and single-column layout remain unchanged. */
+body[data-page="mypage"] .my-page-row{display:contents}
+@media(min-width:1024px){
+  body[data-page="mypage"] .my-page-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+  body[data-page="mypage"] .my-page-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:18px;align-items:stretch;min-width:0}
+  body[data-page="mypage"] .my-page-row:not(:has(>.my-page-panel:not([hidden]))){display:none}
+  body[data-page="mypage"] .my-page-row>.my-page-panel{grid-column:auto;display:flex;flex-direction:column;padding:24px}
+  body[data-page="mypage"] .my-page-panel{padding:24px}
+  body[data-page="mypage"] .my-page-panel-head{margin-bottom:16px;align-items:flex-start}
+  body[data-page="mypage"] .my-page-panel-head>div{min-width:0}
+  body[data-page="mypage"] .my-page-description{font-size:15px;line-height:1.7}
+  body[data-page="mypage"] .my-page-profile-fields{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+  body[data-page="mypage"] .my-page-profile-fields>div{padding:13px 14px;background:#f5f8fc;border:1px solid #e3eaf4;border-radius:10px}
+  body[data-page="mypage"] .my-page-profile-fields>div[hidden]{display:none!important}
+  body[data-page="mypage"] .my-page-profile-fields dd{font-size:15px;line-height:1.6}
+  body[data-page="mypage"] .my-page-phone-form,
+  body[data-page="mypage"] .my-page-transfer-form{max-width:none}
+  body[data-page="mypage"] .my-page-phone-form .my-page-primary{margin-top:8px}
+  body[data-page="mypage"] .my-page-cert-shortcut .my-page-cert-link{display:flex;width:100%;min-height:49px;margin-top:auto}
+  body[data-page="mypage"] #my-page-alumni-mail-panel>p{margin:-5px 0 17px;font-size:15px;line-height:1.7;color:#52617b;word-break:keep-all}
+  body[data-page="mypage"] #my-page-alumni-mail-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin-top:auto}
+  body[data-page="mypage"] #my-page-alumni-mail-form label{font-size:14px;line-height:1.55;min-height:58px}
+  body[data-page="mypage"] #my-page-alumni-mail-form>.my-page-primary{grid-column:1/-1;width:100%;justify-self:stretch}
+  body[data-page="mypage"] .my-page-message:empty{min-height:0;margin:0}
+  body[data-page="mypage"] #my-page-academic-form{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px 24px;align-items:start}
+  body[data-page="mypage"] #my-page-academic-form>.my-page-status-fieldset{grid-column:1;grid-row:1/span 4}
+  body[data-page="mypage"] #my-page-academic-form>.my-page-notice{grid-column:2;margin:0;font-size:14px}
+  body[data-page="mypage"] #my-page-academic-form>.my-page-academic-reason,
+  body[data-page="mypage"] #my-page-academic-form>.my-page-primary,
+  body[data-page="mypage"] #my-page-academic-form>.my-page-message{grid-column:2;margin:0}
+  body[data-page="mypage"] #my-page-academic-form .my-page-option small{font-size:13px}
+  body[data-page="mypage"] #my-page-academic-form .my-page-academic-reason textarea{min-height:132px}
+  body[data-page="mypage"] #my-page-password-form{gap:14px 18px}
+  body[data-page="mypage"] #my-page-password-form>.my-page-primary{grid-column:3;width:100%;max-width:none}
+  body[data-page="mypage"] .my-page-events{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 20px;padding:22px 24px;border-radius:18px}
+  body[data-page="mypage"] .my-page-events h2{grid-column:1;margin:0;font-size:21px}
+  body[data-page="mypage"] .my-page-events p{grid-column:1;margin:0;color:#52617b;font-size:15px;line-height:1.7}
+  body[data-page="mypage"] .my-page-events>a{grid-column:2;grid-row:1/span 2;min-height:49px;max-width:100%;white-space:normal;text-align:center}
+}
