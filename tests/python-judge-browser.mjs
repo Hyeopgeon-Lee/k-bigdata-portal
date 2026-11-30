@@ -78,7 +78,8 @@ try{
    await grade(page,solution,'correct',{save:false});await page.locator('#python-retry-save').waitFor();await page.locator('#python-retry-save').click();await page.waitForFunction(()=>document.querySelector('#python-save-status').textContent.includes('서버에 저장되었습니다.'));
    assert.equal(await page.evaluate(()=>new Set(window.__qaIds).size),1);
    for(const id of ['JAVA-001','LINUX-002']){
-    await page.goto(base+'/coding.html?id='+id,{waitUntil:'domcontentloaded'});await page.locator('#coding-id').filter({hasText:id}).waitFor();assert.equal(await page.locator('#python-judge').isHidden(),true);await page.locator('#coding-answer-button').click();assert.equal(await page.locator('#coding-review-slot').isVisible(),true);
+    await page.goto(base+'/coding.html?id='+id,{waitUntil:'domcontentloaded'});await page.locator('#coding-id').filter({hasText:id}).waitFor();assert.equal(await page.locator('#python-judge').isHidden(),true);await page.locator('#coding-answer-button').click();assert.equal(await page.locator('#coding-review-slot').isVisible(),id.startsWith('LINUX-'));
+    assert.equal(await page.locator('#java-judge').isVisible(),id.startsWith('JAVA-'));
    }
   }
   console.log('PASS viewport',width,JSON.stringify(metrics));await context.close();
