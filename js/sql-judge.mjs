@@ -1,4 +1,4 @@
-import {SQL_ENGINE,SQL_REVISION} from './sql-judge-core.mjs?v=20261201-sql-v1';
+import {SQL_ENGINE,SQL_REVISION} from './sql-judge-core.mjs?v=20261201-sql-grid-v1';
 export function createSQLRunner({onStatus=()=>{}}={}){
  let worker=null,timer=null,finish=null;
  function dispose(){worker?.terminate();worker=null;clearTimeout(timer);timer=null;}
@@ -11,7 +11,7 @@ export function createSQLRunner({onStatus=()=>{}}={}){
   return new Promise(resolve=>{
    finish=resolve;onStatus({phase:'loading'});
    try{
-    worker=new Worker(new URL('./sql-judge-worker.js?v=20261201-sql-v1',import.meta.url));
+    worker=new Worker(new URL('./sql-judge-worker.js?v=20261201-sql-grid-v1',import.meta.url));
     const arm=ms=>{clearTimeout(timer);timer=setTimeout(()=>complete({status:'timeout',message:'SQL 실행 시간이 초과되었습니다.',engine:SQL_ENGINE,revision:SQL_REVISION,total,passed:0,results:[]}),ms);};
     timer=setTimeout(()=>complete({status:'engine_error'}),30000);
     worker.onerror=()=>complete({status:'engine_error'});

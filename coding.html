@@ -22,7 +22,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css?v=20261112-page-intro-2">
   <link rel="stylesheet" href="css/portal-ux.css?v=20261112-page-intro-2">
-  <link rel="stylesheet" href="css/coding.css?v=20261201-sql-v1">
+  <link rel="stylesheet" href="css/coding.css?v=20261201-sql-grid-v1">
   <script defer src="js/analytics.js?v=20261008-ga4-3"></script>
   <link rel="stylesheet" href="css/k-bigdata-hub.css?v=20261126-hub-1">
 <!-- portal:assets:start (generated; edit scripts/portal-shell-template.mjs) -->
@@ -116,8 +116,8 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
           <p id="coding-share-status" class="coding-share-status" role="status" aria-live="polite"></p>
           <p id="coding-statement" class="coding-desc">JavaScript가 활성화되면 문제 내용이 표시됩니다.</p>
           <div class="coding-io" aria-label="입출력 예제">
-            <div><b id="coding-input-label">입력 예제</b><pre id="coding-input">—</pre></div>
-            <div><b id="coding-output-label">출력 예제</b><pre id="coding-output">—</pre><p id="coding-ubuntu-output-note" class="coding-ubuntu-output-note" hidden></p></div>
+            <div><b id="coding-input-label">입력 예제</b><pre id="coding-input">—</pre><div id="coding-sql-input" class="sql-grid-stack" hidden></div></div>
+            <div><b id="coding-output-label">출력 예제</b><pre id="coding-output">—</pre><div id="coding-sql-output" class="sql-grid-stack" hidden></div><p id="coding-ubuntu-output-note" class="coding-ubuntu-output-note" hidden></p></div>
           </div>
           <section id="coding-extra-examples" class="coding-extra-examples" aria-labelledby="coding-extra-examples-title" hidden>
             <h3 id="coding-extra-examples-title">추가 입출력 예제</h3>
@@ -260,7 +260,7 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
     }
   }
   </script>
-  <script type="application/x-learning" data-module="js/coding.js?v=20261201-sql-v1"></script>
+  <script type="application/x-learning" data-module="js/coding.js?v=20261201-sql-grid-v1"></script>
   <script type="application/x-learning" data-module="js/portal-shell-entry.js?v=20261129-cleanup-1"></script>
 </body>
 </html>

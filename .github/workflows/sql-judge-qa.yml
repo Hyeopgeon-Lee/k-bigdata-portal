@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'js/sql-judge*'
+      - 'js/sql-grid-view.mjs'
+      - 'css/coding.css'
       - 'js/python-judge-ui.mjs'
       - 'js/coding*.js'
       - 'coding.html'
@@ -10,6 +12,7 @@ on:
       - 'assets/sql-wasm/**'
       - 'scripts/*sql*'
       - 'tests/sql-judge*'
+      - 'tests/sql-grid*'
       - 'supabase/migrations/*sql_browser_judge.sql'
       - 'supabase/migrations/*sql_learning_metrics.sql'
       - '.github/workflows/sql-judge-qa.yml'
@@ -33,7 +36,7 @@ jobs:
         run: |
           (cd assets/sql-wasm/v1.17.0 && sha256sum -c SHA256SUMS)
           node scripts/build-sql-foundations.mjs --check
-          node --test tests/sql-judge-core.test.mjs
+          node --test tests/sql-judge-core.test.mjs tests/sql-grid-model.test.mjs
       - name: Database and access checks
         run: node scripts/qa-sql-wasm-sql.mjs
       - name: Real browser WASM and learning workflow
@@ -41,8 +44,11 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sql-server.log 2>&1 &
           sleep 1
           node tests/sql-judge-browser.mjs
+          node tests/sql-grid-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sql-responsive-evidence
-          path: ui-screenshots/sql/
+          path: |
+            ui-screenshots/sql/
+            ui-screenshots/sql-grid/

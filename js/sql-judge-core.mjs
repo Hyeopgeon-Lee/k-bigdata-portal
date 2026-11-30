@@ -65,6 +65,6 @@ export function gradeCase(SQL,q,test,code){
   const expectedText=q.kind==='SELECT'?displayTable('조회 결과',expected.result.columns,expected.result.rows):displayState(q,expected.state);
   actual=q.kind==='SELECT'?displayTable('조회 결과',got.result.columns,got.result.rows):displayState(q,got.state);
   const status=okState&&okResult?'correct':'incorrect';
-  return {status,stdin:displayInput(q,test.values),expected:expectedText,actual,message:status==='incorrect'?(q.kind==='SELECT'?'조회한 열·행 또는 정렬 조건이 다릅니다.':'변경 후 테이블 상태가 예상 결과와 다릅니다.'):''};
- }catch(error){return {status:error.status||'runtime',stdin:displayInput(q,test.values),expected:q.kind==='SELECT'?displayTable('조회 결과',test.expected.result.columns,test.expected.result.rows):displayState(q,test.expected.state),actual,message:String(error.message).slice(0,200)};}
+  return {status,stdin:displayInput(q,test.values),expected:expectedText,actual,actualData:got,message:status==='incorrect'?(q.kind==='SELECT'?'조회한 열·행 또는 정렬 조건이 다릅니다.':'변경 후 테이블 상태가 예상 결과와 다릅니다.'):''};
+ }catch(error){return {status:error.status||'runtime',stdin:displayInput(q,test.values),expected:q.kind==='SELECT'?displayTable('조회 결과',test.expected.result.columns,test.expected.result.rows):displayState(q,test.expected.state),actual,actualData:null,message:String(error.message).slice(0,200)};}
 }

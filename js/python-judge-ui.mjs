@@ -1,3 +1,4 @@
+import {renderSQLCase} from './sql-grid-view.mjs?v=20261201-sql-grid-v1';
 import {prepareSQLAttempt,saveSQLAttempt} from './sql-judge-record.mjs?v=20261201-sql-v1';
 import {prepareJavaAttempt,saveJavaAttempt} from "./java-judge-record.mjs?v=20261201-java-v1";
 import {preparePythonAttempt,savePythonAttempt} from './python-judge-record.mjs?v=20261130-python-solve-types-1';
@@ -40,7 +41,9 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
      const item=el('details',null,'python-case');item.open=result.status!=='correct'&&details.querySelector('details[open]')===null;
      item.append(el('summary','테스트 '+result.index+' · '+(labels[result.status]||'실패')));
      if(result.message)item.append(el('p',(result.line?result.line+'행 · ':'')+result.message));
-     for(const [title,value] of [[sql?'초기 테이블':'입력',result.stdin],[sql?'예상 결과':'예상 출력',result.expected],[sql?'실행 결과':'실행 출력',result.actual]]){item.append(el('span',title,'python-case-label'),el('pre',value||'(없음)'));}
+     const q=sql?getQuestion():null,test=q?.tests?.[result.index-1];
+     if(sql&&test&&result.actualData!==undefined)renderSQLCase(item,q,test,result.actualData);
+     else for(const [title,value] of [[sql?'초기 테이블':'입력',result.stdin],[sql?'예상 결과':'예상 출력',result.expected],[sql?'실행 결과':'실행 출력',result.actual]]){item.append(el('span',title,'python-case-label'),el('pre',value||'(없음)'));}
      details.append(item);
    }
  }
@@ -52,7 +55,7 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
    if(!code.trim()||[...code].length>10000){render({status:code.trim()?'too_long':'empty'});return;}
    busy=true;buttons();details.replaceChildren();save.textContent='';status.removeAttribute('data-result');status.textContent=name+' 실행기 준비 중… (최초 실행은 시간이 걸릴 수 있습니다)';
    try{
-     const createRunner=sql?(await import('./sql-judge.mjs?v=20261201-sql-v1')).createSQLRunner:java?(await import('./java-judge.mjs?v=20261201-java-v2')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
+     const createRunner=sql?(await import('./sql-judge.mjs?v=20261201-sql-grid-v1')).createSQLRunner:java?(await import('./java-judge.mjs?v=20261201-java-v2')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
      if(!active(g))return;
      runner=createRunner({onStatus:update=>{if(!active(g))return;status.textContent=update.phase==='loading'?(name+' 실행기 불러오는 중…'+(compiled&&update.bytes?' '+(update.bytes/1048576).toFixed(1)+'MB':'')):update.phase==='checking'?(java?'Java 컴파일 중…':c?'C17 컴파일 및 링크 중…':'문법 및 풀이 조건 검사 중…'):'테스트 '+update.index+'/'+update.total+' 실행 중…';}});
      buttons();

@@ -16,6 +16,7 @@ test('100 distinct questions, 300 fixtures, reference and equivalent formatting,
   for(const t of q.tests){
    const result=gradeCase(SQL,q,t,q.code);
    assert.equal(result.status,'correct',q.id+' '+result.message);
+   assert.deepEqual(result.actualData,t.expected,q.id+' typed execution data');
    assert.equal(gradeCase(SQL,q,t,'-- practice\n'+q.code.replace(/;\s*$/,'')).status,'correct',q.id);
    assert.notEqual(gradeCase(SQL,q,t,q.kind==='SELECT'?'SELECT 999;':'SELECT 1;').status,'correct',q.id);
    assert.notEqual(gradeCase(SQL,q,t,q.code+' SELECT 1;').status,'correct',q.id);
@@ -29,7 +30,9 @@ test('100 distinct questions, 300 fixtures, reference and equivalent formatting,
 });
 test('syntax, invalid operation, row limit and order',()=>{
  const q=sqlProblems[0],t=q.tests[0];
- assert.equal(gradeCase(SQL,q,t,'SELECT * FROM').status,'syntax');
+ const invalid=gradeCase(SQL,q,t,'SELECT * FROM');
+ assert.equal(invalid.status,'syntax');assert.equal(invalid.actualData,null);
+ assert.deepEqual(gradeCase(SQL,q,t,'SELECT * FROM student WHERE 0').actualData.result.rows,[]);
  assert.equal(gradeCase(SQL,q,t,'DROP TABLE student').status,'condition');
  assert.equal(gradeCase(SQL,q,t,'SELECT a.id FROM student a, student b, student c, student d').status,'output_limit');
  const ordered=sqlProblems.find(p=>p.id==='SQL-016');

@@ -657,3 +657,44 @@
 
 #python-help-status:empty,#c-help-status:empty{display:none}
 #python-help-status,#c-help-status{font-weight:650;overflow-wrap:anywhere}
+
+/* SQL-only typed table views; the console layout for other languages is unchanged. */
+body.shared-question-bank .coding-page .coding-io.coding-io--sql{grid-template-columns:minmax(0,1fr);align-items:start}
+.coding-io--sql [hidden],.sql-grid-stack[hidden]{display:none!important}
+@media(min-width:1024px){body.shared-question-bank .coding-page .coding-io.coding-io--sql-compact{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.sql-grid-stack{display:grid;gap:12px;min-width:0;max-width:100%}
+.sql-grid-table,.sql-grid-case-group{min-width:0;max-width:100%}
+.sql-grid-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 6px;color:#243d5f}
+.sql-grid-heading strong{font:600 14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.sql-grid-meta{font-size:12px;color:#52647e;font-weight:500}
+.sql-grid-scroll{max-width:100%;min-width:0;overflow:auto;border:1px solid #d7e0ed;border-radius:7px;background:#fff}
+.sql-grid-scroll:focus-visible{outline:2px solid #1769aa;outline-offset:2px}
+.sql-data-table{width:100%;min-width:max-content;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.5;color:#253650;font-variant-numeric:tabular-nums}
+.sql-data-table th,.sql-data-table td{padding:8px 10px;border-right:1px solid #e1e7f0;border-bottom:1px solid #e1e7f0;text-align:left;vertical-align:top;background:#fff}
+.sql-data-table th{background:#e8eef8;color:#243d5f;font-weight:700}
+.sql-data-table th:last-child,.sql-data-table td:last-child{border-right:0}
+.sql-data-table tbody tr:last-child td{border-bottom:0}
+.sql-data-table tbody tr:nth-child(even) td{background:#f8faff}
+.sql-data-table .sql-cell-number{text-align:right}
+.sql-cell-value{display:block;max-width:15rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.sql-data-table th .sql-cell-value{max-width:15rem}
+.sql-cell-null,.sql-cell-empty{color:#52647e;font-style:italic}
+.sql-grid-caption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sql-data-table .sql-grid-empty{text-align:center;padding:16px;color:#52647e;font-weight:500}
+.sql-grid-scroll-hint{font-size:11px;color:#52647e;margin:5px 0 0}
+.sql-grid-schema{margin-top:8px;color:#40526e;font-size:12px}
+.sql-grid-schema summary,.python-case .sql-grid-schema summary{cursor:pointer;min-height:32px;line-height:1.5;display:list-item;padding:7px 0}
+.coding-io .sql-grid-schema pre,.python-case .sql-grid-schema pre{background:#fff;border:1px solid #d7e0ed;border-radius:6px;padding:9px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sql-grid-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.sql-change-tag{display:inline-block;max-width:100%;padding:1px 5px;border:1px solid currentColor;border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap;line-height:1.4;text-align:center}
+.sql-data-table .sql-change-tag{margin-top:3px}
+.sql-change-tag[data-change="added"]{color:#16664f;background:#e8f7ef}
+.sql-change-tag[data-change="updated"]{color:#97410b;background:#fff2db}
+.sql-change-tag[data-change="deleted"]{color:#92283c;background:#fcebf0}
+.sql-data-table tbody tr[data-change="added"] td{background:#e8f7ef}
+.sql-data-table tbody tr[data-change="deleted"] td{background:#fcebf0}
+.sql-data-table tbody tr td[data-change="updated"]{background:#fff2db;color:#82370d;font-weight:700}
+.sql-grid-case-group{margin-top:12px}
+.sql-grid-case-group>.python-case-label{font-weight:700;margin-bottom:7px}
+.sql-grid-empty-message{padding:9px;color:#52647e;background:#eef3fa;border-radius:6px}
+@media(max-width:530px){.sql-data-table th,.sql-data-table td{padding:7px 8px}.sql-grid-stack{gap:10px}.sql-grid-heading strong{font-size:13px}}
