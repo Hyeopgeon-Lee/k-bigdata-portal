@@ -11,7 +11,7 @@ const cases=[
   {name:"coding",url:"coding.html?id=C-006",ready:"#coding-work-heading"}
 ];
 mkdirSync("ui-screenshots/quiz-unified",{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({headless:true,args:["--no-sandbox"],...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
 const failures=[],measurements=[];
 const styleKeys=["display","backgroundColor","color","fontFamily","fontSize","fontWeight","lineHeight",
   "borderTopColor","borderTopWidth","borderTopLeftRadius","paddingTop","paddingLeft","columnGap","minHeight"];
@@ -137,13 +137,17 @@ try{
        }
        await page.locator(".quiz-results").first().waitFor({timeout:10000,state:"visible"});
        assert.ok((await page.locator(".quiz-disclosure").count())>=1,target.name+" explanation accordion");
-       assert.ok((await page.locator(".study-review [data-grade]").count())>=3,target.name+" grade feedback controls");
+       const reviewControl=target.name==="coding"?page.locator("#c-judge"):page.locator(".study-review").first();
+       if(target.name==="coding"){
+         assert.ok(await page.locator("#c-run").isVisible(),"C automatic grading control is visible");
+         assert.ok(await page.locator("#coding-review-slot").isHidden(),"automatic coding must not offer manual self grading");
+       }else assert.ok((await page.locator(".study-review [data-grade]").count())>=3,target.name+" grade feedback controls");
        const answerButton=page.locator(".quiz-solve-action--answer").first();
        const answerPanel=page.locator(target.name==="practical"?"#answer-result":
                                      target.name==="ncp"?"#ncp-answer-results":"#coding-answer");
        assert.equal(await answerButton.getAttribute("aria-expanded"),"true",
          target.name+" must expose expanded state on first reveal");
-       await page.locator(".study-review").first().evaluate(el=>el.dataset.toggleTest="preserved");
+       await reviewControl.evaluate(el=>el.dataset.toggleTest="preserved");
        const answeredQuestion=target.name==="practical"?await page.locator("#my-answer").inputValue():
          target.name==="ncp"?await page.locator(".ncp-choice[aria-pressed=true]").first().getAttribute("data-choice"):
          await page.locator("#coding-editor").inputValue();
@@ -154,7 +158,7 @@ try{
        await answerButton.click();
        assert.equal(await answerPanel.isVisible(),true,target.name+" third click reopens solution");
        assert.equal(await answerButton.getAttribute("aria-expanded"),"true",target.name+" expanded ARIA state");
-       assert.equal(await page.locator(".study-review").first().getAttribute("data-toggle-test"),"preserved",
+       assert.equal(await reviewControl.getAttribute("data-toggle-test"),"preserved",
          target.name+" must keep review controls mounted");
        const afterAnswer=target.name==="practical"?await page.locator("#my-answer").inputValue():
          target.name==="ncp"?await page.locator(".ncp-choice[aria-pressed=true]").first().getAttribute("data-choice"):
