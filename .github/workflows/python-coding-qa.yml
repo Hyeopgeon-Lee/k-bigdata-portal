@@ -7,6 +7,14 @@ on:
       - "scripts/qa-coding-python.mjs"
       - "scripts/qa-python-judge.mjs"
       - "js/python-judge*.mjs"
+      - "js/python-solve-types.mjs"
+      - "scripts/qa-python-solve-sql.mjs"
+      - "supabase/migrations/*python_solve_types.sql"
+      - "tests/python-solve-dashboard-browser.mjs"
+      - "js/learning-dashboard.mjs"
+      - "js/my-learning.js"
+      - "js/teacher-learning.js"
+      - "css/learning-dashboard.css"
       - "tests/python-judge*.mjs"
       - "coding.html"
       - "css/coding.css"
@@ -31,18 +39,20 @@ jobs:
 
       - name: Install pinned Python runtime and browser QA
         run: |
-          npm install --no-save --no-package-lock pyodide@314.0.8 playwright@1.56.1
+          npm install --no-save --no-package-lock pyodide@314.0.8 playwright@1.56.1 @electric-sql/pglite@0.6.1
           npx playwright install --with-deps chromium
       - name: Verify all cases against the exact browser Python harness
         run: |
           node scripts/qa-python-judge.mjs
           node --test tests/python-judge-record.test.mjs
+          node scripts/qa-python-solve-sql.mjs
       - name: Verify five viewports, server-only persistence and error states
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/python-judge-server.log 2>&1 &
           node tests/python-judge-browser.mjs
           node tests/python-judge-isolation-browser.mjs
           node tests/python-judge-admin-browser.mjs
+          node tests/python-solve-dashboard-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

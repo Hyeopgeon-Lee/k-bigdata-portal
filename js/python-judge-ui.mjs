@@ -1,4 +1,5 @@
-import {preparePythonAttempt,savePythonAttempt} from './python-judge-record.mjs?v=20261130-python-judge-1';
+import {preparePythonAttempt,savePythonAttempt} from './python-judge-record.mjs?v=20261130-python-solve-types-1';
+import {pythonSolveType,PYTHON_SOLVE_LABELS} from './python-solve-types.mjs?v=20261130-python-solve-types-1';
 const by=id=>document.getElementById(id);
 const labels={correct:'정답',incorrect:'오답',syntax:'문법 오류',runtime:'실행 오류',condition:'풀이 조건 미충족',timeout:'시간 초과',output_limit:'출력 한도 초과',engine_error:'실행 환경 오류',empty:'코드를 입력해 주세요',too_long:'코드는 10,000자 이내로 작성해 주세요'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -6,16 +7,17 @@ export function mountPythonJudge({getQuestion,getCode,getContext,onSaved}){
  const area=by('python-judge'),run=by('python-run'),cancel=by('python-cancel'),status=by('python-status'),details=by('python-results'),save=by('python-save-status'),retry=by('python-retry-save');
  let generation=0,runner=null,busy=false,pending=null,identity=null;
  function active(g){return g===generation&&!area.hidden;}
- function buttons(){run.disabled=busy||!!pending;cancel.hidden=!runner;retry.hidden=!pending||busy;}
+ let helpBusy=false;
+ function buttons(){run.disabled=busy||!!pending||helpBusy;cancel.hidden=!runner;retry.hidden=!pending||busy;}
  function reset(isPython=false){
-   generation++;runner?.cancel();runner=null;busy=false;pending=null;identity=null;area.hidden=!isPython;
+   generation++;helpBusy=false;runner?.cancel();runner=null;busy=false;pending=null;identity=null;area.hidden=!isPython;
    status.textContent='';status.removeAttribute('data-result');details.replaceChildren();save.textContent='';buttons();
  }
  function markEdited(){if(!area.hidden&&!busy&&!pending&&status.dataset.result){save.textContent='코드가 수정되었습니다. 다시 실행하여 새 결과를 확인하세요.';}}
  async function persist(g){
    if(!pending||!active(g))return;
    busy=true;buttons();save.textContent='서버에 학습 기록을 저장하는 중…';
-   try{await savePythonAttempt(pending);if(!active(g))return;pending=null;save.textContent='서버에 저장되었습니다.';onSaved?.();}
+   try{const stored=await savePythonAttempt(pending);if(!active(g))return;pending=null;const kind=pythonSolveType(stored);save.textContent=(kind?'풀이 유형: '+PYTHON_SOLVE_LABELS[kind]+' · ':'')+'서버에 저장되었습니다.';onSaved?.();}
    catch{if(active(g))save.textContent='자동 채점은 완료됐지만 서버에 저장하지 못했습니다. 이 화면에서 저장을 다시 시도하세요. 이동하거나 닫으면 미저장 기록이 사라집니다.';}
    finally{if(active(g)){busy=false;buttons();}}
  }
@@ -61,5 +63,5 @@ export function mountPythonJudge({getQuestion,getCode,getContext,onSaved}){
  cancel.addEventListener('click',()=>{runner?.cancel();});
  retry.addEventListener('click',()=>{if(!busy)void persist(generation);});
  addEventListener('pagehide',()=>reset(false));
- return {reset,markEdited};
+ return {reset,markEdited,setHelpBusy(value){helpBusy=!!value;buttons();}};
 }

@@ -271,3 +271,8 @@ body[data-page="my-learning"] .learn-sr-only{position:absolute!important;width:1
 .learn-python-summary .learn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .learn-python-summary>p,.learn-python-summary>small{display:block;margin:10px 0 0;font-size:13px;color:#4d647f;line-height:1.65;overflow-wrap:anywhere}
 @media(max-width:530px){.learn-python-summary{padding:12px}.learn-python-summary .learn-grid{grid-template-columns:1fr}}
+
+.learn-python-summary h3:not(:first-child){margin-top:16px}
+#learn-rates>.learn-python-summary{grid-column:1/-1;margin-top:0}
+.learn-python-summary .learn-grid + h3{margin-top:16px}
+@media(min-width:531px){.learn-python-summary .learn-python-types{grid-template-columns:repeat(2,minmax(0,1fr))}}

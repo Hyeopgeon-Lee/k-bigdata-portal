@@ -43,7 +43,9 @@ try{
   assert.equal(await page.locator('#coding-review-slot').isVisible(),false);
   await page.locator('#coding-hint-button').click();
   await page.locator('#coding-answer-button').click();
+  await page.locator('#coding-answer').waitFor({state:'visible'});
   assert.equal(await page.locator('#coding-answer').isVisible(),true);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')||'{}').learning_attempts?.length||0),0,'view-only must not count as a submission');
   assert.equal(await page.locator('#coding-review-slot').isVisible(),false);
   await page.locator('#coding-answer-button').click();
   await grade(page,solution,'correct');
@@ -56,9 +58,13 @@ try{
   fs.writeFileSync(path.join(artifacts,width+'.json'),JSON.stringify(metrics));
   const check=await page.evaluate(()=>({store:Object.entries(localStorage).filter(([key])=>key!=='__qa_supabase_storage_v2'),session:Object.entries(sessionStorage),rows:JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')||'{}').learning_attempts||[]}));
   const rows=check.rows.filter(row=>row.question_id==='PY-001');assert.equal(rows.length,1);assert.equal(rows[0].grading_method,'automatic');assert.equal(rows[0].answer_text,solution);assert.equal(rows[0].used_hint,true);assert.equal(rows[0].metadata.used_solution,true);
-  assert.equal(rows[0].metadata.passed_cases,5);
+  assert.equal(rows[0].metadata.passed_cases,5);assert.equal(rows[0].metadata.solve_type,'solution');assert.match(await page.locator('#python-save-status').innerText(),/정답 참고 해결/);
   assert.ok(![...check.store,...check.session].some(([k,v])=>/coding-(draft|attempt|review)-PY-/.test(k)||v.includes(solution)||v.includes(rows[0].client_attempt_id)),'Python answer or attempt persisted in browser');
   if(width===390){
+   // Closed and re-opened question must preserve account history, including the correct type on a fresh page.
+   await page.reload({waitUntil:'domcontentloaded'});await page.locator('#python-run').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#python-help-status').textContent.includes('정답 열람 이력'));
+   await grade(page,solution,'correct');assert.match(await page.locator('#python-save-status').innerText(),/정답 참고 해결/);
    await grade(page,'print(7)','incorrect');
    await grade(page,'if :','syntax');
    await grade(page,'1/0','runtime');
@@ -76,6 +82,14 @@ try{
    }
   }
   console.log('PASS viewport',width,JSON.stringify(metrics));await context.close();
+ }
+ for(const [type,openHint] of [['independent',false],['hint',true]]){
+  const {context,page}=await setup(390);
+  if(openHint){await page.locator('#coding-hint-button').click();await page.locator('#coding-hint').waitFor({state:'visible'});}
+  await grade(page,solution,'correct');
+  const row=await page.evaluate(()=>JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')).learning_attempts.at(-1));
+  assert.equal(row.metadata.solve_type,type);
+  await context.close();console.log('PASS classification',type);
  }
  assert.deepEqual(failures,[]);
  console.log('Python browser QA passed.');

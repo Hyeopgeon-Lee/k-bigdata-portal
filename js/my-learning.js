@@ -1,3 +1,4 @@
+import {PYTHON_SOLVE_LABELS,pythonSolveType,countPythonSolveTypes} from "./python-solve-types.mjs?v=20261130-python-solve-types-1";
 import {flushLearningQueue} from './learning-activity.mjs?v=20261129-cleanup-1';
 const get=id=>document.getElementById(id);
 const label={coding:'기초 350제',ncp:'NCP 기출',practical:'정보처리 기출'};
@@ -65,6 +66,7 @@ async function load(){
  const graded=week.filter(a=>['correct','incorrect'].includes(a.result));
  const self=graded.filter(a=>a.grading_method==='self');
  const auto=graded.filter(a=>a.grading_method==='automatic');
+ const pythonCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('PY-')));
  const pending=week.filter(a=>a.result==='ungraded'||a.result==='timeout');
  const review=overview.review;
  get('learn-summary').replaceChildren(
@@ -89,6 +91,11 @@ async function load(){
   (()=>{const node=element('div',null,'learn-rate');node.append(element('span','자가평가 (본인이 판정)'),element('strong',rate(self)),element('small','정답 '+self.filter(a=>a.result==='correct').length+' / '+self.length+'건, 미판정 '+pending.length+'건'));return node;})(),
   (()=>{const node=element('div',null,'learn-rate');node.append(element('span','브라우저 답안 비교 (학습용)'),element('strong',rate(auto)),element('small','정답 '+auto.filter(a=>a.result==='correct').length+' / '+auto.length+'건 · 서버 검증 시험 아님'));return node;})()
  );
+ const pythonSection=element('div',null,'learn-python-summary');
+ pythonSection.append(element('h3','이번 주 Python 풀이 유형'));const pythonGrid=element('div',null,'learn-grid learn-python-types');
+ for(const [type,name] of Object.entries(PYTHON_SOLVE_LABELS))pythonGrid.append(stat(name,pythonCounts[type]+'회','성공 제출 건수'));
+ pythonSection.append(pythonGrid,element('small','정답만 열람해도 새 풀이 기록은 추가되지 않습니다.'));
+ get('learn-rates').append(pythonSection);
  const reviewRoot=get('learn-review');reviewRoot.replaceChildren();
  if(!review.length)reviewRoot.append(element('p','현재 복습할 오답·판단 보류 문제가 없습니다.','learn-empty'));
  else for(const p of review.sort((a,b)=>b.incorrect_count-a.incorrect_count).slice(0,45)){
@@ -112,7 +119,7 @@ async function load(){
    const anchor=element('a',a.question_id);anchor.href=link(a);
    anchor.setAttribute('aria-label',name+' '+a.question_id+' 문제 다시 보기');
    question.append(element('span','문제','learn-mobile-label'),anchor);
-   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&String(a.question_id).startsWith('PY-')?'Python 자동 채점':'브라우저 비교'):'진도 기록','learn-history-method');
+   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&String(a.question_id).startsWith('PY-')?('Python 자동 채점'+(pythonSolveType(a)?' · '+PYTHON_SOLVE_LABELS[pythonSolveType(a)]:'')):'브라우저 비교'):'진도 기록','learn-history-method');
    const outcome=element('td',a.result==='ungraded'&&a.grading_method==='self'?'판단 보류':grade[a.result]||'미판정','learn-history-result');
    outcome.dataset.result=a.result;
    row.append(date,nameCell,question,method,outcome);
