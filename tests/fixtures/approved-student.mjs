@@ -99,6 +99,25 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(name==="study_session_transition"){
+       const data=database(),rows=data.study_sessions||[],action=args?.p_action;
+       let row=rows.find(r=>r.status==="active"&&r.user_id===user.id);
+       const expected=args?.p_session_id;
+       if(expected&&row?.id!==expected)return {data:rows.find(r=>r.id===expected)||null,error:null};
+       if(!row&&action==="start"){row={id:"qa-new-session-"+Date.now(),user_id:user.id,started_at:new Date().toISOString(),status:"active",paused_at:null,break_seconds:0};rows.push(row);}
+       if(!row)return {data:null,error:{code:"STUDY_NO_ACTIVE_SESSION"}};
+       const now=Date.now(),start=Date.parse(row.started_at),pause=row.paused_at?Date.parse(row.paused_at):null;
+       const date=ms=>new Date(ms+9*3600000).toISOString().slice(0,10);
+       const closing=pause!==null&&(date(pause)<date(now)||now-start>=12*3600000)&&pause-start<12*3600000;
+       if(closing||action==="finish"){
+        row.status="completed";row.ended_at=new Date(pause??now).toISOString();
+        row.duration_seconds=Math.floor(((pause??now)-start)/1000)-(row.break_seconds||0);row.paused_at=null;
+        if(closing)row.review_reason="midnight_pause_auto_closed";
+       }else if(action==="confirm")row.overnight_confirmed_at=new Date().toISOString();
+       else if(action==="pause")row.paused_at=new Date().toISOString();
+       else if(action==="resume"&&pause!==null){row.break_seconds+=Math.floor((now-pause)/1000);row.paused_at=null;}
+       data.study_sessions=rows;save(data);return {data:row,error:null};
+      }
       if(adminFixtures&&superAdmin){
        if(["study_admin_dashboard","study_admin_diagnostics","portal_written_summary","admin_learning_answers"].includes(name))(window.__learningRequests??=[]).push(name);
        if(name==="admin_learning_answers")return {data:[],error:null};

@@ -4,7 +4,7 @@ const db=window.portalSupabaseClient;
 const by=id=>document.getElementById(id);
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const when=t=>t?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-const label=reason=>reason==='stale_session'?'장시간 미종료':reason==='over_12_hours'?'12시간 초과':'확인 필요';
+const label=reason=>reason==='stale_session'?'장시간 미종료':reason==='over_12_hours'?'12시간 이상 미종료':'확인 필요';
 let busy=false;
 function state(message,error=false){const node=by('study-diagnostics-status');node.textContent=message;node.dataset.error=error?'true':'false';}
 function render(data){
@@ -63,9 +63,9 @@ async function handle(event){
  }
  busy=true;button.disabled=true;state('검토 결과를 저장 중입니다.');
  try{
-  const {error}=await db.rpc(endpoint,args);
+  const {data,error}=await db.rpc(endpoint,args);
   if(error)throw error;
-  await refresh();state('검토 결과를 저장했습니다.');
+  await refresh();state(flag&&data?.status==='completed'?'휴식 시작 전까지의 공부시간을 자동 인정했습니다.':'검토 결과를 저장했습니다.');
  }catch(error){console.error('Study admin diagnostic',error);state('저장에 실패했습니다. 기록 상태와 관리자 권한을 확인해 주세요.',true);}
  finally{busy=false;button.disabled=false;}
 }
