@@ -1,0 +1,143 @@
+// Read-only comparison against the PR base with synthetic accounts. No live APIs.
+import assert from 'node:assert/strict';
+import {mkdirSync,readdirSync,writeFileSync} from 'node:fs';
+import {chromium} from 'playwright';
+import {approvedStudent} from './fixtures/approved-student.mjs';
+import {evaluateStudentReadiness,readinessGuide} from '../supabase/functions/ready-api/rules.mjs';
+import {summarize,suggestedTasks} from '../supabase/functions/student-weekly-report/report.mjs';
+
+const bases={before:process.env.PORTAL_BASELINE_URL||'http://127.0.0.1:8766',after:process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765'};
+const roots=['.','admin','alumni','notion'];
+const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file));
+const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
+const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const week='2026-11-23',learning=summarize(week,[
+ {bank:'coding',question_id:'JAVA-001',submitted_at:'2026-11-23T01:00:00Z',result:'correct'},
+ {bank:'coding',question_id:'JAVA-002',submitted_at:'2026-11-24T01:00:00Z',result:'incorrect'}
+],[],[],{weekdays:[1,2,3]});
+const career={registered:true,status:'준비 양호',checked_at:'2026-11-30T00:15:00Z',github_days:4,repositories:2,readme:'README 보완 필요',portfolio:'최근 업데이트',documents:{resume:'1차 완성',cover_letter:'기본본 완성'},certificates:1,issues:[]};
+const events=[{title:'학과 프로젝트 발표',start:'2026-12-02',end:'2026-12-02',time:'14:00',important:true}];
+const report={report:{week_start:week,created_at:'2026-11-30T00:00:00Z',payload:{version:1,week_start:week,week_end:'2026-11-29',schedule_start:'2026-11-30',schedule_end:'2026-12-06',learning,career,calendar:{available:true,stale:false,checked_at:'2026-11-30T00:00:00Z',events},tasks:suggestedTasks(learning,career,events)},completed_tasks:[]},latest:week,weeks:[week]};
+const profile={alumni_id:'fixture',name:'테스트 졸업생',graduation_year:2025,company:'테스트 회사',employment_status:'취업',job:'개발자',introduction:'후배를 위한 취업과 학습 정보',contact_allowed:true,status:'APPROVED'};
+const job={job_id:'fixture',title:'개발자 채용',job_title:'개발자 채용',company:'테스트 회사',recruit_type:'신입',employment_type:'정규직',always_open:true,description:'테스트 채용 정보',status:'APPROVED',created_at:'2026-11-28'};
+const news={news_id:'fixture',title:'테스트 동문소식',content:'학과 동문 소식 안내',news_type:'EMPLOYMENT',news_type_label:'취업',status:'APPROVED',created_at:'2026-11-28'};
+const student={career_target:'백엔드 개발자',grade:'2',github_url:'https://github.com/fixture',notion_url:'https://www.notion.so/portfolio-12345678123456789876abcdef012345',resume_status:'작성중',cover_letter_status:'작성중'};
+const readyBundle={member:{user_id:'fixture',full_name:'테스트 학생',student_no:'2025000001',academic_year:2,enrollment_status:'enrolled'},student,registered:true,write:true,consent:false,updated_at:'2026-11-30T00:00:00Z',evaluation:evaluateStudentReadiness(student,{repositoryCount:1}),checks:{},primary:{},repositories:[{repo_id:'fixture',repo_url:'https://github.com/fixture/project',is_primary:true,display_order:1}],repoChecks:[],certificates:[],plans:[],guide:readinessGuide(),notion_connection:{status:'AUTH_REQUIRED',configured:true}};
+const readyAdmin={rows:[readyBundle],settings:{checking_enabled:true,weekly_mail_enabled:true},logs:[],snapshots:[]};
+async function setup(context,role){
+ // Register the catch-all first; mock routes below have higher priority.
+ await context.route('**/*',route=>{
+   const u=new URL(route.request().url());
+   if(Object.values(bases).some(base=>new URL(base).origin===u.origin))return route.continue();
+   return route.fulfill({status:200,contentType:'text/plain',body:'',headers:{'Access-Control-Allow-Origin':'*'}});
+ });
+ await approvedStudent(context,role==='admin'?{signup_type:'admin'}:role==='alumni'?{signup_type:'alumni',graduation_year:2025,enrollment_status:'graduated',alumni_source_id:'fixture',mobile_phone:'01012345678'}:{academic_year:2,student_no:'2025000001',mobile_phone:'01012345678'},role==='alumni',role==='admin',role==='admin',true);
+ await context.route('https://*/functions/v1/public-calendar-cache',route=>route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ok:true,events:[],updatedAt:'2026-11-30T00:00:00Z'})}));
+ await context.route('https://script.google.com/**',route=>{
+  const callback=new URL(route.request().url()).searchParams.get('callback');
+  return route.fulfill({contentType:callback?'application/javascript':'application/json',body:callback?callback+'({ok:true,events:[]})':'{"ok":true,"events":[]}'});
+ });
+ await context.route('https://zjsindkakjfzmjgrkaou.supabase.co/functions/v1/alumni-network-api',route=>{
+  const {action,data}=route.request().postDataJSON()||{};
+  const payload=({home:{alumni:[profile],jobs:[job],news:[news]},list:[profile],alumniDetail:{profile,jobs:[job],news:[news]},jobDetail:job,newsDetail:news,adminList:data?.view==='jobs'?[job]:data?.view==='news'?[news]:[profile],verifyJobAlumni:profile,verifyNewsAlumni:profile})[action]??[];
+  return route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({success:true,data:payload})});
+ });
+ await context.route('**/js/ready.js?v=*',async route=>{
+  const response=await route.fetch(),data=route.request().url().includes('/admin/js/')?readyAdmin:readyBundle;
+  await route.fulfill({response,body:'window.portalSupabaseClient.functions.invoke=async()=>({data:'+JSON.stringify(data)+',error:null});\n'+await response.text()});
+ });
+ await context.route('**/js/weekly-report.js?v=*',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:'window.portalSupabaseClient.functions.invoke=async()=>({data:'+JSON.stringify(report)+',error:null});\n'+await response.text()});
+ });
+}
+const roleFor=path=>path.startsWith('admin/')||['teacher-learning.html','alumni/admin.html'].includes(path)?'admin':path.startsWith('alumni/')?'alumni':'student';
+const queryFor=path=>['alumni/detail.html','alumni/job-detail.html','alumni/news-detail.html'].includes(path)?'?id=fixture':'';
+async function inspect(path,width,variant,role){
+ const context=await browser.newContext({viewport:{width,height:900},locale:'ko-KR',timezoneId:'Asia/Seoul'});
+ try{
+  await setup(context,role);
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(bases[variant]+'/'+path+queryFor(path),{waitUntil:'domcontentloaded',timeout:30000});
+  if(role==='admin'&&path!=='mypage.html'){
+   await page.waitForFunction(()=>document.documentElement.dataset.adminAccess==='approved'&&!document.getElementById('learning-lock'),null,{timeout:20000});
+   await page.locator('#admin-secure').waitFor({state:'visible'});
+   if(['teacher-learning.html','admin/learning.html'].includes(path))await page.locator('#learning-grade-overview .learning-viz').waitFor({state:'visible'});
+  }
+  else if(path.startsWith('alumni/')&&path!=='alumni/event-unsubscribe.html')await page.waitForFunction(()=>document.documentElement.dataset.alumniPortalAuth==='approved',null,{timeout:20000});
+  else if(!path.includes('/'))await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'&&!document.querySelector('script[data-module]')&&!document.getElementById('learning-lock'),null,{timeout:20000});
+  if(path==='alumni/contact.html')await page.locator('#contact-form').waitFor({state:'visible'});
+  if(path==='alumni/detail.html')await page.locator('#detail').waitFor({state:'visible'});
+  if(path==='mypage.html'){
+   await page.waitForFunction(()=>document.querySelector('#my-page-name')?.textContent==='Student');
+   if(role==='student'){
+    await page.locator('#my-page-transfer-panel').waitFor({state:'visible'});
+    await page.waitForFunction(()=>!document.querySelector('#my-page-transfer-options').disabled && !document.querySelector('#my-page-alumni-mail-form button').disabled);
+    await page.locator('#my-page-academic-panel').waitFor({state:'visible'});
+   }
+  }
+  if(['ready.html','admin/ready.html'].includes(path))await page.waitForFunction(()=>document.querySelector('#ready-root')?.getAttribute('aria-busy')==='false');
+  if(path==='weekly-report.html')await page.locator('#wr-content').waitFor({state:'visible'});
+  await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
+  const snapshot=await page.evaluate(()=>{
+   const root=document.querySelector('main')||document.body;
+   const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+   const rect=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),font:s.fontSize,line:s.lineHeight};};
+   const components=[...root.querySelectorAll('h1,h2,h3,section,form,input,textarea,select,button,.recruit-card,.wr-card,.learn-container,.my-page-profile-fields>div')].filter(visible).map(e=>({key:e.id||e.tagName+':'+(e.getAttribute('name')||String(e.className||'').replace(/\bmy-page-events\b/g,'').trim()),...rect(e)}));
+   return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,main:rect(root),components,headings:[...root.querySelectorAll('h1,h2,h3')].filter(visible).map(e=>e.textContent.trim()),overflowControls:[...root.querySelectorAll('input,textarea,select,button')].filter(e=>visible(e)&&e.getBoundingClientRect().width>0&&(e.getBoundingClientRect().right>innerWidth+2||e.getBoundingClientRect().left<-2)).map(e=>e.id||e.textContent.trim().slice(0,50))};
+  });
+  await page.screenshot({path:out+'/'+variant+'-'+path.replaceAll('/','-').replace('.html','')+'-'+role+'-'+width+'.png',fullPage:changed.includes(path),timeout:20000});
+  if(path==='mypage.html'&&variant==='after'&&width>=1024&&role==='student'){
+   const bounds=async locator=>await page.locator(locator).boundingBox();
+   const contact=await bounds('#my-page-contact-panel'),cert=await bounds('#my-page-cert-shortcut'),transfer=await bounds('#my-page-transfer-panel'),mail=await bounds('#my-page-alumni-mail-panel');
+   assert.ok(Math.abs(contact.y-cert.y)<=1&&Math.abs(contact.height-cert.height)<=1,'contact and qualification cards align');
+   assert.ok(Math.abs(transfer.y-mail.y)<=1&&Math.abs(transfer.height-mail.height)<=1,'transfer and mail cards align');
+   const choices=await bounds('#my-page-academic-form>.my-page-status-fieldset'),reason=await bounds('.my-page-academic-reason');
+   assert.ok(reason.x>=choices.x+choices.width,'academic reason is in separate desktop column');
+   const textarea=page.locator('.my-page-academic-reason textarea');await textarea.focus();
+   assert.equal(await textarea.evaluate(e=>document.activeElement===e),true);
+   await textarea.fill('테스트 입력');await textarea.fill('');await textarea.blur();
+  }
+  return {...snapshot,errors,path:page.url().split('/').slice(3).join('/')};
+ }finally{await context.close();}
+}
+const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
+for(const path of changed)for(const width of [360,390,768])cases.push({path,width,role:roleFor(path)});
+for(const role of ['alumni','admin'])for(const width of [390,1280,1440])cases.push({path:'mypage.html',width,role});
+cases.push({path:'mypage.html',width:1024,role:'student'});
+const results=[],failures=[];
+async function run(c){
+ const {path,width,role}=c;
+ try{
+  const before=await inspect(path,width,'before',role),after=await inspect(path,width,'after',role);
+  const mobile=width<1024;
+  // Existing intentional overflow within scrollable tables isn't document overflow.
+  const priorOverflow=Math.max(0,before.scroll-before.viewport),newOverflow=Math.max(0,after.scroll-after.viewport);
+  assert.ok(newOverflow<=priorOverflow+1,'new document horizontal overflow');
+  assert.ok(after.errors.length<=before.errors.length,'new runtime error: '+after.errors.join('; '));
+  if(changed.includes(path)){
+   assert.deepEqual(after.headings,before.headings,'headings preserved');
+   if(mobile){
+    assert.equal(after.components.length,before.components.length,'mobile visible controls/panels unchanged');
+    for(let i=0;i<after.components.length;i++){
+     const a=after.components[i],b=before.components[i];assert.equal(a.key,b.key);
+     for(const k of ['x','y','w','h'])assert.ok(Math.abs(a[k]-b[k])<=2,'mobile '+a.key+' '+k+' changed');
+     assert.equal(a.font,b.font);assert.equal(a.line,b.line);
+    }
+   }
+  }
+  results.push({...c,before,after,priorOverflow,newOverflow,status:'PASS'});
+ }catch(error){failures.push({...c,error:error.stack||String(error)});}
+ console.log(path,width,role,failures.some(f=>f.path===path&&f.width===width&&f.role===role)?'FAIL':'PASS');
+}
+try{
+ const queue=cases.slice();
+ await Promise.all(Array.from({length:4},async()=>{while(queue.length)await run(queue.shift());}));
+}finally{
+ await browser.close();
+ writeFileSync(out+'/results.json',JSON.stringify({pageCount:paths.length,cases:cases.length,results,failures},null,2));
+}
+assert.equal(failures.length,0,JSON.stringify(failures,null,2));

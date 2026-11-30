@@ -1,5 +1,5 @@
 // Isolated Supabase fixture for browser QA. Account state persists across local pages.
-export async function approvedStudent(context, profileOverride={}, registeredAlumni=false, superAdmin=false, adminFixtures=false){
+export async function approvedStudent(context, profileOverride={}, registeredAlumni=false, superAdmin=false, adminFixtures=false,layoutFixtures=false){
  await context.route("https://esm.sh/@supabase/supabase-js@*",route=>route.fulfill({
   contentType:"application/javascript",
   headers:{"Access-Control-Allow-Origin":"*"},
@@ -13,6 +13,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
    const registeredAlumni=${JSON.stringify(registeredAlumni)};
    const superAdmin=${JSON.stringify(superAdmin)};
    const adminFixtures=${JSON.stringify(adminFixtures)};
+   const layoutFixtures=${JSON.stringify(layoutFixtures)};
    const fixtureMember={user_id:"11111111-1111-4111-8111-111111111111",full_name:"테스트 학생",student_no:"2026000001",academic_year:1,signup_type:"student",approval_status:"approved",enrollment_status:"enrolled",email:"test@example.test",email_mask:"te***@example.test"};
    const adminStudents=[fixtureMember,{...fixtureMember,user_id:"22222222-2222-4222-8222-222222222221",full_name:"2학년 학생 A",academic_year:2,student_no:"2025000001"},{...fixtureMember,user_id:"22222222-2222-4222-8222-222222222222",full_name:"2학년 학생 B",academic_year:2,student_no:"2025000002"}];
    const pendingStudents=adminStudents.slice(0,2).map((s,i)=>({...s,user_id:"33333333-3333-4333-8333-33333333333"+i,full_name:i?"2학년 가입 대기":"1학년 가입 대기",approval_status:"pending"}));
@@ -99,6 +100,9 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(layoutFixtures&&name==="my_university_transfer")return {data:{record:null,prior_education:null},error:null};
+      if(layoutFixtures&&name==="my_student_alumni_mail_preferences")return {data:{career_enabled:false,news_enabled:true},error:null};
+      if(layoutFixtures&&name==="my_academic_request")return {data:{requested_status:"2",state:"approved",decision_note:"테스트 승인"},error:null};
       if(name==="study_session_transition"){
        const data=database(),rows=data.study_sessions||[],action=args?.p_action;
        let row=rows.find(r=>r.status==="active"&&r.user_id===user.id);

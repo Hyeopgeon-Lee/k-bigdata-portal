@@ -255,3 +255,12 @@ body[data-page="my-learning"] .learn-sr-only{position:absolute!important;width:1
 .learn-filter .learn-period-state[data-state="live"]{border-color:#ccdbf4;background:#eef4ff;color:#23559c}
 .learn-filter .learn-period-state[data-state="missing"],.learn-filter .learn-period-state[data-state="failed"]{border-color:#efd2c1;background:#fff6ec;color:#874a21}
 #teacher-study-period-summary{margin-top:14px}
+
+/* Align desktop student dashboards to the existing common portal shell.
+   Keep teacher redirects, admin screens, tablet and mobile untouched. */
+@media(min-width:1024px){
+  body:is([data-page="study"],[data-page="my-learning"]) .learn-container{
+    width:min(calc(100% - var(--portal-shell-gutter,24px) * 2),var(--portal-shell-max,1280px));
+    max-width:var(--portal-shell-max,1280px);
+  }
+}
