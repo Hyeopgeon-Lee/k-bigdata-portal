@@ -274,7 +274,8 @@ try{
       assert.equal(await page.locator(".lv-grade-card").count(),2);
       assert.match(await combined.locator(".study-share-manual").inputValue(),/전체 학년 주간 문제 풀이 학습현황[\s\S]*1학년 1명 \/ 2학년 2명/);
       assert.equal(await page.locator(".lv-kpi").count(),2);
-      assert.equal(await page.locator(".lv-columns").first().locator(".lv-subject").count(),8);
+      assert.equal(await page.locator(".lv-columns").first().locator(".lv-subject").count(),9);
+      assert.match(await page.locator(".lv-columns").first().locator(".lv-subject").filter({hasText:"SQL"}).textContent(),/SQL.*0명.*0회 풀이/);
       assert.match(await page.locator(".lv-columns").first().locator(".lv-subject").first().textContent(),/Java.*3명.*9회 풀이/);
       assert.match(await page.locator(".lv-grade-card[data-grade='1'] .lv-grade-count").textContent(),/참여 1명 \/ 재학생 1명/);
       assert.match(await page.locator(".lv-grade-card[data-grade='2'] .lv-grade-count").textContent(),/참여 2명 \/ 재학생 2명/);
