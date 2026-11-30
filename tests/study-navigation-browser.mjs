@@ -16,7 +16,16 @@ async function execute(service,width){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
  await approvedStudent(context);
  // All external calls are isolated from production. Written bank is synthetic.
- await context.route(/https:\/\/(?!esm\.sh\/@supabase\/supabase-js@)/,route=>route.abort());
+ await context.route(/https:\/\/(?!esm\.sh\/@supabase\/supabase-js@)/,route=>{
+  // Keep all production requests isolated; an empty response avoids the
+  // WebKit intercepted-resource abort hang in the headless runner.
+  if(engine==="webkit"){
+   const type=route.request().resourceType();
+   const contentType=type==="script"?"application/javascript":type==="stylesheet"?"text/css":"text/plain";
+   return route.fulfill({status:200,contentType,body:""});
+  }
+  return route.abort();
+ });
  await context.route("**/js/written-exam-data.mjs?v=*",route=>route.fulfill({contentType:"application/javascript",body:`export const loadWrittenExamQuestions=type=>Promise.resolve(type==="engineer"?${JSON.stringify(fixtureQuestions("engineer"))}:${JSON.stringify(fixtureQuestions("industrial"))});export const loadWrittenDetails=async()=>[];`}));
  const p=await context.newPage();const errors=[];
  p.on("pageerror",e=>errors.push(e.message));
@@ -100,7 +109,7 @@ async function execute(service,width){
  }catch(e){failures.push({service,width,error:e.stack,errors,url:p.url()});console.error("FAIL",service,width,e.message);await p.screenshot({path:output+"/"+service+"-"+width+"-failed.png"}).catch(()=>{});}
  finally{await context.close();}
 }
-try{for(const width of widths)await Promise.all(services.map(s=>execute(s,width)));
+try{for(const width of widths){if(engine==="webkit"){for(const service of services)await execute(service,width);}else await Promise.all(services.map(s=>execute(s,width)));}
  if(!baseline)for(const width of widths.filter(w=>w>=801)){
    const rows=evidence.filter(row=>row.width===width);
    if(rows.length===services.length)for(const row of rows.slice(1))assert.deepEqual(row.style,rows[0].style, "PC pagination computed style parity at "+width);
