@@ -11,7 +11,8 @@ const roots=['.','admin','alumni','notion'];
 const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file));
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+const C_HEADING='이번 주 C언어 풀이 유형';
 const week='2026-11-23',learning=summarize(week,[
  {bank:'coding',question_id:'JAVA-001',submitted_at:'2026-11-23T01:00:00Z',result:'correct'},
  {bank:'coding',question_id:'JAVA-002',submitted_at:'2026-11-24T01:00:00Z',result:'incorrect'}
@@ -82,13 +83,14 @@ async function inspect(path,width,variant,role){
   if(path==='weekly-report.html')await page.locator('#wr-content').waitFor({state:'visible'});
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
-  const snapshot=await page.evaluate(()=>{
+  const capture=()=>page.evaluate(()=>{
    const root=document.querySelector('main')||document.body;
    const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
    const rect=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),font:s.fontSize,line:s.lineHeight};};
    const components=[...root.querySelectorAll('h1,h2,h3,section,form,input,textarea,select,button,.recruit-card,.wr-card,.learn-container,.my-page-profile-fields>div')].filter(visible).map(e=>({key:e.id||e.tagName+':'+(e.getAttribute('name')||String(e.className||'').replace(/\bmy-page-events\b/g,'').trim()),...rect(e)}));
    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,main:rect(root),components,headings:[...root.querySelectorAll('h1,h2,h3')].filter(visible).map(e=>e.textContent.trim()),overflowControls:[...root.querySelectorAll('input,textarea,select,button')].filter(e=>visible(e)&&e.getBoundingClientRect().width>0&&(e.getBoundingClientRect().right>innerWidth+2||e.getBoundingClientRect().left<-2)).map(e=>e.id||e.textContent.trim().slice(0,50))};
   });
+  const snapshot=await capture();
   await page.screenshot({path:out+'/'+variant+'-'+path.replaceAll('/','-').replace('.html','')+'-'+role+'-'+width+'.png',fullPage:changed.includes(path),timeout:20000});
   if(path==='mypage.html'&&variant==='after'&&width>=1024&&role==='student'){
    const bounds=async locator=>await page.locator(locator).boundingBox();
@@ -101,7 +103,22 @@ async function inspect(path,width,variant,role){
    assert.equal(await textarea.evaluate(e=>document.activeElement===e),true);
    await textarea.fill('테스트 입력');await textarea.fill('');await textarea.blur();
   }
-  return {...snapshot,errors,path:page.url().split('/').slice(3).join('/')};
+  let comparisonWithoutC;
+  if(path==='my-learning.html'&&variant==='after'){
+   const panel=page.locator('.learn-c-summary');
+   assert.equal(await panel.count(),1,'one C summary panel');
+   assert.equal(await panel.isVisible(),true);
+   assert.equal(await panel.locator('h3').innerText(),C_HEADING);
+   assert.deepEqual(await panel.locator('.learn-stat small').allTextContents(),['자기 해결','힌트 활용 해결','정답 참고 해결','참고 여부 미확인']);
+   const bounds=await panel.boundingBox();
+   assert.ok(bounds&&bounds.width>0&&bounds.x>=0&&bounds.x+bounds.width<=snapshot.viewport+1,'C panel fits viewport');
+   // Screenshot and overflow measurements include the added panel. Remove only
+   // that panel temporarily when comparing the existing mobile layout to pre-C main.
+   await panel.evaluate(el=>el.style.setProperty('display','none','important'));
+   comparisonWithoutC=await capture();
+   await panel.evaluate(el=>el.style.removeProperty('display'));
+  }
+  return {...snapshot,comparisonWithoutC,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
@@ -119,11 +136,20 @@ async function run(c){
   assert.ok(newOverflow<=priorOverflow+1,'new document horizontal overflow');
   assert.ok(after.errors.length<=before.errors.length,'new runtime error: '+after.errors.join('; '));
   if(changed.includes(path)){
-   assert.deepEqual(after.headings,before.headings,'headings preserved');
+   const addedC=path==='my-learning.html'&&!before.headings.includes(C_HEADING);
+   const comparable=addedC?after.comparisonWithoutC:after;
+   const expectedHeadings=before.headings.slice();
+   if(addedC){
+    const python=expectedHeadings.indexOf('이번 주 Python 풀이 유형');
+    assert.ok(python>=0,'original Python summary present');
+    expectedHeadings.splice(python+1,0,C_HEADING);
+   }
+   assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional C summary');
+   assert.deepEqual(comparable.headings,before.headings,'original headings preserved');
    if(mobile){
-    assert.equal(after.components.length,before.components.length,'mobile visible controls/panels unchanged');
-    for(let i=0;i<after.components.length;i++){
-     const a=after.components[i],b=before.components[i];assert.equal(a.key,b.key);
+    assert.equal(comparable.components.length,before.components.length,'mobile visible controls/panels unchanged');
+    for(let i=0;i<comparable.components.length;i++){
+     const a=comparable.components[i],b=before.components[i];assert.equal(a.key,b.key);
      for(const k of ['x','y','w','h'])assert.ok(Math.abs(a[k]-b[k])<=2,'mobile '+a.key+' '+k+' changed');
      assert.equal(a.font,b.font);assert.equal(a.line,b.line);
     }
@@ -134,7 +160,8 @@ async function run(c){
  console.log(path,width,role,failures.some(f=>f.path===path&&f.width===width&&f.role===role)?'FAIL':'PASS');
 }
 try{
- const queue=cases.slice();
+ const queue=cases.filter(c=>!process.env.PORTAL_DESKTOP_PATH||c.path===process.env.PORTAL_DESKTOP_PATH);
+ assert.ok(queue.length,'at least one audit case selected');
  await Promise.all(Array.from({length:4},async()=>{while(queue.length)await run(queue.shift());}));
 }finally{
  await browser.close();

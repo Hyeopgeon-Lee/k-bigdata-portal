@@ -64,7 +64,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        const row={...original};
        if(table==="learning_attempts"){
         if(merge&&rows.some(r=>r.user_id===row.user_id&&r.client_attempt_id===row.client_attempt_id))continue;
-        if(row.metadata?.assessment==="browser_python"){
+        if((row.metadata?.assessment==="browser_python"||row.metadata?.assessment==="browser_c")){
          const flags=db.pythonPracticeHelp?.[row.question_id]||{};
          row.used_hint=!!(row.used_hint||flags.usedHint);row.metadata.used_solution=!!(row.metadata.used_solution||flags.usedSolution);
          row.metadata.help_tracking="account_v1";
@@ -111,10 +111,10 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
      }},
     async rpc(name,args){
       if(name==="portal_my_learning_overview"&&(database().learning_attempts||[]).length){
-       const attempts=[fixtureLearningAttempt,...database().learning_attempts.map(a=>({...a,python_solve_type:a.metadata?.solve_type}))];
+       const attempts=[fixtureLearningAttempt,...database().learning_attempts.map(a=>({...a,python_solve_type:a.question_id?.startsWith('PY-')?a.metadata?.solve_type:null,c_solve_type:a.question_id?.startsWith('C-')?a.metadata?.solve_type:null}))];
        return {data:{period:attempts,progress:attempts,review:[],recent:attempts,count:attempts.length,recovered:0},error:null};
       }
-      if(name==="python_practice_help"){
+      if(name==="python_practice_help"||name==="c_practice_help"){
        const data=database(),rows=data.pythonPracticeHelp||{},flags=rows[args.p_question_id]||{usedHint:false,usedSolution:false};
        if(args.p_kind){flags.usedHint||=args.p_kind==="hint";flags.usedSolution||=args.p_kind==="solution";rows[args.p_question_id]=flags;data.pythonPracticeHelp=rows;save(data);}
        return {data:flags,error:null};

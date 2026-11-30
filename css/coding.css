@@ -655,5 +655,5 @@
 .python-save-status:empty{display:none}
 @media(max-width:530px){.python-judge{padding:11px}.python-judge .python-run-actions>.coding-btn{width:100%;min-height:48px}}
 
-#python-help-status:empty{display:none}
-#python-help-status{font-weight:650;overflow-wrap:anywhere}
+#python-help-status:empty,#c-help-status:empty{display:none}
+#python-help-status,#c-help-status{font-weight:650;overflow-wrap:anywhere}

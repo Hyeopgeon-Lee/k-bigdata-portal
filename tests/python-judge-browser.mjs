@@ -77,7 +77,7 @@ try{
    await page.evaluate(()=>{const db=window.portalSupabaseClient,from=db.from.bind(db);window.__qaOriginalFrom=from;window.__qaIds=[];let blocked=true;db.from=(table)=>{const req=from(table);if(table==='learning_attempts'){const upsert=req.upsert.bind(req);req.upsert=(rows,options)=>{if(rows[0]?.metadata?.assessment==='browser_python'){window.__qaIds.push(rows[0].client_attempt_id);if(blocked){blocked=false;return Promise.resolve({error:{code:'NETWORK'}});}}return upsert(rows,options);};}return req;};});
    await grade(page,solution,'correct',{save:false});await page.locator('#python-retry-save').waitFor();await page.locator('#python-retry-save').click();await page.waitForFunction(()=>document.querySelector('#python-save-status').textContent.includes('서버에 저장되었습니다.'));
    assert.equal(await page.evaluate(()=>new Set(window.__qaIds).size),1);
-   for(const id of ['JAVA-001','C-001','LINUX-002']){
+   for(const id of ['JAVA-001','LINUX-002']){
     await page.goto(base+'/coding.html?id='+id,{waitUntil:'domcontentloaded'});await page.locator('#coding-id').filter({hasText:id}).waitFor();assert.equal(await page.locator('#python-judge').isHidden(),true);await page.locator('#coding-answer-button').click();assert.equal(await page.locator('#coding-review-slot').isVisible(),true);
    }
   }
