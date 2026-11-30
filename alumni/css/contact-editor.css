@@ -61,3 +61,13 @@
  .contact-editor-wrap .sun-editor .sun-editor-editable{min-height:190px!important;padding:15px!important;font-size:14px!important}
  .contact-editor-meta{font-size:11px}
 }
+
+/* Desktop-only contact form: avoid a full-width recipient row followed by an
+   empty half row; keep the message editor at a comfortable reading width. */
+@media(min-width:1024px){
+  main.section>.container:has(>#contact-form){max-width:960px}
+  #contact-form .form-grid{gap:16px}
+  #contact-form .form-grid>.field:first-child{grid-column:auto}
+  #contact-form .field label,#contact-form .field-label{font-size:15px;line-height:1.55}
+  #contact-submit{min-height:48px;min-width:240px}
+}
