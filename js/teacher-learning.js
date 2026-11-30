@@ -124,7 +124,7 @@ function updatePeriodControls(data){
 const answers=node('section',null,'lv-answer-panel');
 answers.setAttribute('aria-live','polite');
 let answerRequest=0;
-const results={correct:'정답',incorrect:'오답',completed:'완료',ungraded:'미판정',timeout:'시간 초과'};
+const results={correct:'정답',incorrect:'오답',completed:'완료',ungraded:'미판정',timeout:'시간 초과',syntax:'문법 오류',runtime:'실행 오류',condition:'풀이 조건 미충족',output_limit:'출력 한도 초과'};
 function action(label,callback){
  const button=node('button',label,'learn-period-arrow');
  button.type='button';button.addEventListener('click',callback);return button;
@@ -134,8 +134,9 @@ async function showAnswers(subject,wrong,periodStart,offset=0){
  const start=new Date(Date.parse(periodStart)+9*3600000).toISOString().slice(0,10);
  answers.replaceChildren(node('p','제출 답안 조회 중…'));
  try{
-  const {data,error}=await db.rpc('admin_learning_answers',{
-   p_period:periodMode,p_start:start,p_grade:Number(gradeFilter),p_subject:subject,p_wrong:wrong,p_offset:offset
+  const python=subject==='PYTHON';
+  const {data,error}=await db.rpc(python?'admin_python_judge_answers':'admin_learning_answers',{
+   p_period:periodMode,p_start:start,p_grade:Number(gradeFilter),...(python?{}:{p_subject:subject}),p_wrong:wrong,p_offset:offset
   });
   if(seq!==answerRequest)return;
   if(error)throw error;
@@ -143,10 +144,10 @@ async function showAnswers(subject,wrong,periodStart,offset=0){
    action(wrong?'전체 시도 보기':'오답만 보기',()=>showAnswers(subject,!wrong,periodStart)),
    action('닫기',()=>{answerRequest++;answers.replaceChildren();}));
   if(!data.length)answers.append(node('p','해당하는 제출 기록이 없습니다.'));
-  else answers.append(table(['학생','제출 시각','문제','결과','제출 답안'],data.slice(0,25).map(row=>{
+  else answers.append(table(['학생','제출 시각','문제',...(python?['평가 방식']:[]),'결과','제출 답안'],data.slice(0,25).map(row=>{
    const raw=node('pre',row.answer_text||'저장된 답안 없음');
    raw.style.whiteSpace='pre-wrap';raw.style.overflowWrap='anywhere';
-   return [row.student||'이름 미확인',new Date(row.submitted_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}),row.question_id,results[row.result]||row.result,raw];
+   return [row.student||'이름 미확인',new Date(row.submitted_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}),row.question_id,...(python?[row.grading_method==='automatic'?'Python 자동 채점 (연습용)':'자가평가']:[]),python&&row.judge_status?(results[row.judge_status]||row.result)+' · '+row.passed_cases+'/'+row.total_cases:results[row.result]||row.result,raw];
   })));
   if(offset)answers.append(action('이전 25건',()=>showAnswers(subject,wrong,periodStart,offset-25)));
   if(data.length>25)answers.append(action('다음 25건',()=>showAnswers(subject,wrong,periodStart,offset+25)));
@@ -171,6 +172,23 @@ async function chartStatsFor(data,grade){
   if(error)throw error;
   return charts;
  }catch(error){console.warn('Learning visualization aggregate unavailable',error);return null;}
+}
+async function renderPythonSummary(target,data,sequence){
+ if(!target||!data.periodStart)return;
+ const block=node('section',null,'learn-python-summary');
+ block.append(node('h3','Python 자동 채점 · 연습용'),node('p','집계 중…'));target.append(block);
+ try{
+ const start=new Date(Date.parse(data.periodStart)+9*3600000).toISOString().slice(0,10);
+ const {data:summary,error}=await db.rpc('admin_python_judge_summary',{p_period:periodMode,p_start:start,p_grade:Number(gradeFilter)});
+ if(sequence!==requestSequence||!block.isConnected)return;
+ if(error||!summary)throw error||Error('NO_PYTHON_SUMMARY');
+ const total=Number(summary.attempts),correct=Number(summary.correct);
+ const cards=node('div',null,'learn-grid');cards.append(card('참여 학생',summary.participants+'명','중복 제외'),card('자동 채점',total+'회','기존 자가평가 '+summary.legacySelf+'회'),card('정답률',total?Math.round(correct/total*100)+'%':'—',correct+'/'+total+'회'));
+ block.replaceChildren(node('h3','Python 자동 채점 · 연습용'),cards);
+ const stat=Object.entries(summary.statuses||{}).map(([key,n])=>(results[key]||key)+' '+n+'회').join(' · ');
+ if(stat)block.append(node('p',stat));
+ block.append(node('small','학생 브라우저 판정 결과입니다. 선택 기간의 저장 기록을 조회하며 시험 성적이나 부정행위 검증에는 사용하지 않습니다.'));
+ }catch{if(sequence===requestSequence&&block.isConnected)block.replaceChildren(node('h3','Python 자동 채점 · 연습용'),node('p','자동 채점 통계를 조회하지 못했습니다.'));}
 }
 async function load(){
  const status=get('teacher-status'),sequence=++requestSequence;
@@ -203,6 +221,7 @@ async function load(){
  if(sequence!==requestSequence)return;
  const a=data.current,b=data.previous;
  if(overview)renderLearningVisualization(overview,charts,{grade:gradeFilter,period:periodMode,range:get('teacher-period-label').textContent,periodStart:data.periodStart,periodEnd:data.periodEnd,basis:charts?.basis,onGrade:value=>adminUI?.setGrade(value),...(tabbed?{legacy:a,previousLegacy:b,previousStats:b?.chartStats,partial:data.partial,topWrong:data.topWrong||[],answerPanel:answers,onSubject:key=>{void showAnswers(key,false,data.periodStart);answers.scrollIntoView({block:'nearest',behavior:'smooth'});},onWritten:key=>window.portalLearningTabs.open('written',{exam:key==='ENGINEER'?'engineer':'industrial',period:periodMode,offset:periodOffset})}:{})});
+ if(overview)void renderPythonSummary(overview,data,sequence);
  if(tabbed&&charts?.subjects){status.textContent=(data.partial?'현재 시각까지 실시간 집계':'저장된 확정 통계 조회')+(data.cohortBasis==='late_backfill'?' · 사후 집계':'')+(!b?.chartStats?' · 이전 기간 차트 통계 없음':'');return;}
  get('teacher-content').hidden=false;
  const thisPeriod=periodMode==='week'?'해당 주':'해당 월';

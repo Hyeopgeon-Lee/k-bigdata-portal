@@ -635,3 +635,22 @@
   #coding-answer > .coding-code.coding-code--ide pre {padding:12px 14px;font-size:13px}
   #coding-answer > .coding-code.coding-code--ide::before {padding:8px 13px}
 }
+
+/* Python-only automatic grading, using the existing practice card and button style. */
+.python-judge[hidden],.python-judge [hidden]{display:none!important}
+.python-judge{margin:12px 0 16px;padding:12px 14px;border:1px solid #dfe7f2;border-radius:12px;background:#fcfdff;min-width:0}
+.python-judge .python-run-actions{margin:0}
+.python-judge .python-run-actions .coding-btn{min-height:46px}
+.python-judge-note,.python-save-status{font-size:13px;line-height:1.65;color:#52647e;margin:8px 0 0;overflow-wrap:anywhere}
+.python-status{line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.python-status:not(:empty){padding:11px 0 6px}
+.python-status[data-result="correct"]{color:#16664f}
+.python-status[data-result="incorrect"],.python-status[data-result="syntax"],.python-status[data-result="runtime"],.python-status[data-result="condition"],.python-status[data-result="timeout"],.python-status[data-result="output_limit"]{color:#a62b2b}
+.python-results{min-width:0}
+.python-results p{font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.python-case{margin:5px 0;border:1px solid #dfe7f2;border-radius:8px;padding:9px 11px;min-width:0}
+.python-case summary{cursor:pointer;color:#354660;font-weight:600;min-height:28px;line-height:28px}
+.python-case-label{display:block;font-size:12px;color:#52647e;margin:8px 0 3px}
+.python-case pre{margin:0;background:#eef3fa;border-radius:6px;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;max-height:180px;overflow:auto}
+.python-save-status:empty{display:none}
+@media(max-width:530px){.python-judge{padding:11px}.python-judge .python-run-actions>.coding-btn{width:100%;min-height:48px}}

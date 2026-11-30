@@ -12,7 +12,7 @@ function element(tag,txt,className){
  return n;
 }
 function subject(row){
- return row.bank==='coding'?String(row.question_id).split('-')[0]:row.bank==='ncp'?'NCP':row.bank==='written_industrial'?'WRITTEN_INDUSTRIAL':row.bank==='written_engineer'?'WRITTEN_ENGINEER':'PRACTICAL';
+ return row.bank==='coding'?(String(row.question_id).startsWith('PY-')?'PYTHON':String(row.question_id).split('-')[0]):row.bank==='ncp'?'NCP':row.bank==='written_industrial'?'WRITTEN_INDUSTRIAL':row.bank==='written_engineer'?'WRITTEN_ENGINEER':'PRACTICAL';
 }
 function link(row){
  const path={coding:'coding.html',ncp:'ncp.html',practical:'practical.html',written_industrial:'industrial-written.html',written_engineer:'engineer-written.html'}[row.bank]||'index.html';
@@ -112,7 +112,7 @@ async function load(){
    const anchor=element('a',a.question_id);anchor.href=link(a);
    anchor.setAttribute('aria-label',name+' '+a.question_id+' 문제 다시 보기');
    question.append(element('span','문제','learn-mobile-label'),anchor);
-   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?'브라우저 비교':'진도 기록','learn-history-method');
+   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&String(a.question_id).startsWith('PY-')?'Python 자동 채점':'브라우저 비교'):'진도 기록','learn-history-method');
    const outcome=element('td',a.result==='ungraded'&&a.grading_method==='self'?'판단 보류':grade[a.result]||'미판정','learn-history-result');
    outcome.dataset.result=a.result;
    row.append(date,nameCell,question,method,outcome);

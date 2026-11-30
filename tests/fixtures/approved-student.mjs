@@ -25,7 +25,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
     help_requests:adminStudents.map((s,i)=>({id:"help-"+i,owner_id:s.user_id,category:"기타",location:"온라인 포털",title:i?"2학년 요청":"1학년 요청",status:i===2?"COMPLETED":"RECEIVED",created_at:new Date().toISOString()}))
    };
    function from(table){
-    let mode="select",where=[],ordering=null,max=1000,offset=0,values=null;
+    let mode="select",where=[],ordering=[],max=1000,offset=0,values=null;
     const match=(row)=>where.every(([type,k,v])=>{
      const x=row[k];if(type==="eq")return x===v;if(type==="in")return v.includes(x);
      if(type==="gte")return x>=v;if(type==="lte")return x<=v;
@@ -40,7 +40,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       db[table]=updated;save(db);return {data:updated.filter(match),error:null};
      }
      let data=rows.filter(match);
-     if(ordering){const [col,ascending]=ordering;data=data.slice().sort((a,b)=>(String(a[col]||"").localeCompare(String(b[col]||"")))*(ascending?1:-1));}
+     if(ordering.length)data=data.slice().sort((a,b)=>{for(const [col,ascending] of ordering){const c=String(a[col]||"").localeCompare(String(b[col]||""))*(ascending?1:-1);if(c)return c;}return 0;});
      return {data:data.slice(offset,offset+max),count:data.length,error:null};
     }
     const builder={
@@ -51,7 +51,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
      lte(k,v){where.push(["lte",k,v]);return this;},
      lt(k,v){where.push(["lt",k,v]);return this;},
      neq(k,v){where.push(["neq",k,v]);return this;},
-     order(k,options={}){ordering=[k,options.ascending!==false];return this;},
+     order(k,options={}){ordering.push([k,options.ascending!==false]);return this;},
      limit(n){max=n;return this;},
      range(a,b){offset=a;max=b-a+1;return this;},
      or(){return this;},
@@ -62,6 +62,10 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       const db=database(),rows=db[table]||[];
       for(const original of (Array.isArray(items)?items:[items])){
        const row={...original};
+       if(table==="learning_attempts"){
+        if(merge&&rows.some(r=>r.user_id===row.user_id&&r.client_attempt_id===row.client_attempt_id))continue;
+        row.submitted_at??=new Date().toISOString();row.id??="fixture-learning-"+String(rows.length+1).padStart(8,"0");
+       }
        if(table==="personal_tasks"){
         row.id??="fixture-task-"+Date.now()+"-"+Math.random();
         row.status??="open";row.created_at??=new Date().toISOString();
@@ -100,6 +104,8 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(name==="admin_python_judge_summary"&&superAdmin)return {data:{participants:2,attempts:4,correct:3,legacySelf:1,statuses:{correct:3,runtime:1}},error:null};
+      if(name==="admin_python_judge_answers"&&superAdmin)return {data:[{student:"테스트 학생",submitted_at:new Date().toISOString(),question_id:"PY-001",result:"correct",answer_text:"print(7)",grading_method:"automatic",judge_status:"correct",passed_cases:"5",total_cases:"5"}],error:null};
       if(layoutFixtures&&name==="my_university_transfer")return {data:{record:null,prior_education:null},error:null};
       if(layoutFixtures&&name==="my_student_alumni_mail_preferences")return {data:{career_enabled:false,news_enabled:true},error:null};
       if(layoutFixtures&&name==="my_academic_request")return {data:{requested_status:"2",state:"approved",decision_note:"테스트 승인"},error:null};

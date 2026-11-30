@@ -8,6 +8,8 @@ import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=2026
 import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261128-performance-1";
 import {getUbuntuRelatedOptions} from "../data/coding-ubuntu-command-reference.js?v=20261111-command-options-1";
 import {learningReportUrl} from "./learning-report.js?v=20261020-study-share-1";
+import {mountPythonJudge} from "./python-judge-ui.mjs?v=20261130-python-judge-1";
+import {fetchLatestPythonAnswer} from "./python-judge-record.mjs?v=20261130-python-judge-1";
 const loadedLanguages=new Map();
 let lsOptionRows=[];
 async function loadLanguage(language){
@@ -135,6 +137,7 @@ const setSafe = (key, value) => {
 const knownIds = new Set(codingProblems.map(p => p.id));
 let doneIds = new Set();
 let codingProgress;
+const hasLocalDone=id=>!String(id).startsWith("PY-")&&doneIds.has(id);
 try {
   const saved = JSON.parse(getSafe(DONE_KEY, "[]"));
   if (Array.isArray(saved)) doneIds = new Set(saved.filter(id => knownIds.has(id)));
@@ -197,7 +200,7 @@ function updateSummary() {
   $("#coding-available").textContent = codingProblems.length + "문제";
   $("#coding-completed").textContent = (codingProgress
    ? codingProblems.filter(q=>["done","local"].includes(codingProgress.get(q.id).kind)).length
-   : doneIds.size) + "문제";
+   : [...doneIds].filter(hasLocalDone).length) + "문제";
   document.querySelectorAll("#coding-language button").forEach(button => {
     const lang = button.dataset.lang;
     const number = codingProblems.filter(q => q.language === lang).length;
@@ -237,8 +240,8 @@ function listQuestions(syncPage=false) {
     title.textContent=q.title;
     const subtitle=document.createElement("small");
     const recorded=codingProgress?.get(q.id);
-    subtitle.textContent=q.id+" · "+q.level+(recorded?" · "+recorded.text:(doneIds.has(q.id)?" · 이 기기 완료 기록":""));
-    if(recorded?.kind==="done"||doneIds.has(q.id))subtitle.className="coding-done";
+    subtitle.textContent=q.id+" · "+q.level+(recorded?" · "+recorded.text:(hasLocalDone(q.id)?" · 이 기기 완료 기록":""));
+    if(recorded?.kind==="done"||hasLocalDone(q.id))subtitle.className="coding-done";
     link.append(title,subtitle);
     link.addEventListener("click",event=>{
       if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -458,22 +461,23 @@ document.getElementById("coding-quiz-heading").innerHTML=quizHeading({
   ]
 });
 mountQuizDisclosure(document.getElementById("coding-answer"),{title:"해설",open:true});
-let codingAttemptId, codingStartedAt=Date.now(), codingHintUsed=false;
+let codingAttemptId, codingStartedAt=Date.now(), codingHintUsed=false,codingSolutionUsed=false;
+const pythonJudge=mountPythonJudge({getQuestion:()=>current,getCode:()=>$("#coding-editor").value,getContext:()=>({elapsedSeconds:(Date.now()-codingStartedAt)/1000,usedHint:codingHintUsed,usedSolution:codingSolutionUsed}),onSaved:()=>{void codingProgress?.refresh();}});
 let dashboard, reviewSession=false;
 let answerHighlighterPromise;
 let questionRequest=0;
 async function showQuestion(q) {
   if(!q)return;
-  const request=++questionRequest;
+  const request=++questionRequest;pythonJudge.reset();
   if(document.body.dataset.codingView!=="question"){current=q;listQuestions();return;}
   browserEntry?.enterDetail(q.id,entrySet||matching(),reviewSession?"review":"bank");
   try{await loadLanguage(q.language);}
   catch{if(request===questionRequest)$("#coding-title").textContent="문제 데이터를 불러오지 못했습니다. 다시 선택하세요.";return;}
   if(request!==questionRequest||document.body.dataset.codingView!=="question")return;
   queueMicrotask(()=>ensureCodingEditor());
-  codingStartedAt=Date.now();codingHintUsed=false;
-  codingAttemptId=(reviewSession?"":getSafe("coding-attempt-"+q.id))||crypto.randomUUID();
-  if(!reviewSession)setSafe("coding-attempt-"+q.id,codingAttemptId);
+  codingStartedAt=Date.now();codingHintUsed=false;codingSolutionUsed=false;
+  codingAttemptId=q.language==="python"?null:(reviewSession?"":getSafe("coding-attempt-"+q.id))||crypto.randomUUID();
+  if(q.language!=="python"&&!reviewSession)setSafe("coding-attempt-"+q.id,codingAttemptId);
   if (!q) return;
   current = q;
   if(language!==q.language){language=q.language;refreshFilters();}
@@ -493,11 +497,14 @@ async function showQuestion(q) {
   ubuntuOutputNote.textContent = q.language === "linux" ? (q.outputNote || "") : "";
   ubuntuOutputNote.hidden = !ubuntuOutputNote.textContent;
   renderExtraExamples(q);
-  $("#coding-editor").value = getSafe(DRAFT_PREFIX + q.id);
+  $("#coding-editor").value = q.language==="python"?"":getSafe(DRAFT_PREFIX + q.id);
+  $(".coding-notice").textContent=q.language==="python"?"코드를 작성한 뒤 코드 실행 버튼을 누르면 즉시 자동 채점합니다. 제출 전 코드는 브라우저에 저장하지 않습니다.":"직접 작성한 답을 정답·해설과 비교한 뒤 내 풀이 결과를 선택하세요.";
+  pythonJudge.reset(q.language==="python");
   if(!$("#coding-editor").value){
     const questionId=q.id;
-    void fetchCloudDraft("coding",questionId).then(text=>{
-      if(!text||current.id!==questionId||$("#coding-editor").value)return;
+    const restore=q.language==="python"?fetchLatestPythonAnswer(questionId):fetchCloudDraft("coding",questionId);
+    void restore.then(text=>{
+      if(!text||request!==questionRequest||current.id!==questionId||$("#coding-editor").value)return;
       $("#coding-editor").value=text;
       if(codeEditor)codeEditor.setContent(text,current.language,current.language==="linux"?"Ubuntu 명령어 입력":"직접 코딩하기");
     }).catch(()=>{});
@@ -630,6 +637,7 @@ $("#coding-answer-button").addEventListener("click", () => {
       }
     });
   }
+  if(q.language==="python"){if(!$("#coding-answer").hidden)codingSolutionUsed=true;slot.hidden=true;return;}
   slot.hidden=$("#coding-answer").hidden;
   if(slot.hidden||slot.dataset.questionId===q.id)return;
   // Render assessment controls only once. Toggling the solution must not recreate
@@ -651,11 +659,12 @@ $("#coding-answer-button").addEventListener("click", () => {
 });
 $("#coding-trace-button").addEventListener("click", () => reveal("#coding-trace","#coding-trace-button"));
 $("#coding-editor").addEventListener("input", event => {
+  if(current.language==="python"){pythonJudge.markEdited();return;}
   setSafe(DRAFT_PREFIX + current.id, event.target.value);
   debounceCloudDraft("coding",current.id,event.target.value);
 });
 function restoreCodingList(){
-  questionRequest++;dashboard?.showBank();reviewSession=false;entrySet=null;
+  questionRequest++;pythonJudge.reset();dashboard?.showBank();reviewSession=false;entrySet=null;
   document.body.dataset.codingView="list";browserEntry.show();
 }
 function openCodingList(){browserEntry.returnToList();}
@@ -762,7 +771,7 @@ let entrySet=null;
 let browserEntry;
 codingProgress=createLearningProgressStore({
  bank:"coding",
- localRecord:id=>doneIds.has(id)?{exists:true}:null,
+ localRecord:id=>hasLocalDone(id)?{exists:true}:null,
  onChange:()=>{browserEntry?.refresh();updateSummary();listQuestions();}
 });
 browserEntry=createQuestionBrowser({
@@ -800,7 +809,7 @@ function ensureCodingEditor(){
       host:$("#coding-editor-host"),
       language:current.language,
       autocompleteEnabled,
-      onChange(value) { setSafe(DRAFT_PREFIX + current.id, value); debounceCloudDraft("coding",current.id,value); }
+      onChange(value) { if(current.language==="python"){pythonJudge.markEdited();return;} setSafe(DRAFT_PREFIX + current.id, value); debounceCloudDraft("coding",current.id,value); }
     });
     autocompleteToggle.disabled = false;
     refreshAutocompleteStatus();
