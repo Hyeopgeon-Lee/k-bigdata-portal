@@ -16,16 +16,13 @@ async function execute(service,width){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
  await approvedStudent(context);
  // All external calls are isolated from production. Written bank is synthetic.
- await context.route(/https:\/\/(?!esm\.sh\/@supabase\/supabase-js@)/,route=>{
-  // Keep all production requests isolated; an empty response avoids the
-  // WebKit intercepted-resource abort hang in the headless runner.
-  if(engine==="webkit"){
-   const type=route.request().resourceType();
-   const contentType=type==="script"?"application/javascript":type==="stylesheet"?"text/css":"text/plain";
-   return route.fulfill({status:200,contentType,body:""});
-  }
-  return route.abort();
- });
+ if(engine==="webkit"){
+  // Use the same narrowly mocked network setup as the passing portal-shell
+  // WebKit audit. The Supabase client is already replaced by approvedStudent;
+  // additionally guard its REST/Edge endpoints so no production write escapes.
+  await context.route(/https:\/\/(?:www\.)?(?:googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//,r=>r.fulfill({status:200,contentType:"application/javascript",body:""}));
+  await context.route(/https:\/\/[^/]+\/(?:functions|rest)\/v1\//,r=>r.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*"},body:"[]"}));
+ }else await context.route(/https:\/\/(?!esm\.sh\/@supabase\/supabase-js@)/,r=>r.abort());
  await context.route("**/js/written-exam-data.mjs?v=*",route=>route.fulfill({contentType:"application/javascript",body:`export const loadWrittenExamQuestions=type=>Promise.resolve(type==="engineer"?${JSON.stringify(fixtureQuestions("engineer"))}:${JSON.stringify(fixtureQuestions("industrial"))});export const loadWrittenDetails=async()=>[];`}));
  const p=await context.newPage();const errors=[];
  p.on("pageerror",e=>errors.push(e.message));
