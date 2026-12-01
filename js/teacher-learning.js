@@ -1,5 +1,5 @@
 import {PYTHON_SOLVE_LABELS} from "./python-solve-types.mjs?v=20261201-sql-v1";
-import {renderLearningVisualization} from './learning-visualization.mjs?v=20261201-sql-v1';
+import {renderLearningVisualization} from './learning-visualization.mjs?v=20261201-copy-v1';
 /* Aggregated, super-admin-only data comes from the guarded Edge Function. */
 const db=window.portalSupabaseClient, get=id=>document.getElementById(id);
 const names={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'정보처리'};

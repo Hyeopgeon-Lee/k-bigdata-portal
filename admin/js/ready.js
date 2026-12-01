@@ -48,7 +48,7 @@ function renderOverview(){
  renderDashboard();
  renderList();
  const snapshotChart=snapshotRows(d.snapshots||[]);
- ui.renderBars($('#ready-snapshot-chart'),'주간 READY 등록 학생 추이',snapshotChart,{unit:'명',caption:'전체 학년 · 재학생 기준 최근 8회 집계 (기존 기준 기록은 아래 세부 기록에서 확인)'});
+ ui.renderBars($('#ready-snapshot-chart'),'주간 READY 등록 학생 추이',snapshotChart,{unit:'명',caption:'전체 재학생 · 최근 8회 점검'});
  syncControls();
 }
 function renderDashboard(){
@@ -59,7 +59,7 @@ function renderDashboard(){
  const prepare=s.status.filter(([l,n])=>l!=='상태 미확인'||n>0);
  ui.renderDonut($('#ready-state-chart'),'취업 준비 상태',prepare,{unit:'명',caption:'미등록을 별도 분류 · 선택 학년 재학생 '+s.total+'명'});
  ui.renderBars($('#ready-github-chart'),'GitHub 활동 및 점검 상태',s.github,{unit:'명',max:Math.max(1,s.total),caption:'최근 36시간 내 점검 기준 · 재학생만 집계 · 실패·오래된 점검은 점검 필요로 표시'});
- ui.renderBars($('#ready-notion-chart'),'Notion 포트폴리오 연동',s.notion.filter(([label,count])=>count>0||['연결 완료','학생 동의 대기','미등록'].includes(label)),{unit:'명',max:Math.max(1,s.total),caption:'주소 등록 '+s.linked+'명 / OAuth 연결 '+s.connected+'명 · 연결은 실제 페이지 점검 성공과 별개'});
+ ui.renderBars($('#ready-notion-chart'),'Notion 포트폴리오 연동',s.notion.filter(([label,count])=>count>0||['연결 완료','학생 동의 대기','미등록'].includes(label)),{unit:'명',max:Math.max(1,s.total),caption:'주소 등록 '+s.linked+'명 / Notion 연결 '+s.connected+'명 · 연결 완료와 점검 완료는 구분'});
  const compare=$('#ready-compare-chart');
  if(!grade){
   compare.hidden=false;
@@ -105,7 +105,7 @@ function operationsMarkup(){
  const logsMarkup=table(['시작','종료','대상','정상','실패','GitHub','Notion','오류'],logs.map(x=>[esc(fmt(x.started_at)),esc(fmt(x.finished_at)),esc(x.data?.target_count??'—'),esc(x.data?.success_count??'—'),esc(x.data?.failed_count??'—'),esc(labelCheck(x.data?.status)),esc(labelCheck(x.data?.notion_status)),esc(x.data?.error_message||'—')]));
  const snapshotMarkup=table(['기준일','집계 기준','전체','등록','준비 우수','준비 양호','준비 중','관심 필요','GitHub 주 3일'],snapshots.map(x=>[esc(x.snapshot_date),esc(x.data?.cohort==='enrolled_only'?'재학생':'기존 집계'),esc(x.data?.total_students??'—'),esc(x.data?.registered??'—'),esc(x.data?.excellent??'—'),esc(x.data?.good??'—'),esc(x.data?.preparing??'—'),esc(x.data?.attention_count??'—'),esc(x.data?.github_active_7d??'—')]));
  return readyHeader('정기 운영 · 주간 리포트','학년·목록 필터와 별개로 학과 재학생만 점검·집계합니다.')+
- '<div class="ready-admin-operations-status"><div><span>정기 자동점검</span>'+selection(settings.checking_enabled?'활성화':'중지',settings.checking_enabled?'good':'warning')+'</div><div><span>교수용 주간 메일</span>'+selection(settings.weekly_mail_enabled?'활성화':'중지',settings.weekly_mail_enabled?'good':'warning')+'</div></div><div class="ready-admin-actions">'+action('snapshot','이번 주 집계 생성',{secondary:true})+action('send-weekly','주간 리포트 메일 발송',{disabled:!settings.weekly_mail_enabled})+'</div><p class="ready-admin-note">집계 생성은 메일을 발송하지 않습니다. 주간 메일은 같은 주에 중복 발송하지 않습니다.</p><div id="ready-snapshot-chart" class="ready-chart-history"></div><details class="ready-admin-disclosure"><summary>주간 스냅샷 세부 기록 ('+snapshots.length+'건)</summary><p class="ready-admin-note">기존 집계는 저장 당시 기준을 보존하고, 재학생만 집계한 기록과 구분합니다. 추이 차트는 재학생 기준만 표시합니다.</p>'+snapshotMarkup+'</details><details class="ready-admin-disclosure"><summary>최근 자동·수동 점검 기록 ('+logs.length+'건)</summary>'+logsMarkup+'</details>';
+ '<div class="ready-admin-operations-status"><div><span>정기 자동점검</span>'+selection(settings.checking_enabled?'활성화':'중지',settings.checking_enabled?'good':'warning')+'</div><div><span>교수용 주간 메일</span>'+selection(settings.weekly_mail_enabled?'활성화':'중지',settings.weekly_mail_enabled?'good':'warning')+'</div></div><div class="ready-admin-actions">'+action('snapshot','이번 주 집계 생성',{secondary:true})+action('send-weekly','주간 리포트 메일 발송',{disabled:!settings.weekly_mail_enabled})+'</div><p class="ready-admin-note">집계 생성은 메일을 발송하지 않습니다. 주간 메일은 같은 주에 중복 발송하지 않습니다.</p><div id="ready-snapshot-chart" class="ready-chart-history"></div><details class="ready-admin-disclosure"><summary>주간 점검 기록 ('+snapshots.length+'건)</summary><p class="ready-admin-note">기존 집계는 저장 당시 기준을 보존하고, 재학생만 집계한 기록과 구분합니다. 추이 차트는 재학생 기준만 표시합니다.</p>'+snapshotMarkup+'</details><details class="ready-admin-disclosure"><summary>최근 자동·수동 점검 기록 ('+logs.length+'건)</summary>'+logsMarkup+'</details>';
 }
 function renderDetail(b){
  view='detail';
