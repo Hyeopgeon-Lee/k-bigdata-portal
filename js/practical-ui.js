@@ -2,7 +2,7 @@ import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswe
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261201-cleanup-2";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261201-cleanup-2";
-import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261201-cleanup-2";
+import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261201-copy-v1";
 import {loadPracticalBank,loadPracticalLanguage} from "./practical-data.js?v=20261128-performance-1";
 import {examLabels,typeLabels,languages,escapeHTML as esc,questionText,shuffle,recommendFive,matchesExam,localDay,highlightCode,formatCodeForDisplay,canResumeUnfinishedAttempt} from "./practical-core.js?v=20261127-no-timer-1";
 import {getAttempts,saveAttempt,getSession,saveSession,clearLocalLearning,storageAvailable,getPreferences,savePreferences,exportLearning,importLearning} from "./practical-store.js";

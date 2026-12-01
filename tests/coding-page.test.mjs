@@ -23,6 +23,12 @@ const services=readFileSync(new URL('../js/services.js',import.meta.url),'utf8')
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const list=[...seeds.filter(p=>p.language!=='linux'),...javaProblems,...cFoundationProblems,...cAdvancedProblems,...pythonFoundationProblems,...pythonAdvancedProblems,...ubuntuPptProblems,...sqlProblems];
 assert.equal(list.length,450,'all 450 exercises must be present');
+assert.doesNotMatch(html,/<p class="python-judge-note">/,'No static compiler/database implementation notes in the student-facing judge panels');
+for(const lang of ['python','c','java','sql']){
+  assert.ok(html.includes('id="'+lang+'-run"')&&html.includes('id="'+lang+'-help-status"')&&html.includes('id="'+lang+'-results"'),'Run actions and live grade feedback stay available: '+lang);
+}
+assert.doesNotMatch(js,/제출 전 코드는 브라우저에 저장하지 않습니다|도움 없이 통과하면 자기 해결입니다/,'Routine implementation notes are not repeated on each problem');
+
 
 const java016=list.find(p=>p.id==='JAVA-016');
 assert.ok(java016,'JAVA-016 is present');

@@ -156,7 +156,7 @@ function render(){
  }).join("");
  const sourceURL=/^https:\/\/notion2979\.tistory\.com\/(?:5|6|7|8|9|10)$/.test(q.sourceUrl)?q.sourceUrl:"#";
  const originalReference='<section class="ncp-original-reference" aria-label="공개 복원자료 원문 확인">'+
-  '<div><strong>복원정보 · 원문 '+esc(q.originalNumber)+'번</strong><p>위 문제와 선택지는 학습용으로 재서술되어 원문과 다를 수 있습니다.</p></div>'+
+  '<div><strong>복원정보 · 원문 '+esc(q.originalNumber)+'번</strong><p>학습용 문제와 원문은 표현이 다를 수 있습니다.</p></div>'+
   '<a href="'+esc(sourceURL)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(q.exam)+' 공개 복원자료 원문 '+esc(q.originalNumber)+'번 새 창에서 확인">문제·선택지 원문 확인 ↗</a></section>';
  const result=answered?
    '<section class="ncp-answer quiz-results" tabindex="-1" aria-label="학습용 정답 확인">'+

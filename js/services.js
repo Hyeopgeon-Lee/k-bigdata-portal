@@ -40,7 +40,7 @@ export const services = [
   {
     id:"ncp", name:"NCP 기출문제", englishName:"NAVER CLOUD PRACTICE",
     category:"learning", url:"ncp.html", icon:"book", accent:"blue", order:9.2,
-    description:"2025년 공개 복원기출의 원본 번호와 출처를 확인하며 재서술 문항 75개를 풀고, 원문 복원자료 6건도 볼 수 있습니다.",
+    description:"2025년 공개 복원기출 기반 학습문제 75개 · 원문 자료 6건",
     shortDescription:"네이버 클라우드 자격증 기출문제 풀이",
     tags:["NCP","NAVER CLOUD","NCP-200","NCP-202","NCP-207","클라우드","DevOps"],
     aliases:"네이버클라우드 NCP 자격증 Professional 문제풀이 연습문제 시험 준비", featured:false
