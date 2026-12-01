@@ -1,4 +1,4 @@
-import {services} from "./services.js?v=20261201-major-quiz-1";
+import {services} from "./services.js?v=20261201-major-quiz-empty-1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));
 const state={favorites:[],recent:[]};

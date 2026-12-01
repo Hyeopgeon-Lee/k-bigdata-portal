@@ -1,5 +1,5 @@
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
-import {services} from "./services.js?v=20261201-major-quiz-1";
+import {services} from "./services.js?v=20261201-major-quiz-empty-1";
 import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261129-cleanup-1";
 const $=selector=>document.querySelector(selector);
 const esc=v=>String(v??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
