@@ -8,6 +8,7 @@ on:
       - "js/services.js"
       - "scripts/build-portal-shell.mjs"
       - "tests/alumni-portal.test.mjs"
+      - "tests/alumni-home-layout-browser.mjs"
       - ".github/workflows/alumni-portal-qa.yml"
   workflow_dispatch:
 permissions:
@@ -30,10 +31,13 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/alumni-contact-server.log 2>&1 &
           node tests/alumni-contact-editor.browser.mjs
+          node tests/alumni-home-layout-browser.mjs
       - name: Upload visual evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alumni-contact-editor-screenshots
-          path: ui-screenshots/alumni-contact/
+          path: |
+            ui-screenshots/alumni-contact/
+            ui-screenshots/alumni-home/
           if-no-files-found: ignore
