@@ -1,6 +1,6 @@
 // Service-directory controls reuse the canonical service registry and existing browser-only favorites.
 import "./app.js?v=20261128-service-copy-1";
-import {services} from "./services.js?v=20261201-copy-v1";
+import {services} from "./services.js?v=20261201-major-quiz-1";
 import {getFavorites,toggleFavorite} from "./portal-personal.js?v=20261129-cleanup-1";
 const input=document.getElementById("directory-query");
 const clear=document.getElementById("directory-clear");
