@@ -1,6 +1,6 @@
 import {javaTestCases,normalizeJavaOutput,JAVA_TEST_REVISION} from '../data/coding-java-tests.js?v=20261201-java-v1';
-import {JAVA_ENGINE} from './java-wasm-core.mjs';
-const COMPILER_URL=new URL('./java-wasm-compiler-worker.mjs?v=20261201-java-v1',import.meta.url);
+import {JAVA_ENGINE} from './java-wasm-core.mjs?v=20261201-java-entry-v1';
+const COMPILER_URL=new URL('./java-wasm-compiler-worker.mjs?v=20261201-java-entry-v1',import.meta.url);
 const EXEC_URL=new URL('./java-wasm-execution-worker.mjs?v=20261201-java-v2',import.meta.url);
 let compiler=null,owner=null,seq=0;
 function killCompiler(){compiler?.terminate();compiler=null;owner=null;}
