@@ -8,6 +8,8 @@ on:
       - "assets/java-wasm/**"
       - "scripts/*java-wasm*"
       - "tests/java-*"
+      - "tests/wasm-toolchain-cache*"
+      - "js/wasm-toolchain-cache.mjs"
       - "coding.html"
       - "js/coding.js"
       - "supabase/migrations/*java_browser_judge.sql"
@@ -41,6 +43,10 @@ jobs:
           node scripts/qa-java-wasm-sql.mjs
           node scripts/qa-c-wasm-sql.mjs
           node scripts/qa-python-solve-sql.mjs
+      - name: Version-pinned WASM cache and actual browser transfer regression
+        run: |
+          node --test tests/wasm-toolchain-cache.test.mjs
+          node tests/wasm-toolchain-cache-browser.mjs
       - name: Browser tests
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/java-wasm-server.log 2>&1 &

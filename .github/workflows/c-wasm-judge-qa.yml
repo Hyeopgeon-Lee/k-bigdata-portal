@@ -11,6 +11,7 @@ on:
       - "tests/c-wasm*"
       - "tests/c-judge*"
       - "tests/fixtures/c-wasi-fixture.mjs"
+      - "js/wasm-toolchain-cache.mjs"
       - "coding.html"
       - "js/coding.js"
       - "supabase/migrations/*c_browser_judge.sql"
