@@ -7,3 +7,14 @@ Compiler and student programs run entirely in isolated browser Web Workers. Only
 QA: original 100/100 answers with 311 OpenJDK-oracle input/output cases, responsive browser test widths 360/390/768/1280/1440, actual compiler at 390/1280, local PostgreSQL-shaped database tests. No claim of complete Java API compatibility. Compiler heap is released after every submission; output is limited to 12,000 bytes; each execution Worker is killed after three seconds. Fixed-output exercises have one distinct case.
 
 Single-file launch: the original submission is preserved; the browser identifies the declared public type (if any) and a conventional Java 17 `public static void main(String[] args)` entry, then compiles the source under the matching virtual filename. Package paths, non-public launch classes and single-file helper classes are allowed. When several launch classes are present, a public launch class takes precedence; otherwise the submission must identify exactly one launch class. Nested-only entry points and multiple source files remain outside the practice scope.
+
+### Browser cache
+
+Public gzip files are cached per version using Cache Storage by
+`js/wasm-toolchain-cache.mjs`. The pinned gzip/raw sizes and SHA-256
+digests must match the checked-in manifest; corrupt entries are deleted
+and fetched again. Browsers without available Cache Storage use HTTP
+caching instead. No student source or result is cached by this loader.
+When updating the manifest, update the matching pins and fingerprint,
+increase the numeric cache revision, and run the cache unit/browser QA.
+Older namespaced versions are pruned only after runtime initialization.
