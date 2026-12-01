@@ -20,7 +20,7 @@ async function setup(context,{role='alumni',state='full'}={}){
  let requests=0;
  await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.fulfill({status:200,contentType:'text/plain',body:'',headers:{'Access-Control-Allow-Origin':'*'}}));
  if(role==='anonymous'){
-  await context.route('https://esm.sh/@supabase/supabase-js@*',route=>route.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export const createClient=()=>({auth:{getUser:async()=>({data:{user:null}}),getSession:async()=>({data:{session:null}})}});'}));
+  await context.route('https://esm.sh/@supabase/supabase-js@*',route=>route.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export const createClient=()=>({auth:{getUser:async()=>({data:{user:null}}),getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}});'}));
  }else{
   const override=role==='alumni'?profile:role==='pending'?{approval_status:'pending'}:{signup_type:'student',academic_year:2};
   await approvedStudent(context,override,role==='alumni',role==='admin',role==='admin',true);
@@ -132,12 +132,15 @@ async function special(role,state,width){
   const count=await setup(context,{role,state});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await visit(page);
   if(['anonymous','pending'].includes(role)){
-   assert.equal(await page.locator('#alumni-portal-gate').isVisible(),true);
-   assert.equal(await page.locator('main').isVisible(),false);
+   await page.goto(base+'/alumni/index.html',{waitUntil:'commit'});
+   await page.waitForURL(base+'/index.html');
+   await page.locator('#portal-auth-layer').waitFor({state:'visible'});
+   assert.equal(await page.locator('#alumni-portal-gate').count(),0);
    assert.equal(count(),0);
+   assert.notEqual(await page.locator('html').getAttribute('data-portal-access'),'approved');
   }else{
+   await visit(page);
    assert.equal(await page.locator('main').isVisible(),true);
    if(state==='full')await page.locator('#alumni-list .card').first().waitFor({state:'visible'});
    if(state==='empty'){
@@ -157,7 +160,78 @@ async function special(role,state,width){
   console.log('PASS account and data states:',role,state,width);
  }finally{await context.close();}
 }
+// Verify that every protected alumni route uses one central login, not an interstitial.
+async function verifyDirectRedirect(path,role='anonymous',moduleFailure=false){
+ const context=await browser.newContext({viewport:{width:390,height:900}});
+ try{
+  const count=await setup(context,{role});
+  if(moduleFailure)await context.route('**/alumni/js/portal-bridge.mjs*',route=>route.abort());
+  const page=await context.newPage(),navigations=[];
+  page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url());});
+  await page.goto(base+'/alumni/'+path,{waitUntil:'commit'});
+  await page.waitForURL(base+'/index.html');
+  await page.locator('#portal-auth-layer').waitFor({state:'visible'});
+  assert.equal(await page.locator('#alumni-portal-gate').count(),0);
+  assert.notEqual(await page.locator('html').getAttribute('data-portal-access'),'approved');
+  assert.equal(count(),0,'no protected alumni API call without authorized session');
+  assert.equal(navigations.filter(url=>url===base+'/index.html').length,1,'single redirect without loop');
+  console.log('PASS direct portal redirect:',path,role,moduleFailure?'module failure':'');
+ }finally{await context.close();}
+}
+async function silentAuthorization(){
+ const context=await browser.newContext({viewport:{width:390,height:900}});
+ try{
+  const count=await setup(context,{role:'anonymous'});
+  // Simulate deliberately slow authentication with no real account or network request.
+  await context.route('https://esm.sh/@supabase/supabase-js@*',route=>route.request().frame().url().includes('/alumni/')?route.fulfill({
+   contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},
+   body:`export const createClient=()=>({auth:{getUser:async()=>{await new Promise(r=>setTimeout(r,window.__fixtureExpired?0:1400));return {data:{user:window.__fixtureExpired?null:{id:'fixture'}}}},getSession:async()=>({data:{session:{access_token:'fixture'}}})},rpc:async()=>({data:{access:{read:true},profile:{approval_status:'approved',signup_type:'alumni',enrollment_status:'graduated'}}})})`
+  }):route.fallback());
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/alumni/index.html',{waitUntil:'commit'});
+  await page.waitForFunction(()=>document.querySelector('main')&&[...document.styleSheets].some(sheet=>sheet.href?.includes('portal-bridge.css')));
+  assert.equal(await page.locator('html').getAttribute('data-alumni-portal-auth'),'checking');
+  assert.equal(await page.locator('main').isVisible(),false,'protected content hidden during slow verification');
+  assert.equal(await page.locator('#alumni-portal-gate').count(),0,'no intermediate login card');
+  assert.equal(count(),0);
+  await page.screenshot({path:out+'/silent-auth-checking.png'});
+  await page.waitForFunction(()=>document.documentElement.dataset.alumniPortalAuth==='approved');
+  await page.locator('#alumni-list .card').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('main').isVisible(),true);
+  assert.equal(count(),1);
+  assert.deepEqual(errors,[]);
+  console.log('PASS slow signed-in authorization without interstitial or early content');
+  await page.evaluate(()=>{
+   window.__fixtureExpired=true;
+   const now=Date.now.bind(Date);Date.now=()=>now()+61000;
+   document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForURL(base+'/index.html');
+  await page.locator('#portal-login-form').waitFor({state:'visible'});
+  assert.equal(count(),1);
+  assert.equal(await page.locator('#alumni-portal-gate').count(),0);
+  console.log('PASS expired session returns directly to central login');
+ }finally{await context.close();}
+}
+async function noJavaScript(){
+ const context=await browser.newContext({viewport:{width:390,height:900},javaScriptEnabled:false});
+ try{
+  await setup(context,{role:'anonymous'});
+  const page=await context.newPage();
+  await page.goto(base+'/alumni/index.html');
+  assert.equal(await page.locator('main').isVisible(),false);
+  assert.equal(await page.locator('.alumni-no-script').isVisible(),true);
+  assert.equal(await page.locator('#alumni-portal-gate').count(),0);
+  console.log('PASS JavaScript-disabled fail-closed fallback');
+ }finally{await context.close();}
+}
 try{
  for(const width of [360,390,768,1280,1440])await full(width);
  for(const [role,state,width] of [['student','full',390],['admin','full',1280],['alumni','empty',390],['alumni','empty',1280],['alumni','error',390],['anonymous','full',390],['pending','full',1280]])await special(role,state,width);
+ await silentAuthorization();
+ for(const path of ['index.html','alumni.html','contact.html','detail.html?id=fixture','events.html','jobs.html','job-detail.html?id=fixture','job-submit.html','news.html','news-detail.html?id=fixture','news-submit.html'])await verifyDirectRedirect(path);
+ await verifyDirectRedirect('index.html','pending');
+ await verifyDirectRedirect('index.html','anonymous',true);
+ await noJavaScript();
 }finally{writeFileSync(out+'/metrics.json',JSON.stringify(results,null,2));await browser.close();}

@@ -3,8 +3,6 @@
  */
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
 
-const ui=document.getElementById("alumni-portal-gate");
-const message=document.getElementById("alumni-portal-gate-text");
 const client=createClient(
   "https://zjsindkakjfzmjgrkaou.supabase.co",
   "sb_publishable_g8oFA9J2ZFiBc-86wa2Pew_7DzoCZab",
@@ -12,22 +10,24 @@ const client=createClient(
     storageKey:"kbigdata-portal-auth-v1"}}
 );
 window.alumniPortalClient=client;
-function block(reason){
+function redirectToPortal(){
+ // Keep protected content inaccessible and use the existing portal login.
+ // A fixed same-origin destination avoids an untrusted return URL or redirect loop.
  document.documentElement.dataset.alumniPortalAuth="blocked";
- if(message)message.textContent=reason;
- if(ui)ui.hidden=false;
+ window.alumniPortalMember=null;
+ location.replace(new URL("../../index.html",import.meta.url).href);
 }
 async function authorize(){
  try{
   const {data:{user},error:userError}=await client.auth.getUser();
-  if(userError||!user){block("학과 통합 포털 로그인이 필요합니다.");return;}
+  if(userError||!user){redirectToPortal();return;}
   // Use the shared server-owned session and profile bootstrap.
   const {data:bootstrap,error:bootstrapError}=await client.rpc("portal_bootstrap");
-  if(bootstrapError||bootstrap?.access?.read!==true){block("포털 계정 이용 권한을 확인하지 못했습니다.");return;}
+  if(bootstrapError||bootstrap?.access?.read!==true){redirectToPortal();return;}
   const profile=bootstrap.profile;
-  if(profile?.approval_status!=="approved"){block("승인된 포털 회원만 졸업생 네트워크를 이용할 수 있습니다.");return;}
+  if(profile?.approval_status!=="approved"){redirectToPortal();return;}
   if(document.documentElement.hasAttribute("data-alumni-requires-admin")&&bootstrap.admin!==true){
-   block("관리자 전용 페이지입니다. 슈퍼 관리자 계정으로 접속해 주세요.");return;
+   redirectToPortal();return;
   }
   const label=document.getElementById("alumni-portal-member");
   if(label)label.textContent=profile.full_name||"이름 미등록";
@@ -44,10 +44,9 @@ async function authorize(){
    eligibleForAlumni:(profile.signup_type==="alumni"||profile.signup_type==="student")&&(
     profile.enrollment_status==="graduated"||(profile.enrollment_status==="early_employment"&&!!sourceId))};
   document.documentElement.dataset.alumniPortalAuth="approved";
-  if(ui)ui.hidden=true;
  }catch(error){
   console.error("Alumni portal bridge unavailable",error?.code||"unknown");
-  block("포털 인증 상태를 확인할 수 없습니다. 다시 로그인해 주세요.");
+  redirectToPortal();
  }
 }
 window.alumniPortalReady=authorize();
@@ -57,7 +56,7 @@ window.addEventListener("pageshow",event=>{if(event.persisted){document.document
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden&&document.documentElement.dataset.alumniPortalAuth==="approved"&&Date.now()-lastCheck>=60000){
   lastCheck=Date.now();
-  client.auth.getUser().then(({data,error})=>{if(error||!data.user)block("포털 로그인 세션이 만료되었습니다. 다시 로그인해 주세요.");})
-   .catch(()=>block("포털 로그인을 확인하지 못했습니다."));
+  client.auth.getUser().then(({data,error})=>{if(error||!data.user)redirectToPortal();})
+   .catch(()=>redirectToPortal());
  }
 });
