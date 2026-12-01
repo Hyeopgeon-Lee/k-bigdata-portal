@@ -61,7 +61,7 @@ function render(report){
  set('wr-subject-note',(restricted?'기초학습 · 미취득 NCP · 기술면접 실제 기록':l.subject_scope==='written_pass'?'합격한 필기 과목 제외 · 실기 학습 포함':'지난주 풀이 횟수 · 정답/오답 기록 기준 (자가평가 포함)')+(l.ncp_acquired?' · NCP 취득 과목 제외':''));
  const max=Math.max(1,...visibleSubjects.map(x=>x.attempts));
  for(const s of visibleSubjects){const row=node('div',undefined,'wr-subject'),head=node('div',undefined,'wr-subject-head'),track=node('div',undefined,'wr-subject-track'),bar=node('span');bar.style.width=s.attempts/max*100+'%';head.append(node('strong',s.label),node('span',s.id==='interview'?fmt(s.attempts)+'회 연습 · '+fmt(s.questions)+'문항':fmt(s.attempts)+'회 · '+(s.accuracy===null?'—':s.accuracy+'%')));track.append(bar);row.append(head,track);subjects.append(row)}
- set('wr-career-note',c.registered?'작성 당시 점검 · GitHub '+stamp(c.checked_at):'취업 준비 정보가 아직 등록되지 않았습니다.');
+ set('wr-career-note',c.registered?'리포트 작성 당시 점검 · GitHub '+stamp(c.checked_at):'취업 준비 정보가 아직 등록되지 않았습니다.');
  const career=$('wr-career');career.replaceChildren();
  const statuses=[['GitHub 활동',c.github_days===null?'확인 필요':c.github_days+'일 / 7일'],['Repository',c.repositories+'개 등록'],['README',c.readme],['Notion · 포트폴리오',c.portfolio],['최종 합격 자격증',c.certificates+'개']];
  if(c.documents)statuses.push(['이력서',c.documents.resume],['자기소개서',c.documents.cover_letter]);
