@@ -1,4 +1,4 @@
-import {isExternal} from "./services.js?v=20261201-copy-v1";
+import {isExternal} from "./services.js?v=20261201-major-quiz-1";
 
 const esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 
