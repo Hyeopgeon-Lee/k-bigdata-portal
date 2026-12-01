@@ -12,3 +12,14 @@ Only the noeh compiler/linker pair is needed for C17. The separate stdio-only WA
 4. Deploy only after the real Clang/WASI test, browser regression and DB migration verification pass.
 
 The test set checks actual output, not algorithm or source-structure requirements. These client-side practice grades are not tamper-proof examination results. The initial runtime smoke test prevents a missing/incompatible toolchain being counted as a wrong answer.
+
+### Browser cache
+
+Public gzip files are cached per version using Cache Storage by
+`js/wasm-toolchain-cache.mjs`. The pinned gzip/raw sizes and SHA-256
+digests must match the checked-in manifest; corrupt entries are deleted
+and fetched again. Browsers without available Cache Storage use HTTP
+caching instead. No student source or result is cached by this loader.
+When updating the manifest, update the matching pins and fingerprint,
+increase the numeric cache revision, and run the cache unit/browser QA.
+Older namespaced versions are pruned only after runtime initialization.
