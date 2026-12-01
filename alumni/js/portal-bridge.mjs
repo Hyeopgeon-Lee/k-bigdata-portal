@@ -10,17 +10,23 @@ const client=createClient(
     storageKey:"kbigdata-portal-auth-v1"}}
 );
 window.alumniPortalClient=client;
-function redirectToPortal(){
+function redirectToPortal(signedOut=false){
  // Keep protected content inaccessible and use the existing portal login.
  // A fixed same-origin destination avoids an untrusted return URL or redirect loop.
  document.documentElement.dataset.alumniPortalAuth="blocked";
  window.alumniPortalMember=null;
+ // Only the alumni landing page gets a fixed QR return destination.
+ // Other failures (especially denied permissions) retain the portal fallback.
+ if(signedOut&&["/alumni/","/alumni/index.html"].includes(location.pathname)){
+  location.replace(new URL("../../qr.html?service=alumni",import.meta.url).href);
+  return;
+ }
  location.replace(new URL("../../index.html",import.meta.url).href);
 }
 async function authorize(){
  try{
   const {data:{user},error:userError}=await client.auth.getUser();
-  if(userError||!user){redirectToPortal();return;}
+  if(userError||!user){redirectToPortal(!user);return;}
   // Use the shared server-owned session and profile bootstrap.
   const {data:bootstrap,error:bootstrapError}=await client.rpc("portal_bootstrap");
   if(bootstrapError||bootstrap?.access?.read!==true){redirectToPortal();return;}
@@ -56,7 +62,7 @@ window.addEventListener("pageshow",event=>{if(event.persisted){document.document
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden&&document.documentElement.dataset.alumniPortalAuth==="approved"&&Date.now()-lastCheck>=60000){
   lastCheck=Date.now();
-  client.auth.getUser().then(({data,error})=>{if(error||!data.user)redirectToPortal();})
+  client.auth.getUser().then(({data,error})=>{if(error||!data.user)redirectToPortal(!data.user);})
    .catch(()=>redirectToPortal());
  }
 });

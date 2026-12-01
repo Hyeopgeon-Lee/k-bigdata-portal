@@ -46,8 +46,8 @@
   "js/learning-visualization.mjs": "20261201-copy-v1",
   "js/my-learning.js": "20261201-cleanup-2",
   "js/ncp-quiz.js": "20261201-copy-v1",
-  "js/portal-auth.mjs": "20261201-cleanup-2",
-  "js/portal-navigation.js": "20261201-alumni-shell-1",
+  "js/portal-auth.mjs": "20261201-qr-1",
+  "js/portal-navigation.js": "20261201-qr-1",
   "js/portal-shell-entry.js": "20261201-cleanup-2",
   "js/portal-shell.js": "20261201-cleanup-2",
   "js/portal-ux.js": "20261201-cleanup-2",
@@ -67,5 +67,8 @@
   "js/teacher-learning.js": "20261201-copy-v1",
   "js/wasm-toolchain-cache.mjs": "20261201-wasm-cache-v1",
   "js/weekly-report.js": "20261201-copy-v1",
-  "js/written-exam-ui.mjs": "20261201-cleanup-2"
+  "js/written-exam-ui.mjs": "20261201-cleanup-2",
+  "alumni/js/portal-bridge.mjs": "20261201-qr-1",
+  "js/portal-qr.mjs": "20261201-qr-1",
+  "js/portal-qr-entry.mjs": "20261201-qr-1"
 }

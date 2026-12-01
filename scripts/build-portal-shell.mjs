@@ -6,11 +6,11 @@ import {portalPages,navigationItems,shellVersion} from '../js/portal-navigation-
 import {renderHeader,renderServiceNavigation,renderToolbar,renderPageIntro} from './portal-shell-template.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 // Keep the responsive account/menu loader cache-busted when regenerating page shells.
-const navigationScriptVersion='20261201-alumni-shell-1';
+const navigationScriptVersion='20261201-qr-1';
 const shellEntryScriptVersion='20261201-cleanup-2';
 const appScriptVersion='20261129-cleanup-1';
 function discover(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(item=>item.name.startsWith('.')||['node_modules','ui-screenshots','test-results','alumni','admin','supabase'].includes(item.name)?[]:item.isDirectory()?discover(path.join(dir,item.name)):item.name.endsWith('.html')?[path.relative(root,path.join(dir,item.name)).replaceAll('\\','/')]:[]);}
-export const htmlPages=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html'].includes(file)).sort();
+export const htmlPages=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html','qr.html'].includes(file)).sort();
 const region=(name,content)=>`<!-- portal:${name}:start (generated; edit scripts/portal-shell-template.mjs) -->\n${content}\n<!-- portal:${name}:end -->`;
 const removeRegion=(html,name)=>html.replace(new RegExp(`<!-- portal:${name}:start[^>]*-->[\\s\\S]*?<!-- portal:${name}:end -->`),'');
 function replaceRegion(html,name,content,fallback){const pattern=new RegExp(`<!-- portal:${name}:start[^>]*-->[\\s\\S]*?<!-- portal:${name}:end -->`);if(pattern.test(html))return html.replace(pattern,region(name,content));if(fallback&&fallback.test(html))return html.replace(fallback,region(name,content));throw new Error('Missing '+name+' region');}
