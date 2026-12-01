@@ -3,7 +3,7 @@ import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisc
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261201-cleanup-2";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261201-cleanup-2";
-import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261201-cleanup-2";
+import {mountCodingDashboard} from "./coding-dashboard.mjs?v=20261201-copy-v1";
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
 import {debounceCloudDraft,fetchCloudDraft} from "./learning-activity.mjs?v=20261201-cleanup-2";
 import {codingIndex as codingProblems} from "../data/coding-index.js?v=20261201-sql-v1";
@@ -481,7 +481,7 @@ let answerHighlighterPromise;
 let questionRequest=0,helpPending=false;
 const pythonHelpButtons=()=>[$("#coding-hint-button"),$("#coding-answer-button"),$("#coding-trace-button")];
 function showHelpState(){
- helpStatus().textContent=codingSolutionUsed?"이 문제의 정답 열람 이력이 있어 통과하면 정답 참고 해결로 기록됩니다.":codingHintUsed?"힌트·풀이 추적 열람 이력이 있어 통과하면 힌트 활용 해결로 기록됩니다.":"도움 없이 통과하면 자기 해결입니다. 정답만 열람해도 새 풀이 기록은 추가되지 않습니다.";
+ helpStatus().textContent=codingSolutionUsed?"정답 열람 이력 있음 · 통과 시 정답 참고 해결":codingHintUsed?"힌트 활용 이력 있음 · 통과 시 힌트 활용 해결":"";
 }
 function mergeHelp(h){codingHintUsed ||= h.usedHint;codingSolutionUsed ||= h.usedSolution;showHelpState();}
 async function permitPythonHelp(kind,selector){
@@ -546,7 +546,7 @@ async function showQuestion(q) {
   ubuntuOutputNote.hidden = !ubuntuOutputNote.textContent;
   renderExtraExamples(q);
   $("#coding-editor").value = autoLanguage(q)?"":getSafe(DRAFT_PREFIX + q.id);
-  $(".coding-notice").textContent=autoLanguage(q)?"코드를 작성한 뒤 코드 실행 버튼을 누르면 즉시 자동 채점합니다. 제출 전 코드는 브라우저에 저장하지 않습니다.":"직접 작성한 답을 정답·해설과 비교한 뒤 내 풀이 결과를 선택하세요.";
+  $(".coding-notice").textContent=autoLanguage(q)?"":"직접 작성한 답을 정답·해설과 비교한 뒤 내 풀이 결과를 선택하세요.";
   pythonJudge.reset(q.language==="python");cJudge.reset(q.language==="c");javaJudge.reset(q.language==="java");sqlJudge.reset(q.language==="sql");
   if(autoLanguage(q)){
     const identity=globalThis.portalVerifiedUserId;

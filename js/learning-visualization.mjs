@@ -59,7 +59,7 @@ function renderQuestions(root,stats,topWrong=[]){
 }
 export function renderLearningVisualization(root,stats,{grade="",period="week",range="",periodStart,periodEnd,basis="",onGrade,onSubject,onWritten,answerPanel,previousStats,legacy,previousLegacy,partial,topWrong=[]}={}){
  root.replaceChildren();
- if(!stats||!stats.subjects){root.append(el("p","lv-empty","참여 학생 수 통계를 조회할 수 없습니다. 기존 상세 통계는 아래에서 확인할 수 있습니다."));return;}
+ if(!stats||!stats.subjects){root.append(el("p","lv-empty","통계를 조회할 수 없습니다. 아래 상세 기록을 확인하세요."));return;}
  const wrap=el("div","learning-viz");
  const cohort=n(stats.cohortSize),active=n(stats.activeStudents),attempts=n(stats.attempts);
  const summary=el("div","lv-summary");

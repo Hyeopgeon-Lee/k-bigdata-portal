@@ -1,4 +1,4 @@
-import {categories, services, portalNavLinks} from './services.js?v=20261201-sql-v1';
+import {categories, services, portalNavLinks} from './services.js?v=20261201-copy-v1';
 
 export const shellVersion = '20261112-page-intro-2';
 export const portalPages = {

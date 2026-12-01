@@ -1,5 +1,5 @@
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
-import {services} from "./services.js?v=20261201-sql-v1";
+import {services} from "./services.js?v=20261201-copy-v1";
 import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261129-cleanup-1";
 const $=selector=>document.querySelector(selector);
 const esc=v=>String(v??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
@@ -234,7 +234,7 @@ function renderHighlights(){
       '<p class="dashboard-caption">기술 학습과 프로젝트를 이어 가세요.</p>';
   }else{
     root.innerHTML='<ul class="dashboard-links"><li>'+practicalRecent()+'</li><li>'+deadlineLink()+'</li></ul>'+
-      '<p class="dashboard-caption">채용 마감일은 학과 등록 데이터 기준입니다. 지원 전 원문을 확인하세요.</p>';
+      '<p class="dashboard-caption">지원 전 채용공고 원문을 확인하세요.</p>';
   }
 }
 installFavoriteButtons();
