@@ -83,6 +83,34 @@ try{
   await grade(page,scanner,'correct');
   assert.match(await page.locator('#java-status').innerText(),/3\/3/);
   await context.close();console.log('PASS Scanner, %n, HALF_UP and slow execution Worker initialization');
+  // Real student code from a normal IDE: public class is not Main, and the
+  // exact submitted text (including the class name) must be saved unchanged.
+  for(const width of [390,1280]){
+   const {context,page}=await setup(width,false);
+   await page.goto(base+'/coding.html?id=JAVA-022',{waitUntil:'domcontentloaded'});
+   await page.locator('#java-run').waitFor({timeout:20000});
+   await page.waitForFunction(()=>!document.querySelector('#java-run').disabled);
+   const code15=`import java.util.Scanner;
+public class Code15 {
+    public static void main(String[] args) {
+        Scanner s = new Scanner(System.in);
+        int a = s.nextInt();
+        if(a > 0) System.out.println("POSITIVE");
+        else if(a == 0) System.out.println("ZERO");
+        else System.out.println("NEGATIVE");
+        s.close();
+    }
+}`;
+   await grade(page,code15,'correct');
+   assert.match(await page.locator('#java-status').innerText(),/3\/3/);
+   assert.equal((await rows(page)).at(-1).answer_text,code15);
+   await page.locator('#java-judge').scrollIntoViewIfNeeded();await page.screenshot({path:screenshots+'/entry-'+width+'.png'});
+   if(width===390){
+    await grade(page,'class NoMain {}','syntax');
+    assert.match(await page.locator('#java-judge').innerText(),/실행할 클래스를 찾지 못했습니다/);
+   }
+   await context.close();console.log('PASS real Code15 class and original submission',width);
+  }
  }
  if(!real){
   const {context,page}=await setup(390,false);

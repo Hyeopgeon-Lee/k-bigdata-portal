@@ -31,7 +31,10 @@ jobs:
       - name: Pinned Java assets
         run: python3 scripts/prepare-java-wasm-assets.py
       - name: Original 100 exercises, 311 cases through actual runtime
-        run: node scripts/qa-java-wasm-runtime.mjs
+        run: |
+          node --test tests/java-source-entry.test.mjs
+          node scripts/qa-java-wasm-runtime.mjs
+          node scripts/qa-java-wasm-entry.mjs
       - name: Database and record checks
         run: |
           node --test tests/java-judge-record.test.mjs tests/c-judge-record.test.mjs tests/python-judge-record.test.mjs

@@ -1,4 +1,5 @@
-import {loadJavaGcEngine,compileJavaGc} from './java-wasm-core.mjs';
+import {loadJavaGcEngine,compileJavaGc} from './java-wasm-core.mjs?v=20261201-java-entry-v1';
+import {resolveJavaSubmission} from './java-source-entry.mjs?v=20261201-java-entry-v1';
 const root=new URL('../assets/java-wasm/v0.2.0-p1/',import.meta.url);
 let working=false;
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
@@ -16,11 +17,13 @@ self.onmessage=async({data:{id,source}})=>{
  if(working)return;
  working=true;
  try{
+  const submission=resolveJavaSubmission(source);
+  if(!submission.ok){postMessage({id,status:'syntax',message:submission.message});return;}
   const manifest=await fetch(new URL('manifest.json',root),{credentials:'omit',redirect:'error'}).then(r=>{if(!r.ok)throw Error('Java manifest');return r.json()});
   const bytes=await asset('compiler.wasm',manifest['compiler.wasm'],id),sdk=await asset('sdk.bin',manifest['sdk.bin'],id),runtime=await asset('runtime.bin',manifest['runtime.bin'],id);
   const engine=await loadJavaGcEngine(bytes);
   postMessage({id,phase:'compiling'});
-  const result=await compileJavaGc(engine,{entry:'Main.java',files:[{path:'Main.java',content:source}],optimization:'debug'},{sdk,runtime});
+  const result=await compileJavaGc(engine,submission.request,{sdk,runtime});
   if(!result.success){postMessage({id,status:'syntax',message:result.stderr.slice(0,4000)});return;}
   const module=await WebAssembly.compile(result.wasm);
   postMessage({id,status:'ready',module});
