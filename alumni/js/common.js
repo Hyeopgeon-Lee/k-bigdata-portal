@@ -58,7 +58,7 @@
       link.textContent = '학과 홈페이지 ↗';
       nav.appendChild(link);
     }
-    if (nav && !qs('.footer')) document.body.insertAdjacentHTML('beforeend','<footer class="footer"><div class="container">BigData Alumni Network</div></footer>');
+    if ((nav || qs('.portal-menu')) && !qs('.footer')) document.body.insertAdjacentHTML('beforeend','<footer class="footer"><div class="container">BigData Alumni Network</div></footer>');
     const footer = qs('.footer .container');
     if (footer && !footer.querySelector('a[href="../index.html"]')) footer.insertAdjacentHTML('beforeend',' · <a href="../index.html" target="_blank" rel="noopener noreferrer">통합 포털 ↗</a>');
     if (footer && !footer.querySelector('a[href="https://ai.k-bigdata.kr/"]')) footer.insertAdjacentHTML('beforeend',' · <a href="https://ai.k-bigdata.kr/" target="_blank" rel="noopener noreferrer">학과 홈페이지 ↗</a>');

@@ -2,18 +2,18 @@ import {groups,navigationItems,officialWebsite,shellVersion} from '../js/portal-
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Explicit focusability gives Safari/WebKit the same Tab order as other engines.
 const focusable=html=>html.replace(/<a /g,'<a tabindex="0" ');
-export function renderHeader(page){
+export function renderHeader(page,{prefix="",accountLink=false}={}){
   return focusable(`<header class="site-header" data-portal-shell="${shellVersion}">
   <div class="container header-inner">
-    <a class="brand" href="index.html" aria-label="통합 서비스 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="brand-copy"><strong><span class="brand-full">빅데이터소프트웨어공학과</span><span class="brand-short">빅데이터SW학과</span></strong><small>학생 통합 포털</small></span></a>
+    <a class="brand" href="${prefix}index.html" aria-label="통합 서비스 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="brand-copy"><strong><span class="brand-full">빅데이터소프트웨어공학과</span><span class="brand-short">빅데이터SW학과</span></strong><small>학생 통합 포털</small></span></a>
     <details class="portal-menu" open>
       <summary class="menu-toggle" aria-controls="portal-nav">메뉴 <span aria-hidden="true">☰</span></summary>
       <nav class="main-nav" id="portal-nav" aria-label="주요 메뉴">
-        <a href="services.html"${page.directory?' aria-current="page"':''}>전체 서비스</a>
-        ${groups.map(group=>`<a href="services.html#${group.id}" data-portal-group="${group.id}"${(page.group||page.navGroup)===group.id?' aria-current="location"':''}>${esc(group.label)}</a>`).join('\n        ')}
+        <a href="${prefix}services.html"${page.directory?' aria-current="page"':''}>전체 서비스</a>
+        ${groups.map(group=>`<a href="${prefix}services.html#${group.id}" data-portal-group="${group.id}"${(page.group||page.navGroup)===group.id?' aria-current="location"':''}>${esc(group.label)}</a>`).join('\n        ')}
         <a class="nav-external" href="${officialWebsite}">학과 홈페이지 ↗</a>
       </nav>
-    </details>
+    </details>${accountLink?'\n    <a id="portal-account-button" class="portal-account-trigger" data-signed-in="true" href="../mypage.html" aria-label="마이페이지" title="마이페이지"><svg class="portal-account-trigger-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span class="portal-account-button-text">내 계정</span></a>':''}
   </div>
 </header>`);
 }
