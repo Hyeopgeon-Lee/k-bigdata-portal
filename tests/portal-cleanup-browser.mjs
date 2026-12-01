@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {approvedStudent} from './fixtures/approved-student.mjs';
 const output='ui-screenshots/portal-cleanup';
 mkdirSync(output,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
 const evidence=[];
 const styles=async locator=>locator.evaluate(e=>Object.fromEntries(['fontFamily','fontSize','fontWeight','lineHeight','color','backgroundColor','borderRadius','padding'].map(k=>[k,getComputedStyle(e)[k]])));
 try{
@@ -45,7 +45,10 @@ try{
     await page.locator('.coding-dashboard-nav [data-view="progress"]').click({timeout:25000});
     await page.getByText('전체 학습 진행률',{exact:true}).first().waitFor({timeout:20000});
     await page.screenshot({path:output+'/'+phase+'-'+service+'-'+width+'.png',fullPage:true});
-    assert.equal(await page.getByText('오늘의 학습 목표',{exact:true}).count(),phase==='before'?1:0);
+    // Subsequent PRs compare against a main branch where cleanup is already deployed.
+    // Require absence in the candidate regardless of whether the baseline still had it.
+    const goalCount=await page.getByText('오늘의 학습 목표',{exact:true}).count();
+    if(phase==='after')assert.equal(goalCount,0);else assert.ok(goalCount<=1);
     if(service==='coding')for(const name of ['Python','C언어','Java','SQL'])assert.equal(await page.getByText(name+' 풀이 유형',{exact:true}).count(),1);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),service+' overflow '+width);
     evidence.push({phase,width,page:service,errors:[...errors]});
