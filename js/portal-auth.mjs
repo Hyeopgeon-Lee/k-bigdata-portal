@@ -3,6 +3,11 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
 import {isRestrictedSignupEmail} from "./email-policy.mjs?v=20261112-kopo-email-1";
 
+import {qrService,qrEntryURL,qrAllowed} from "./portal-qr.mjs?v=20261201-qr-1";
+
+// Read the destination before Auth processes or clears a callback fragment.
+const qrDestination=qrService(location.href);
+const qrRecoveryCallback=Boolean(qrDestination&&new URLSearchParams(location.hash.slice(1)).get("type")==="recovery");
 const client=createClient("https://zjsindkakjfzmjgrkaou.supabase.co", "sb_publishable_g8oFA9J2ZFiBc-86wa2Pew_7DzoCZab",{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"kbigdata-portal-auth-v1"}
 });
@@ -75,7 +80,8 @@ window.portalHomeProfile=()=>window.portalLearning?.read&&currentProfile?{
 }:null;
 let isAdmin=false;
 let inRecovery=false;
-const resetLink=location.origin+"/index.html";
+let interactiveRecoveryHandled=false;
+const resetLink=qrDestination?qrEntryURL(location.origin,qrDestination.id):location.origin+"/index.html";
 const statusText=(error)=>String(error?.message||"").includes("KOPO_EMAIL_SIGNUP_NOT_ALLOWED")?blockedSignupMessage:error?.message==="Invalid login credentials"?"이메일 또는 비밀번호가 올바르지 않습니다.":"요청을 처리하지 못했습니다. 입력 내용과 네트워크 상태를 확인해 주세요.";
 const $=(selector)=>root.querySelector(selector);
 const status=(message)=>{const node=$("#portal-auth-status");if(node)node.textContent=message;};
@@ -96,7 +102,7 @@ function card(title,inner,focusTarget="#portal-auth-title"){
   $(focusTarget)?.focus?.({preventScroll:true});
 }
 function renderLogin(message=""){
-  card("포털 로그인",'<p class="portal-auth-lead">학과 포털 계정으로 로그인하세요.</p>'+
+  card(qrDestination?.name||"포털 로그인",'<p class="portal-auth-lead">'+(qrDestination?.lead||"학과 포털 계정으로 로그인하세요.")+'</p>'+
    '<form id="portal-login-form" class="portal-auth-form">'+
    '<label>이메일<input name="email" type="email" autocomplete="username" required></label>'+
    '<label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>'+
@@ -191,7 +197,7 @@ function renderSignup(){
     try{
       const {error}=await client.auth.signUp({
         email,password:String(fd.get("password")),
-        options:{emailRedirectTo:locked?location.href:resetLink,data:{full_name,student_no,signup_type,graduation_year,academic_year,mobile_phone:mobileDigits(mobile_phone)}}
+        options:{emailRedirectTo:qrDestination?resetLink:locked?location.href:resetLink,data:{full_name,student_no,signup_type,graduation_year,academic_year,mobile_phone:mobileDigits(mobile_phone)}}
       });
       if(error)throw error;
       renderLogin("가입 요청이 접수되었습니다. 이메일의 인증 링크를 클릭한 후 로그인하세요. 학생 계정은 관리자 승인 후 이용할 수 있습니다.");
@@ -214,6 +220,7 @@ function renderForgot(){
 }
 function renderNewPassword(){
   inRecovery=true;
+  if($("#portal-new-password"))return;
   card("새 비밀번호 설정",'<form id="portal-new-password" class="portal-auth-form">'+
       '<label>새 비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>'+
       '<button class="portal-auth-primary" type="submit">비밀번호 변경</button></form>');
@@ -223,6 +230,13 @@ function renderNewPassword(){
     inRecovery=false;await logout();
     renderLogin("비밀번호가 변경되었습니다. 새 비밀번호로 로그인하세요.");
   });
+}
+function renderQrDenied(){
+  card("서비스 이용 안내",'<p class="portal-auth-lead">'+qrDestination.name+' 이용 권한이 없습니다.</p>'+
+    '<p class="portal-auth-note">'+(qrDestination.id==="room"?"승인된 재학생과 관리자만 예약할 수 있습니다.":"승인된 재학생만 이용할 수 있습니다.")+'</p>'+
+    '<div class="portal-auth-actions"><a class="portal-auth-action-link" href="/index.html">포털 메인</a>'+
+    '<button id="portal-qr-logout" type="button">다른 계정으로 로그인</button></div>');
+  $("#portal-qr-logout").addEventListener("click",logout);
 }
 function renderPending(profile){
   const approval={pending:"관리자 승인 대기",rejected:"가입 반려",suspended:"이용 정지",approved:"승인 완료"}[profile.approval_status]||"계정 확인 필요";
@@ -410,6 +424,18 @@ async function importDevicePersonalData(){
 async function activate(interactive=true){
   if(inRecovery)return;
   const {data:{user},error}=await client.auth.getUser();
+  if(inRecovery)return;
+  // A QR recovery callback must reach the password form before any navigation.
+  // The Auth event can be delivered after getUser resolves.
+  if(qrRecoveryCallback&&!interactiveRecoveryHandled){
+    interactiveRecoveryHandled=true;
+    if(user&&!error){
+      // Only the verified PASSWORD_RECOVERY event may open the change form.
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      if(inRecovery)return;
+    }
+    renderLogin("재설정 링크를 확인하지 못했습니다. 다시 로그인하거나 비밀번호 재설정을 요청해 주세요.");return;
+  }
   if(error||!user){
     currentUser=null;currentProfile=null;isAdmin=false;
     showAccount();renderLogin();
@@ -454,6 +480,7 @@ async function activate(interactive=true){
   if(profile.approval_status==="pending"&&["student","alumni"].includes(profile.signup_type)){
     void client.functions.invoke("notify-signup-admin",{body:{action:"notify"}}).catch(()=>{});
   }
+  if(inRecovery)return;
   currentProfile=profile;
   isAdmin=bootstrap.admin===true;
   if(profile.approval_status!=="approved" || !eligible(profile)){
@@ -466,6 +493,13 @@ async function activate(interactive=true){
   const access=bootstrap.access;
   if(access?.read!==true){
     renderPending(profile);
+    return;
+  }
+  // A QR route never unlocks or imports destination content in this page.
+  // The actual service independently checks the signed-in user and its DB/RLS.
+  if(qrDestination){
+    if(!qrAllowed(qrDestination,access,isAdmin)){renderQrDenied();return;}
+    location.replace(new URL(qrDestination.path,location.origin).href);
     return;
   }
   if(activeUser && activeUser!==user.id){resetLearning();return;}
@@ -510,7 +544,7 @@ async function activate(interactive=true){
 }
 client.auth.onAuthStateChange((event,session)=>{
   if(activeUser && (event==="SIGNED_OUT" || (session && session.user.id!==activeUser)))resetLearning();
-  if(event==="PASSWORD_RECOVERY")queueMicrotask(()=>renderNewPassword());
+  if(event==="PASSWORD_RECOVERY"){inRecovery=true;interactiveRecoveryHandled=true;queueMicrotask(()=>renderNewPassword());}
 });
 showAccount();
 try{await activate();}catch(error){
