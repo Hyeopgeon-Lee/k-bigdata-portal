@@ -1,6 +1,6 @@
 import {cTestCases,normalizeCOutput,C_TEST_REVISION} from '../data/coding-c-tests.js?v=20261130-c17-v1';
 import {C_ENGINE} from './c-wasm-core.mjs';
-const COMPILER_URL=new URL('./c-wasm-compiler-worker.mjs?v=20261130-c17-v1',import.meta.url);
+const COMPILER_URL=new URL('./c-wasm-compiler-worker.mjs?v=20261201-wasm-cache-v1',import.meta.url);
 const EXEC_URL=new URL('./c-wasm-execution-worker.mjs?v=20261130-c17-v1',import.meta.url);
 let compiler=null,owner=null,seq=0;
 function killCompiler(){compiler?.terminate();compiler=null;owner=null;}
@@ -20,10 +20,10 @@ export function createCRunner({onStatus=()=>{}}={}){
     finishPending=null;resolve(result);};
    finishPending=finish;
    // Cold download has a separate hard limit; compilation has its own limit.
-   timer=setTimeout(()=>finish({status:'engine_error',message:'컴파일러 다운로드 시간 초과'},true),120000);
+   timer=setTimeout(()=>finish({status:'engine_error',message:'컴파일러 준비 시간 초과'},true),120000);
    w.onmessage=({data:d})=>{
     if(d.id!==id)return;
-    if(d.phase==='loading'){onStatus({phase:'loading',file:d.file,bytes:d.bytes,totalBytes:d.total,total});return;}
+    if(d.phase==='loading'){onStatus({phase:'loading',file:d.file,bytes:d.bytes,totalBytes:d.total,stage:d.stage,total});return;}
     if(d.phase==='compiling'){clearTimeout(timer);timer=setTimeout(()=>finish({status:'timeout',message:'C17 컴파일 시간 초과'},true),30000);onStatus({phase:'checking',total});return;}
     finish(d,d.status==='engine_error');
    };

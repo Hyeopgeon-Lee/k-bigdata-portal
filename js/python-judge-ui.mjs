@@ -55,9 +55,18 @@ function mountJudge({getQuestion,getCode,getContext,onSaved},language){
    if(!code.trim()||[...code].length>10000){render({status:code.trim()?'too_long':'empty'});return;}
    busy=true;buttons();details.replaceChildren();save.textContent='';status.removeAttribute('data-result');status.textContent=name+' 실행기 준비 중… (최초 실행은 시간이 걸릴 수 있습니다)';
    try{
-     const createRunner=sql?(await import('./sql-judge.mjs?v=20261201-sql-grid-v1')).createSQLRunner:java?(await import('./java-judge.mjs?v=20261201-java-entry-v1')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261130-c17-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
+     const createRunner=sql?(await import('./sql-judge.mjs?v=20261201-sql-grid-v1')).createSQLRunner:java?(await import('./java-judge.mjs?v=20261201-wasm-cache-v1')).createJavaRunner:c?(await import('./c-judge.mjs?v=20261201-wasm-cache-v1')).createCRunner:(await import('./python-judge.mjs?v=20261130-python-judge-1')).createPythonRunner;
      if(!active(g))return;
-     runner=createRunner({onStatus:update=>{if(!active(g))return;status.textContent=update.phase==='loading'?(name+' 실행기 불러오는 중…'+(compiled&&update.bytes?' '+(update.bytes/1048576).toFixed(1)+'MB':'')):update.phase==='checking'?(java?'Java 컴파일 중…':c?'C17 컴파일 및 링크 중…':'문법 및 풀이 조건 검사 중…'):'테스트 '+update.index+'/'+update.total+' 실행 중…';}});
+     runner=createRunner({onStatus:update=>{
+       if(!active(g))return;
+       if(update.phase==='loading'){
+         const stage=update.stage;
+         const label=stage==='cache_lookup'?'저장된 실행기 확인 중':stage==='verify_cache'?'저장된 실행기 무결성 검사 중':stage==='cache_hit'?'저장된 실행기 재사용':stage==='fetch'?'실행기 파일 로드 중':stage==='download'?'실행기 다시 다운로드 중':stage==='verify'?'실행기 무결성 검사 중':stage==='initialize'?'실행기 초기화 중':'실행 환경 준비 중';
+         const progress=compiled&&['fetch','download'].includes(stage)&&update.totalBytes>0?' '+(update.bytes/1048576).toFixed(1)+' / '+(update.totalBytes/1048576).toFixed(1)+' MiB':'';
+         status.textContent=name+' '+label+'…'+progress;
+       }else if(update.phase==='checking')status.textContent=java?'Java 컴파일 중…':c?'C17 컴파일 및 링크 중…':'문법 및 풀이 조건 검사 중…';
+       else status.textContent='테스트 '+update.index+'/'+update.total+' 실행 중…';
+     }});
      buttons();
      const verdict=await runner.grade(q,code);if(!active(g))return;
      runner=null;busy=false;buttons();
