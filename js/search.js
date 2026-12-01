@@ -1,4 +1,4 @@
-import {services,serviceKind} from "./services.js?v=20261201-major-quiz-1";
+import {services,serviceKind} from "./services.js?v=20261201-major-quiz-empty-1";
 import {certifications} from "./certifications.js";
 import {jobs} from "./jobs.js?v=20261201-cleanup-2";
 import {docs} from "./docs.js?v=20261129-cleanup-1";

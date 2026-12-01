@@ -1,4 +1,4 @@
-import {springQuestions} from "../data/spring-quiz.js?v=20261201-major-quiz-1";
+import {springQuestions} from "../data/spring-quiz.js?v=20261201-major-quiz-empty-1";
 import {initPortalShell} from "./portal-shell.js?v=20261201-cleanup-2";
 const $=id=>document.getElementById(id);
 const numbers=["①","②","③","④"];
@@ -54,7 +54,10 @@ function render(focus=false){
   if(focus)heading.focus();
 }
 function openSpring(){
-  $("spring").hidden=false;$("spring-subject").setAttribute("aria-current","true");render();
+  $("spring").hidden=false;$("spring-subject").setAttribute("aria-current","true");
+  $("spring-empty").hidden=springQuestions.length>0;
+  document.querySelector("#spring .ncp-workspace").hidden=!springQuestions.length;
+  if(springQuestions.length)render();
 }
 $("spring-subject").addEventListener("click",()=>openSpring());
 window.addEventListener("hashchange",()=>{if(location.hash==="#spring")openSpring();else {$("spring").hidden=true;$("spring-subject").removeAttribute("aria-current");}});
