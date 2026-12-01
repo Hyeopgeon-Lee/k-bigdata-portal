@@ -81,8 +81,42 @@ async function full(width){
   await reference.goto(base+'/services.html',{waitUntil:'domcontentloaded'});
   await reference.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'&&!document.getElementById('learning-lock'));
   await reference.locator('.portal-page-title').waitFor({state:'visible'});
+  for(const p of [page,reference])await p.addStyleTag({content:'.site-header * { transition:none !important; }'});
   const refTitle=await styles(reference,'.portal-page-title');
   for(const key of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','color'])assert.equal(title[key],refTitle[key],'common title '+width+' '+key);
+  // Compare both the actual primary links and computed shared header chrome.
+  const headerLinks=async p=>p.locator('#portal-nav a').evaluateAll(nodes=>nodes.map(a=>[a.textContent.trim(),new URL(a.href).pathname+new URL(a.href).hash]));
+  assert.deepEqual(await headerLinks(page),await headerLinks(reference),'same portal links '+width);
+  for(const selector of ['.site-header','.site-header .brand-copy strong','.site-header .brand-copy small','.site-header .brand-mark','#portal-account-button']){
+   const actual=await styles(page,selector),expected=await styles(reference,selector);
+   assert.deepEqual(actual,expected,'shared header style '+width+' '+selector);
+  }
+  const box=async(p,s)=>p.locator(s).evaluate(e=>{const r=e.getBoundingClientRect();return {w:Math.round(r.width),h:Math.round(r.height),x:Math.round(r.x),y:Math.round(r.y)}});
+  for(const s of ['.site-header','.site-header .header-inner','.site-header .brand-mark','#portal-account-button']){
+   assert.deepEqual(await box(page,s),await box(reference,s),'shared header geometry '+width+' '+s);
+  }
+  if(width<=1240){
+   for(const p of [page,reference]){
+    await p.locator('.portal-menu > summary').click();
+    assert.equal(await p.locator('.portal-menu').getAttribute('open'),'');
+   }
+   assert.deepEqual(await box(page,'#portal-nav'),await box(reference,'#portal-nav'),'same full-width menu layout '+width);
+   assert.deepEqual(await styles(page,'.menu-toggle'),await styles(reference,'.menu-toggle'),'same menu toggle '+width);
+   await page.screenshot({path:out+'/menu-'+width+'.png'});
+   await reference.screenshot({path:out+'/reference-menu-'+width+'.png'});
+   for(const p of [page,reference]){
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.portal-menu').getAttribute('open'),null);
+   }
+  }
+  const serviceToggle=page.locator('.portal-nav-more > summary');
+  await serviceToggle.click();
+  assert.equal(await page.locator('.portal-nav-other a').count(),7);
+  const menuBox=await page.locator('.portal-nav-other').boundingBox();
+  assert.ok(menuBox.x>=0&&menuBox.x+menuBox.width<=width+1,'local menu in viewport '+width);
+  await page.screenshot({path:out+'/service-menu-'+width+'.png'});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.portal-nav-more').getAttribute('open'),null);
   await reference.screenshot({path:out+'/reference-'+width+'.png'});
   await reference.close();
   await page.screenshot({path:out+'/home-'+width+'.png',fullPage:true,animations:'disabled'});
@@ -117,9 +151,7 @@ async function full(width){
   if(width<700){
    await page.locator('.filter-toggle').click();
    assert.equal(await page.locator('.filter-toggle').getAttribute('aria-expanded'),'false');
-   await page.locator('.nav-toggle').click();
-   assert.equal(await page.locator('.nav-toggle').getAttribute('aria-expanded'),'true');
-   await page.locator('.nav-toggle').click();
+
   }
   assert.equal(count(),1,'home uses the existing single read call');
   assert.deepEqual(errors,[],'console errors '+width);

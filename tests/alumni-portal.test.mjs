@@ -105,9 +105,14 @@ for(const name of pages){
  assert.match(html,/<noscript>/,"script-disabled fallback "+name);
  assert.match(html,/onerror="location\.replace\('\.\.\/index\.html'\)"/,"module load failure redirects "+name);
  assert.doesNotMatch(html,/alumni-portal-top/,"duplicate navy menu removed "+name);
- assert.match(html,/href="\.\.\/index\.html" data-portal-site>포털 홈<\/a>/,"white header has portal home "+name);
+ assert.match(html,/class="brand" href="\.\.\/index\.html" aria-label="통합 서비스 포털 홈"/,"common portal brand returns home "+name);
  assert.match(html,/href="\.\.\/mypage\.html">마이페이지<\/a>/,"white header has my page "+name);
- assert.match(html,/<nav class="site-nav"/,"white header retains its menu "+name);
+ assert.match(html,/<nav class="main-nav" id="portal-nav"/,"shared primary portal navigation "+name);
+ assert.match(html,/href="\.\.\/css\/portal-navigation\.css\?v=/,"shared navigation styling "+name);
+ assert.match(html,/\.\.\/js\/portal-navigation\.js\?v=/,"shared menu behavior "+name);
+ assert.doesNotMatch(html,/class="site-nav"|class="nav-toggle"/,"no standalone alumni header "+name);
+ assert.match(html,/class="container portal-service-nav portal-nav-compact"/,"compact service menu "+name);
+ for(const href of ['index.html','index.html#alumni','jobs.html','events.html','news.html','alumni.html','../mypage.html'])assert.ok(html.includes('href="'+href+'"'),"service menu preserves "+href+" in "+name);
  assert.match(html,/css\/portal-bridge\.css\?v=20261201-silent-auth-1/,"mobile stylesheet cache refreshed "+name);
  assert.match(html,/js\/portal-bridge\.mjs\?v=/,"auth bridge included "+name);
  assert.match(html,/<meta name="robots" content="noindex,nofollow,noarchive">/,"private portal search policy "+name);

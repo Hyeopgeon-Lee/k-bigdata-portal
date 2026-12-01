@@ -53,7 +53,8 @@
 })();
 
 
-import("./portal-auth.mjs?v=20261201-cleanup-2").catch(() => {
+// Alumni uses the same navigation behavior but its own verified session bridge.
+if(!document.documentElement.hasAttribute("data-alumni-shell"))import("./portal-auth.mjs?v=20261201-cleanup-2").catch(() => {
   const notice=document.getElementById("learning-notice");
   if(notice)notice.prepend("로그인 서비스를 연결할 수 없습니다. 새로고침해 주세요. ");
 });

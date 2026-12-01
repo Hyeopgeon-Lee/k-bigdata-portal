@@ -88,7 +88,7 @@ async function inspect(path,width,variant,role){
    const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
    const rect=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),font:s.fontSize,line:s.lineHeight};};
    const components=[...root.querySelectorAll('h1,h2,h3,section,form,input,textarea,select,button,.recruit-card,.wr-card,.learn-container,.my-page-profile-fields>div')].filter(visible).map(e=>({key:e.id||e.tagName+':'+(e.getAttribute('name')||String(e.className||'').replace(/\bmy-page-events\b/g,'').trim()),...rect(e)}));
-   return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,main:rect(root),components,headings:[...root.querySelectorAll('h1,h2,h3')].filter(visible).map(e=>e.textContent.trim()),overflowControls:[...root.querySelectorAll('input,textarea,select,button')].filter(e=>visible(e)&&e.getBoundingClientRect().width>0&&(e.getBoundingClientRect().right>innerWidth+2||e.getBoundingClientRect().left<-2)).map(e=>e.id||e.textContent.trim().slice(0,50))};
+   return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,main:rect(root),sharedAlumniShell:document.documentElement.hasAttribute("data-alumni-shell"),components,headings:[...root.querySelectorAll('h1,h2,h3')].filter(visible).map(e=>e.textContent.trim()),overflowControls:[...root.querySelectorAll('input,textarea,select,button')].filter(e=>visible(e)&&e.getBoundingClientRect().width>0&&(e.getBoundingClientRect().right>innerWidth+2||e.getBoundingClientRect().left<-2)).map(e=>e.id||e.textContent.trim().slice(0,50))};
   });
   const snapshot=await capture();
   await page.screenshot({path:out+'/'+variant+'-'+path.replaceAll('/','-').replace('.html','')+'-'+role+'-'+width+'.png',fullPage:changed.includes(path),timeout:20000});
@@ -178,7 +178,14 @@ async function run(c){
     assert.equal(comparable.components.length,before.components.length,'mobile visible controls/panels unchanged');
     for(let i=0;i<comparable.components.length;i++){
      const a=comparable.components[i],b=before.components[i];assert.equal(a.key,b.key);
-     for(const k of ['x','y','w','h'])assert.ok(Math.abs(a[k]-b[k])<=2,'mobile '+a.key+' '+k+' changed');
+     for(const k of ['x','y','w','h']){
+      // The intentional alumni shell migration adds the standard service bar.
+      // Compare content positions relative to main, while preserving sizes,
+      // horizontal alignment, and spacing between all existing controls.
+      const offset=k==='y'&&path.startsWith('alumni/')&&after.sharedAlumniShell&&!before.sharedAlumniShell?
+       comparable.main.y-before.main.y:0;
+      assert.ok(Math.abs(a[k]-b[k]-offset)<=2,'mobile '+a.key+' '+k+' changed');
+     }
      assert.equal(a.font,b.font);assert.equal(a.line,b.line);
     }
    }
