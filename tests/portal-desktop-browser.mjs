@@ -7,8 +7,10 @@ import {evaluateStudentReadiness,readinessGuide} from '../supabase/functions/rea
 import {summarize,suggestedTasks} from '../supabase/functions/student-weekly-report/report.mjs';
 
 const bases={before:process.env.PORTAL_BASELINE_URL||'http://127.0.0.1:8766',after:process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765'};
+// QR is a pre-auth entry, not an authenticated page and has no base revision.
+// Its before/after login component comparison runs in portal-qr-browser.mjs.
 const roots=['.','admin','alumni','notion'];
-const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file));
+const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file)).filter(file=>file!=='qr.html');
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});

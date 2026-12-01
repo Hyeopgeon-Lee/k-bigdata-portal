@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head><style id="learning-lock">
+body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
+#learning-notice{position:fixed;inset:0;margin:0;display:grid;place-items:center;background:#f7f9fc;color:transparent;font-size:0;line-height:0;z-index:1}
+#learning-notice a{display:none}
+#learning-notice::after{content:"";width:32px;height:32px;border:3px solid #dce6f3;border-top-color:#245791;border-radius:50%;animation:portal-loading-spin .8s linear infinite,portal-loading-appear .18s .4s both}
+@keyframes portal-loading-spin{to{transform:rotate(360deg)}}
+@keyframes portal-loading-appear{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#learning-notice::after{animation:none;opacity:1}}
+</style><noscript><style>
+#learning-notice{position:static;display:block;padding:32px 20px;color:#23415f;font-size:16px;line-height:1.6}
+#learning-notice::after{display:none}
+#learning-notice a{display:inline}
+</style></noscript>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0b1739">
+<title>서비스 접속 | 빅데이터소프트웨어공학과 통합 포털</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css?v=20261112-page-intro-2">
+<link rel="stylesheet" href="css/portal-ux.css?v=20261112-page-intro-2">
+<style>
+.qr-fallback{box-sizing:border-box;width:min(calc(100% - 24px),500px);margin:clamp(24px,6vh,72px) auto;padding:24px;border:1px solid #d9e3f3;border-radius:18px;background:white;color:#14223b}
+.qr-fallback h1{font-size:clamp(22px,4.8vw,29px);line-height:1.4;margin:0 0 12px}
+.qr-fallback p{line-height:1.65;margin:0 0 18px}
+.qr-links{display:grid;gap:10px}
+.qr-links a{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid #b9c9e1;border-radius:9px;color:#16356c;background:#f4f7fd;text-decoration:none;font-weight:700;padding:8px}
+.qr-links a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.qr-fallback[hidden],#learning-notice[hidden]{display:none!important}
+html:not([data-portal-access="approved"]) body > #qr-fallback:not([hidden]){visibility:visible!important;pointer-events:auto!important}
+</style>
+</head>
+<body data-page="qr">
+<p id="learning-notice" role="status">로그인 확인 중입니다. <a href="/index.html">포털 메인</a></p>
+<main id="qr-fallback" class="qr-fallback" hidden>
+<h1>포털 서비스 접속</h1>
+<p id="qr-fallback-message">로그인 서비스를 연결하지 못했습니다. 새로고침하거나 아래 서비스를 선택해 주세요.</p>
+<nav class="qr-links" aria-label="서비스 선택">
+<a href="/qr.html?service=help">학과 요청</a>
+<a href="/qr.html?service=alumni">졸업생 네트워크</a>
+<a href="/qr.html?service=room">프로젝트실 예약</a>
+<a href="/index.html">포털 메인</a>
+</nav>
+</main>
+<noscript><style>#learning-notice{display:none!important}html:not([data-portal-access="approved"]) body>noscript{display:block!important;visibility:visible!important;pointer-events:auto!important;padding:24px}</style><p>포털을 이용하려면 JavaScript를 활성화해 주세요. <a href="/index.html">포털 메인</a></p></noscript>
+<script type="module" src="js/portal-qr-entry.mjs?v=20261201-qr-1" onerror="document.getElementById('learning-lock')?.remove();document.getElementById('learning-notice').hidden=true;document.getElementById('qr-fallback').hidden=false"></script>
+</body>
+</html>

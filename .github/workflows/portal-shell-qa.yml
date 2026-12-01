@@ -2,9 +2,9 @@ name: Shared portal shell QA
 on:
   push:
     branches: [main]
-    paths: ['**/*.html', 'css/**', 'js/**', 'data/ncp-*.js', 'scripts/build-portal-shell.mjs', 'scripts/portal-shell-template.mjs', 'tests/portal-shell*', 'tests/ncp-source-audit.test.mjs', 'tests/portal-auth.test.mjs', 'supabase/functions/admin-delete-student/**', '.github/workflows/portal-shell-qa.yml']
+    paths: ['**/*.html', 'css/**', 'js/**', 'data/ncp-*.js', 'scripts/build-portal-shell.mjs', 'scripts/portal-shell-template.mjs', 'tests/portal-shell*', 'tests/ncp-source-audit.test.mjs', 'tests/portal-auth.test.mjs', 'tests/portal-qr*', 'supabase/functions/admin-delete-student/**', '.github/workflows/portal-shell-qa.yml']
   pull_request:
-    paths: ['**/*.html', 'css/**', 'js/**', 'scripts/build-portal-shell.mjs', 'scripts/portal-shell-template.mjs', 'tests/portal-shell*', 'tests/portal-auth.test.mjs', 'supabase/functions/admin-delete-student/**', '.github/workflows/portal-shell-qa.yml']
+    paths: ['**/*.html', 'css/**', 'js/**', 'scripts/build-portal-shell.mjs', 'scripts/portal-shell-template.mjs', 'tests/portal-shell*', 'tests/portal-auth.test.mjs', 'tests/portal-qr*', 'supabase/functions/admin-delete-student/**', '.github/workflows/portal-shell-qa.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,7 @@ jobs:
           node tests/ncp-source-audit.test.mjs
           node --check js/portal-navigation.js
           node tests/portal-auth.test.mjs
+          node --test tests/portal-qr.test.mjs
           node tests/learning-tracking.test.mjs
           node --check js/room.js
           node tests/room-integration.test.mjs
@@ -47,10 +48,13 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/portal-shell-server.log 2>&1 &
           node tests/portal-shell-browser.mjs
           node tests/practical-actions-browser.mjs
+          node tests/portal-qr-browser.mjs
       - name: Upload computed styles, failures and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: portal-shell-${{ matrix.engine }}
-          path: ui-screenshots/portal-shell/
+          path: |
+            ui-screenshots/portal-shell/
+            ui-screenshots/qr/
           if-no-files-found: error
