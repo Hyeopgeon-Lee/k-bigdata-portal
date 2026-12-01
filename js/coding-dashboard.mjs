@@ -1,4 +1,4 @@
-import {createLearningDashboard} from "./learning-dashboard.mjs?v=20261201-cleanup-2";
+import {createLearningDashboard} from "./learning-dashboard.mjs?v=20261201-copy-v1";
 export function mountCodingDashboard({questions,labels,openList,openSet,loadQuestion}){
  const main=document.querySelector("main"),nav=document.createElement("nav"),panel=document.createElement("section");
  nav.className="coding-dashboard-nav";nav.setAttribute("aria-label","기초학습 메뉴");
