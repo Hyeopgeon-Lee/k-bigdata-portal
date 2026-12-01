@@ -76,7 +76,7 @@ export async function compileJavaGc(
     return { success: false, stdout: "", stderr, diagnostics };
   }
   if (!compiled) throw new Error("Java compilation failed without source diagnostics.");
-  const mainClass = compiler.findEntryClass(request.entry);
+  const mainClass = request.mainClass ?? compiler.findEntryClass(request.entry);
   if (!mainClass) throw new Error(`Java entry '${request.entry}' did not emit its named class.`);
   const generated = compiler.generateWebAssembly({
     mainClass,
