@@ -7,7 +7,7 @@ import {services,serviceKind} from "../js/services.js";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=p=>readFileSync(path.join(root,p),"utf8");
-const pages=["index.html","detail.html","contact.html","alumni.html","admin.html","jobs.html","job-detail.html","job-submit.html","news.html","news-detail.html","news-submit.html"];
+const pages=["index.html","detail.html","contact.html","alumni.html","admin.html","jobs.html","job-detail.html","job-submit.html","news.html","news-detail.html","news-submit.html","events.html"];
 const actions={
  "js/app.js":["home"],"js/detail.js":["alumniDetail"],"js/contact.js":["contact"],
  "js/alumni.js":["myAlumniProfile","saveMyAlumniProfile"],"js/jobs.js":["jobs"],"js/job-submit.js":["verifyJobAlumni","submitJob"],
@@ -23,6 +23,10 @@ assert.match(bridge,/storageKey:"kbigdata-portal-auth-v1"/,"uses same portal aut
 assert.match(bridge,/\.alumni_source_id/,"prefills legacy account identifier");
 assert.match(bridge,/profile.enrollment_status==="early_employment"&&!!sourceId/,"linked early-employed students may enter alumni service");
 assert.match(bridge,/alumniPortalAuth="approved"/,"releases page after successful auth");
+assert.match(bridge,/alumniPortalAuth="blocked"/,"failed authorization keeps content blocked");
+assert.match(bridge,/location\.replace\(new URL\("\.\.\/\.\.\/index\.html",import\.meta\.url\)\.href\)/,"direct fixed portal redirect without an intermediate card");
+assert.match(read("alumni/css/portal-bridge.css"),/html:not\(\[data-alumni-portal-auth="approved"\]\)/,"content hidden before successful authorization");
+assert.doesNotMatch(read("alumni/css/portal-bridge.css"),/alumni-portal-gate-card/,"obsolete interstitial style removed");
 const cfg=read("alumni/js/config.js");
 assert.match(cfg,/https:\/\/zjsindkakjfzmjgrkaou\.supabase\.co\/functions\/v1\/alumni-network-api/,"Supabase endpoint configured");
 assert.doesNotMatch(cfg,/script\.google\.com/,"new portal no longer calls Apps Script");
@@ -97,12 +101,14 @@ assert.match(read("alumni/js/portal-bridge.mjs"),/window\.alumniPortalClient=cli
 for(const name of pages){
  const html=read("alumni/"+name);
  if(name==="admin.html"){assert.match(html,/location.replace\(/);assert.match(html,/admin\/alumni.html/);continue;}
- assert.match(html,/id="alumni-portal-gate"/,"secure portal login gate "+name);
+ assert.doesNotMatch(html,/alumni-portal-gate/,"no intermediate login card "+name);
+ assert.match(html,/<noscript>/,"script-disabled fallback "+name);
+ assert.match(html,/onerror="location\.replace\('\.\.\/index\.html'\)"/,"module load failure redirects "+name);
  assert.doesNotMatch(html,/alumni-portal-top/,"duplicate navy menu removed "+name);
  assert.match(html,/href="\.\.\/index\.html" data-portal-site>포털 홈<\/a>/,"white header has portal home "+name);
  assert.match(html,/href="\.\.\/mypage\.html">마이페이지<\/a>/,"white header has my page "+name);
  assert.match(html,/<nav class="site-nav"/,"white header retains its menu "+name);
- assert.match(html,/css\/portal-bridge\.css\?v=20261113-remove-dark-nav-1/,"mobile stylesheet cache refreshed "+name);
+ assert.match(html,/css\/portal-bridge\.css\?v=20261201-silent-auth-1/,"mobile stylesheet cache refreshed "+name);
  assert.match(html,/js\/portal-bridge\.mjs\?v=/,"auth bridge included "+name);
  assert.match(html,/<meta name="robots" content="noindex,nofollow,noarchive">/,"private portal search policy "+name);
  for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){
@@ -130,4 +136,4 @@ for(const p of ["index.html","services.html","recruit.html"]){
  assert.doesNotMatch(html,/href="https:\/\/alumni\.k-bigdata\.kr\/" data-nav-id="alumni"/,"no external Alumni tab in "+p);
 }
 assert.ok(read("scripts/build-portal-shell.mjs").includes("'alumni'"),"generator excludes namespaced alumni HTML pages");
-console.log("PASS: 11 preserved Alumni Network pages, all assets, API operations, portal login and internal navigation");
+console.log("PASS: preserved Alumni Network pages, all assets, API operations, portal login and internal navigation");
