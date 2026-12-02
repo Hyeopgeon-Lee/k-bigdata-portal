@@ -28,7 +28,7 @@ function parity(a,b,selectors){
  for(const sel of selectors){
   assert.deepEqual(a[sel].style,b[sel].style,"computed style "+sel);
   // Text lengths can change heights but the common card/control columns must match.
-  if(!sel.includes('quiz-title')&&!sel.includes('quiz-badge'))assert.ok(Math.abs(a[sel].width-b[sel].width)<=2,"width parity "+sel+" "+a[sel].width+"/"+b[sel].width);
+  if(sel!=='.written-common-nav .button'&&!sel.includes('quiz-title')&&!sel.includes('quiz-badge'))assert.ok(Math.abs(a[sel].width-b[sel].width)<=2,"width parity "+sel+" "+a[sel].width+"/"+b[sel].width);
  }
 }
 const listSelectors=['.written-common-nav','.written-common-nav .button','.question-browser','.qb-controls','.qb-search input','.qb-list','.qb-list li button'];
@@ -56,7 +56,11 @@ try{
   assert.equal(await page.locator('.question-browser').isVisible(),false);
   await page.locator('#spring-subject').click();
   await page.locator('.qb-list li button').first().waitFor({state:'visible'});
-  assert.equal(await page.locator('#spring-quiz-nav [data-view]').count(),5);
+  const tabs=page.locator('#spring-quiz-nav [data-view]');
+  assert.deepEqual(await tabs.allTextContents(),['전체 문제','오답노트','학습현황']);
+  const tabRects=await tabs.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};}));
+  assert.ok(tabRects.every(r=>r.top===tabRects[0].top&&Math.abs(r.width-tabRects[0].width)<=1&&r.height>=44),'three equal-width tabs on one row at '+width);
+  assert.equal(await page.locator('#spring-quiz-nav [data-view=random],#spring-quiz-nav [data-view=mock-lobby]').count(),0);
   assert.equal(await page.locator('.qb-list li button').count(),10);
   assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'41문제');
   assert.ok(await noOverflow(page),'list overflow '+width);
@@ -92,6 +96,10 @@ try{
   // Every registered question is reachable in sequence without leaking any answer or explanatory content.
   for(let i=0;i<41;i++){
    assert.equal(await page.locator('.solve-question').textContent(),springQuestions[i].stem);
+   const reportUrl=new URL(await page.locator('.quiz-action--report').getAttribute('href'));
+   assert.equal(reportUrl.pathname,'/help.html');
+   assert.equal(reportUrl.searchParams.get('source'),'major-quiz');
+   assert.equal(reportUrl.searchParams.get('id'),springQuestions[i].id);
    assert.deepEqual(await page.locator('.written-choice span:last-child').allTextContents(),springQuestions[i].options);
    assert.equal(await page.locator('.written-choice').count(),4);
    assert.equal(await page.locator('.written-choice.is-answer,#result-heading').count(),0);
@@ -131,23 +139,41 @@ try{
   assert.match(await page.locator('.quiz-feedback').innerText(),/정답입니다/);
   await page.locator('#spring-quiz-nav [data-view=wrong]').click();
   assert.match(await page.locator('#bank-content').innerText(),/오답 문제가 없습니다/);
-  await page.locator('#spring-quiz-nav [data-view=random]').click();
-  await page.locator('#practice-count').selectOption('5');
-  await page.locator('[data-action=start-random]').click();
+  // Retain the list's existing quick random exercise action, not a separate settings tab.
+  await page.locator('#spring-quiz-nav [data-view=bank]').click();
+  await page.locator('.qb-random').click();
+  assert.match(await page.locator('.quiz-counter').innerText(),/1 \/ 10/);
   const seen=new Set();
-  for(let i=0;i<5;i++){seen.add(await page.locator('.solve-question').textContent());if(i<4)await page.locator('[data-action=next]').click();}
-  assert.equal(seen.size,5);
-  await page.locator('#spring-quiz-nav [data-view=mock-lobby]').click();
-  await page.locator('#practice-count').selectOption('5');await page.locator('[data-action=start-mock]').click();
-  assert.equal(await page.locator('.written-question-numbers button').count(),5);
-  await page.locator('.written-choice').first().click();
-  assert.equal(await page.locator('.is-answer,.quiz-feedback').count(),0);
-  await page.locator('[data-action=mock-next]').click();
-  await page.locator('.written-choice').nth(1).click();
-  page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=mock-submit]').click();
-  assert.equal(await page.locator('.mock-review-item').count(),5);
-  assert.ok(!/힌트|해설/.test(await page.locator('#bank-content').innerText()));
-  assert.ok(await noOverflow(page),'mock result overflow '+width);
+  for(let i=0;i<10;i++){seen.add(await page.locator('.solve-question').textContent());if(i<9)await page.locator('[data-action=next]').click();}
+  assert.equal(seen.size,10);
+  // Click the actual issue-report action in an isolated authenticated page.
+  const reportPage=await context.newPage();
+  reportPage.on('pageerror',error=>errors.push(error.message));
+  await reportPage.goto(base+'/major-quiz.html?id='+springQuestions[1].id+'#spring');
+  await reportPage.locator('.quiz-action--report').click();
+  await reportPage.locator('[data-help-panel=new]').waitFor({state:'visible'});
+  assert.equal(await reportPage.locator('[data-help-tab=new]').getAttribute('aria-selected'),'true');
+  assert.equal(await reportPage.locator('[data-help-panel=my]').isVisible(),false);
+  const form=reportPage.locator('#help-create-form');
+  assert.equal(await form.locator('[name=category]').inputValue(),'학습문제 오류 신고');
+  assert.equal(await form.locator('[name=location]').inputValue(),'온라인 포털');
+  assert.equal(await form.locator('[name=title]').inputValue(),'[전공퀴즈 스프링 오류] '+springQuestions[1].id);
+  const content=await form.locator('[name=content]').inputValue();
+  assert.ok(content.includes('문제 ID: '+springQuestions[1].id)&&content.includes(base+'/major-quiz.html?id='+springQuestions[1].id+'#spring')&&content.endsWith('오류 내용:\n'));
+  assert.ok(await noOverflow(reportPage),'report form overflow '+width);
+  if(screenshotDir)await reportPage.screenshot({path:screenshotDir+'/spring-report-'+width+'.png',fullPage:true});
+  if(width===390){
+   await reportPage.goto(base+'/help.html');
+   await reportPage.locator('#help-body').waitFor({state:'visible'});
+   assert.equal(await reportPage.locator('[data-help-tab=my]').getAttribute('aria-selected'),'true');
+   await reportPage.goto(base+'/help.html?source=coding&id=JAVA-001');
+   await reportPage.locator('[data-help-panel=new]').waitFor({state:'visible'});
+   assert.equal(await reportPage.locator('[name=title]').inputValue(),'[기초학습 오류] JAVA-001');
+   await reportPage.goto(base+'/help.html?source=major-quiz&id=invalid%2Fpath');
+   await reportPage.locator('#help-body').waitFor({state:'visible'});
+   assert.equal(await reportPage.locator('[data-help-tab=my]').getAttribute('aria-selected'),'true');
+  }
+  await reportPage.close();
   await page.locator('#spring-quiz-nav [data-view=progress]').click();
   page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=reset]').click();
   assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'0 / 41');
@@ -155,4 +181,4 @@ try{
   await context.close();
  }
 }finally{await browser.close();if(screenshotDir)writeFileSync(screenshotDir+'/computed-parity.json',JSON.stringify(metrics,null,2));}
-console.log('PASS: same written list and detail computed styles, 41 questions, pagination, filters, navigation, grading, random, mock, wrong review, progress, no hints/solutions at five widths.');
+console.log('PASS: same written list and detail computed styles, 41 questions, pagination, filters, three tabs, navigation, grading, quick random, wrong review, progress, prefilled error report form, no hints/solutions at five widths.');
