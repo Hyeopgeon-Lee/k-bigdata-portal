@@ -29,17 +29,18 @@ export async function renderUnifiedUsers(ctx){
  for(const [name,choices] of [["status",statusList],["attention",attentionList],["approval",approvalList]]){const value=query.get(name);if(choices.some(([v])=>v===value))state[name]=value;}
  const rpc=async(name,args={})=>{const {data,error}=await client.rpc(name,args);if(error)throw error;return data;};
  const notice=(node,message,error=false)=>{if(node){node.textContent=message;node.dataset.error=String(error);}};
- let generation=0, selected=null, listResult=null, detailTab="profile", days=30, invalidateList=()=>{}, returnToTransfer=false;
+ let generation=0, selected=null, listResult=null, detailTab="profile", days=30, invalidateList=()=>{}, transferOpened=false;
  const transferState={cohort:"second",year:"",status:"all",search:"",page:1,result:null};
+ const view=query.get("view")||"students";
  stopGrade?.();stopGrade=ui.onGrade(value=>{state.grade=value;state.page=1;if(query.has("grade"))query.set("grade",value);listResult=null;if(!selected){const grade=$("#users-grade");if(grade)grade.value=value;invalidateList();}});
- const goList=()=>{selected=null;query.delete("user");history.replaceState(null,"",location.pathname+"?"+query.toString());return list();};
+ const clearUser=()=>{selected=null;query.delete("user");history.replaceState(null,"",location.pathname+"?"+query.toString());};
+ const goList=()=>{clearUser();return list();};
  const searchParam=query.get("user");
  async function list(){
   const ticket=++generation;selected=null;
   card("통합 사용자 관리",'<div class="users-layout"><p class="portal-auth-lead">학생과 졸업생의 계정·학적·학습·자격증·지도 현황을 관리합니다.</p>'+
     '<details class="admin-filter-detail"><summary>전체 학적 구성 및 빠른 분류</summary><div id="users-grade-chart"></div><div id="users-kpis" class="users-kpis" aria-label="전체 학적별 인원"><p>목록 조회 후 인원이 표시됩니다.</p></div></details>'+
-    '<div class="users-actions"><a class="users-link" href="accounts.html?view=approvals">가입 승인 요청</a><a class="users-link" href="alumni.html">졸업생 네트워크 관리</a><button type="button" id="users-stats">운영 통계 보기</button><button type="button" id="users-transfers" aria-expanded="false" aria-controls="users-transfer-panel">대학교 편입 현황</button></div>'+
-    '<section id="users-stats-panel" hidden></section><section id="users-transfer-panel" class="users-transfer-report" hidden aria-label="대학교 편입 현황"></section>'+
+    '<div class="users-actions"><a class="users-link" href="accounts.html?view=approvals">가입 승인 요청</a><a class="users-link" href="alumni.html">졸업생 네트워크 관리</a><a class="users-link" id="users-stats" href="accounts.html?view=statistics">운영 통계 보기</a><a class="users-link" id="users-transfers" href="accounts.html?view=transfers">대학교 편입 현황</a></div>'+
     '<form id="users-query-form"><div class="admin-main-filter">'+field("search","사용자 검색",state.search,"search",'id="users-search" placeholder="이름 · 학번 · 이메일 · 연락처" autocomplete="off"')+
     select("status","학적 상태",statusList,state.status,'id="users-status"')+'</div><details class="admin-filter-detail"'+(state.approval!=="all"||state.attention!=="all"||state.type!=="all"?' open':'')+'><summary>상세 검색 조건</summary><div class="users-filters">'+
     select("grade","학년",[["","전체 학년"],["1","1학년"],["2","2학년"]],state.grade,'id="users-grade"')+
@@ -64,31 +65,7 @@ export async function renderUnifiedUsers(ctx){
   $("#users-prev").onclick=()=>{if(listResult&&state.page>1){state.page--;void reload();}};
   $("#users-next").onclick=()=>{if(listResult&&state.page*25<(listResult.total||0)){state.page++;void reload();}};
   $("#users-kpis").onclick=e=>{const b=e.target.closest("button[data-filter]");if(!b)return;const f=b.dataset.filter;state.status=f.startsWith("grade")?"enrolled":["academic","mail_failed","pending"].includes(f)?"all":f;state.grade=f.startsWith("grade")?f.slice(-1):ui.getGrade();state.attention=["academic","mail_failed"].includes(f)?f:"all";state.approval=f==="pending"?"pending":"all";state.type="all";state.page=1;ui.setGrade(state.grade);for(const n of filters)$("#users-"+n).value=state[n];invalidateList();};
-  $("#users-table").onclick=e=>{const b=e.target.closest("button[data-user]");if(b){returnToTransfer=false;selected=b.dataset.user;detailTab="profile";detail(selected);}};
-  $("#users-transfers").onclick=()=>{
-   const panel=$("#users-transfer-panel"),toggle=$("#users-transfers");
-   panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));
-   if(!panel.hidden){Object.assign(transferState,{cohort:"second",year:"",status:"all",search:"",page:1,result:null});renderTransferReport(panel);}
-  };
-  $("#users-stats").onclick=async()=>{
-   const panel=$("#users-stats-panel");if(!panel.hidden){panel.hidden=true;return;}
-   panel.hidden=false;panel.textContent="운영 통계 조회 중…";
-   try{
-    if(state.grade){
-     const args={p_status:"enrolled",p_grade:Number(state.grade),p_type:"student",p_approval:"approved",p_page:1,p_size:1};
-     const [cohort,plan,active,cert]=await Promise.all([rpc("admin_user_list",args),...["no_plan","inactive","no_cert"].map(p_attention=>rpc("admin_user_list",{...args,p_attention}))]);
-     if(ticket!==generation)return;
-     ui.renderBars(panel,ui.gradeLabel(state.grade)+" · 재학생 운영 지표",[
-      ["승인된 재학생",cohort.total],["이번 주 계획 등록",cohort.total-plan.total],["최근 7일 학습 기록",cohort.total-active.total],["확인된 최종합격 자격증",cohort.total-cert.total]
-     ],{unit:"명",caption:"선택 학년 승인 재학생 기준"});
-    }else{
-     const x=await rpc("admin_user_statistics");if(ticket!==generation)return;
-     ui.renderBars(panel,"전체 학과 운영 지표",[
-      ["승인된 재학생",x.enrolled],["이번 주 계획 등록",x.plan],["최근 7일 문제풀이",x.active_learning],["확인된 자격증 취득 학생",x.certified],["조기취업 상태",x.early],["동문 등록",x.alumni_registered],["가입 승인 대기",x.pending],["승인메일 실패",x.mail_failed]
-     ],{unit:"명",caption:"학습·계획·자격증 지표는 승인된 재학생 기준입니다."});
-    }
-   }catch{panel.textContent="운영 통계를 불러오지 못했습니다.";}
-  };
+  $("#users-table").onclick=e=>{const b=e.target.closest("button[data-user]");if(b){selected=b.dataset.user;detailTab="profile";detail(selected);}};
   function displayResult(result){
    const c=result.counts||{};
    const kpis=[["grade1","1학년",c.grade1],["grade2","2학년",c.grade2],["early_employment","조기취업",c.early_employment],["leave","휴학",c.leave],["graduated","졸업",c.graduated],["withdrawn","자퇴",c.withdrawn],["pending","승인 대기",c.pending],["academic","학적 요청",c.requests],["mail_failed","메일 실패",c.mail_failed]];
@@ -118,7 +95,60 @@ export async function renderUnifiedUsers(ctx){
    finally{if(ticket===generation&&run===sequence)$("#users-query").disabled=false;}
   }
   if(listResult)displayResult(listResult);
-  if(returnToTransfer){returnToTransfer=false;$("#users-transfer-panel").hidden=false;$("#users-transfers").setAttribute("aria-expanded","true");renderTransferReport($("#users-transfer-panel"),true);}
+ }
+ const directoryBack='<div class="users-actions"><a class="users-link" href="accounts.html?view=students">← 통합 사용자 관리</a></div>';
+ async function statistics(){
+  const ticket=++generation;selected=null;
+  card("운영 통계",'<div class="users-layout">'+directoryBack+'<p class="users-note">학년을 선택하여 학과 운영 지표를 확인합니다.</p><div class="users-actions"><button type="button" id="statistics-query">조회</button></div><section id="users-stats-panel" aria-live="polite"></section></div>');
+  $(".portal-auth-card").classList.add("users-card");
+  const panel=$("#users-stats-panel"),button=$("#statistics-query");
+  let sequence=0;
+  invalidateList=()=>{sequence++;button.disabled=false;panel.textContent="학년을 선택하고 조회 버튼을 눌러주세요.";};
+  async function load(){
+   const run=++sequence,grade=state.grade;
+   button.disabled=true;panel.textContent="운영 통계 조회 중…";
+   const current=()=>ticket===generation&&run===sequence;
+   try{
+    if(grade){
+     const args={p_status:"enrolled",p_grade:Number(grade),p_type:"student",p_approval:"approved",p_page:1,p_size:1};
+     const [cohort,plan,active,cert]=await Promise.all([rpc("admin_user_list",args),...["no_plan","inactive","no_cert"].map(p_attention=>rpc("admin_user_list",{...args,p_attention}))]);
+     if(!current())return;
+     ui.renderBars(panel,ui.gradeLabel(grade)+" · 재학생 운영 지표",[
+      ["승인된 재학생",cohort.total],["이번 주 계획 등록",cohort.total-plan.total],["최근 7일 학습 기록",cohort.total-active.total],["확인된 최종합격 자격증",cohort.total-cert.total]
+     ],{unit:"명",caption:"선택 학년 승인 재학생 기준"});
+    }else{
+     const x=await rpc("admin_user_statistics");if(!current())return;
+     ui.renderBars(panel,"전체 학과 운영 지표",[
+      ["승인된 재학생",x.enrolled],["이번 주 계획 등록",x.plan],["최근 7일 문제풀이",x.active_learning],["확인된 자격증 취득 학생",x.certified],["조기취업 상태",x.early],["동문 등록",x.alumni_registered],["가입 승인 대기",x.pending],["승인메일 실패",x.mail_failed]
+     ],{unit:"명",caption:"학습·계획·자격증 지표는 승인된 재학생 기준입니다."});
+    }
+   }catch{if(current())panel.textContent="운영 통계를 불러오지 못했습니다. 다시 조회해 주세요.";}
+   finally{if(current())button.disabled=false;}
+  }
+  button.onclick=load;await load();
+ }
+ function transfers(restore=false){
+  ++generation;selected=null;invalidateList=()=>{};
+  card("대학교 편입 현황",'<div class="users-layout">'+directoryBack+'<section id="users-transfer-panel" class="users-transfer-report" aria-label="대학교 편입 현황"></section></div>');
+  $(".portal-auth-card").classList.add("users-card");
+  transferOpened=true;renderTransferReport($("#users-transfer-panel"),restore);
+ }
+ function transferInfo(t){
+  return '<h3>대학교 편입 정보</h3><p class="users-note">회원 본인이 마이페이지에서 등록한 정보입니다.</p>'+
+   (t?'<div class="users-data-grid">'+[["편입 상태",transferLabel(t.transfer_status)],["대학교명",t.university],["학과명",t.department],["최종 수정",datetime(t.updated_at)]].map(([n,v])=>'<div><small>'+esc(n)+'</small><strong>'+val(v)+'</strong></div>').join("")+'</div>':'<p class="users-empty">현재 편입 정보 등록 대상이 아닙니다.</p>');
+ }
+ async function transferDetail(id){
+  const ticket=++generation;selected=id;
+  query.set("view","transfers");query.set("user",id);history.replaceState(null,"",location.pathname+"?"+query.toString());
+  card("대학교 편입 상세",'<div class="users-layout"><div class="users-actions"><button type="button" id="users-back" class="users-secondary">← 편입 현황</button></div><div id="user-heading" class="users-detail-header">편입 정보 조회 중…</div><div id="user-detail-panel" aria-live="polite"></div></div>');
+  $(".portal-auth-card").classList.add("users-card");
+  $("#users-back").onclick=()=>{clearUser();transfers(transferOpened);};
+  try{
+   const x=await rpc("admin_university_transfers",{p_user_id:id});if(ticket!==generation)return;
+   const t=x.rows?.[0];
+   $("#user-heading").innerHTML=t?'<div><strong>'+val(t.full_name)+'</strong><p>'+roleText(t)+' · '+val(t.student_no||t.graduation_year)+'</p></div>':'';
+   $("#user-detail-panel").innerHTML=transferInfo(t);
+  }catch{if(ticket===generation){$("#user-heading").textContent="";$("#user-detail-panel").textContent="편입 정보를 불러오지 못했습니다. 목록에서 다시 시도해 주세요.";}}
  }
  function identity(p){
   return '<strong>'+val(p.full_name)+'</strong><small class="users-sub">'+val(p.student_no||(p.graduation_year?p.graduation_year+"년 졸업":"학번 미등록"))+'</small>';
@@ -128,7 +158,7 @@ export async function renderUnifiedUsers(ctx){
  }
  function renderTransferReport(panel,restore=false){
   const cohortOptions=[["second","2학년"],["graduated","졸업생"],["all","전체 등록 대상"]];
-  panel.innerHTML='<h3>대학교 편입 현황</h3><p class="users-note">2학년(조기취업 포함)과 졸업생의 본인 입력 기준입니다. 미등록과 편입 계획 없음은 별도로 집계합니다.</p>'+
+  panel.innerHTML='<p class="users-note">2학년(조기취업 포함)과 졸업생의 본인 입력 기준입니다. 미등록과 편입 계획 없음은 별도로 집계합니다.</p>'+
    '<form id="transfer-report-filter" class="users-filters">'+
    select("cohort","대상",cohortOptions,transferState.cohort)+
    select("year","졸업년도",[["","전체 졸업년도"],...(transferState.result?.years||[]).map(y=>[String(y),y+"년"])],transferState.year)+
@@ -174,7 +204,7 @@ export async function renderUnifiedUsers(ctx){
   form.onsubmit=e=>{e.preventDefault();for(const n of ["cohort","year","status","search"])transferState[n]=fields[n].value;transferState.page=1;void loadTransfers();};
   prev.onclick=()=>{if(transferState.result&&transferState.page>1){transferState.page--;void loadTransfers();}};
   next.onclick=()=>{if(transferState.result&&transferState.page<pages){transferState.page++;void loadTransfers();}};
-  find("#transfer-report-table").onclick=e=>{const b=e.target.closest("button[data-transfer-user]");if(b){returnToTransfer=true;detailTab="transfer";void detail(b.dataset.transferUser);}};
+  find("#transfer-report-table").onclick=e=>{const b=e.target.closest("button[data-transfer-user]");if(b){void transferDetail(b.dataset.transferUser);}};
   if(restore&&transferState.result)display(transferState.result);else if(restore)meta.textContent="조회 조건을 선택하고 조회 버튼을 눌러주세요.";else void loadTransfers();
  }
  async function detail(id){
@@ -197,11 +227,7 @@ export async function renderUnifiedUsers(ctx){
     if(ticket!==generation||run!==tabSequence)return;
     const p=profileData.profile;
     if(tab==="profile")renderProfile(panel,p,x);
-    else if(tab==="transfer"){
-     const t=x.rows?.[0];
-     panel.innerHTML='<h3>대학교 편입 정보</h3><p class="users-note">회원 본인이 마이페이지에서 등록한 정보입니다.</p>'+
-      (t?'<div class="users-data-grid">'+[["편입 상태",transferLabel(t.transfer_status)],["대학교명",t.university],["학과명",t.department],["최종 수정",datetime(t.updated_at)]].map(([n,v])=>'<div><small>'+esc(n)+'</small><strong>'+val(v)+'</strong></div>').join("")+'</div>':'<p class="users-empty">현재 편입 정보 등록 대상이 아닙니다.</p>');
-    }
+    else if(tab==="transfer")panel.innerHTML=transferInfo(x.rows?.[0]);
     else if(tab==="learning")renderLearning(panel,x);
     else if(tab==="study")renderStudy(panel,x);
     else if(tab==="certifications")panel.innerHTML='<h3>등록 자격증</h3>'+table(["자격증","취득 상태","확인 상태","필기일","최종일"],x.items.map(c=>[val(c.certificate_name),label(c.pass_status),label(c.verification_status),date(c.written_pass_date),date(c.final_pass_date)]))+'<a class="users-link" href="certifications.html">전체 자격증 확인·승인 관리 ↗</a>';
@@ -284,5 +310,11 @@ export async function renderUnifiedUsers(ctx){
    '<h3>동문 연락 요청</h3>'+table(["요청자","분야","제목","상태","요청일","발송일"],x.contacts.map(r=>[val(r.requester_name),val(r.category),val(r.subject),val(r.status),datetime(r.created_at),datetime(r.sent_at)]))+'<a class="users-link" href="alumni.html">동문 네트워크 관리 ↗</a>';
   }
  }
- if(searchParam&&/^[0-9a-f-]{36}$/i.test(searchParam))await detail(searchParam);else await list();
+ const validUser=searchParam&&/^[0-9a-f-]{36}$/i.test(searchParam);
+ if(view==="transfers"){
+  // The report owns its cohort filter. No general-user filters or shared grade UI are mounted.
+  document.querySelector(".admin-grade-panel")?.remove();
+  if(validUser)await transferDetail(searchParam);else transfers();
+ }else if(view==="statistics")await statistics();
+ else if(validUser)await detail(searchParam);else await list();
 }

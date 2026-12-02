@@ -302,3 +302,6 @@
  .alumni-admin .mail-history-record-result{justify-items:start;flex:auto}
  .alumni-admin .mail-history-record-counts{gap:12px}
 }
+
+/* A selected alumni workspace owns its controls; hidden flex/grid controls must not leak. */
+.alumni-admin :is(#admin-filter-panel,.admin-create-actions,.admin-create-panel,.admin-utilities)[hidden],.alumni-admin :is(.admin-create-actions,.admin-utilities)>button[hidden]{display:none!important}
