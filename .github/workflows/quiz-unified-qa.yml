@@ -17,6 +17,71 @@ on:
       - "tests/coding-page.test.mjs"
       - "tests/coding-page-browser.mjs"
       - ".github/workflows/quiz-unified-qa.yml"
+      - "js/interview-ui.js"
+      - "js/learning-ui.js"
+      - "js/written-exam-ui.mjs"
+      - "js/industrial-written-ui.js"
+      - "js/engineer-written-ui.js"
+      - "js/major-quiz.js"
+      - "css/interview.css"
+      - "css/learning.css"
+      - "css/practical.css"
+      - "css/coding.css"
+      - "css/ncp-quiz.css"
+      - "css/written-exam.css"
+      - "css/major-quiz.css"
+      - "css/style.css"
+      - "css/portal-ux.css"
+      - "css/portal-navigation.css"
+      - "interview.html"
+      - "industrial-written.html"
+      - "engineer-written.html"
+      - "major-quiz.html"
+      - "tests/portal-learning-design-browser.mjs"
+      - "tests/fixtures/portal-learning-design-contract.json"
+      - "tests/fixtures/approved-student.mjs"
+      - "tests/interview-practice-record-browser.mjs"
+  pull_request:
+    paths:
+      - "js/quiz-unified.js"
+      - "css/quiz-unified.css"
+      - "js/ncp-quiz.js"
+      - "js/practical-ui.js"
+      - "js/coding.js"
+      - "ncp.html"
+      - "practical.html"
+      - "coding.html"
+      - "tests/quiz-unified.test.mjs"
+      - "tests/quiz-unified-browser.mjs"
+      - "tests/ncp-sharing.test.mjs"
+      - "tests/practical-sharing.test.mjs"
+      - "tests/coding-page.test.mjs"
+      - "tests/coding-page-browser.mjs"
+      - ".github/workflows/quiz-unified-qa.yml"
+      - "js/interview-ui.js"
+      - "js/learning-ui.js"
+      - "js/written-exam-ui.mjs"
+      - "js/industrial-written-ui.js"
+      - "js/engineer-written-ui.js"
+      - "js/major-quiz.js"
+      - "css/interview.css"
+      - "css/learning.css"
+      - "css/practical.css"
+      - "css/coding.css"
+      - "css/ncp-quiz.css"
+      - "css/written-exam.css"
+      - "css/major-quiz.css"
+      - "css/style.css"
+      - "css/portal-ux.css"
+      - "css/portal-navigation.css"
+      - "interview.html"
+      - "industrial-written.html"
+      - "engineer-written.html"
+      - "major-quiz.html"
+      - "tests/portal-learning-design-browser.mjs"
+      - "tests/fixtures/portal-learning-design-contract.json"
+      - "tests/fixtures/approved-student.mjs"
+      - "tests/interview-practice-record-browser.mjs"
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,10 +116,16 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/quiz-unified.log 2>&1 &
           node tests/quiz-unified-browser.mjs
+      - name: Compare all seven learning services against industrial written
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/portal-learning-design.log 2>&1 &
+          node tests/portal-learning-design-browser.mjs
       - name: Attach 390px and 1440px comparison screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unified-quiz-mobile-desktop
-          path: ui-screenshots/quiz-unified
+          path: |
+            ui-screenshots/quiz-unified
+            ui-screenshots/portal-learning-design
           if-no-files-found: ignore

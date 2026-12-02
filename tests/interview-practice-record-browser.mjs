@@ -15,6 +15,9 @@ try {
   await page.goto(base+'/interview.html?id=DS-001',{waitUntil:'domcontentloaded'});
   const mark=page.locator('[data-action="toggle-practiced"]');
   await mark.waitFor({state:'visible'});
+  await page.locator('.quiz-nav-jump').click();
+  assert.equal(await page.locator('.question-answer > summary').evaluate(el=>document.activeElement===el),true);
+  assert.equal(await page.locator('.question-answer').getAttribute('open'),null);
   await page.locator('.question-answer > summary').click();
   assert.equal(await page.evaluate(()=>window.__practiceRequests.length),0,'viewing model answer does not record completed practice');
   await mark.click();
@@ -41,7 +44,7 @@ try {
  await card.waitFor();
  assert.equal(await card.getAttribute('data-question-id'),'q14','legacy supplemental deep link remains valid');
  assert.match(await card.locator('h2').textContent(),/Queue와 Deque/);
- assert.ok(await card.locator('.badge').getByText('보충문항',{exact:true}).isVisible());
+ assert.ok(await card.locator('.quiz-badge').getByText('보충문항',{exact:true}).isVisible());
  await page.locator('.practice-progress [data-action="all"]').click();
  await page.waitForFunction(()=>document.querySelector('#list-status')?.textContent.includes('36문제 중'));
  await page.locator('#filter-panel > summary').click();
@@ -72,8 +75,8 @@ try {
   await card.waitFor();
   const id=await card.getAttribute('data-question-id');
   assert.ok(!ids.has(id),'no duplicate in random session');ids.add(id);
-  if(await card.locator('.badge').getByText('필수',{exact:true}).count())essentials++;
-  assert.equal(await card.locator('.badge').getByText('보충문항',{exact:true}).count(),0);
+  if(await card.locator('.quiz-badge').getByText('필수',{exact:true}).count())essentials++;
+  assert.equal(await card.locator('.quiz-badge').getByText('보충문항',{exact:true}).count(),0);
   assert.equal(await answer.getAttribute('open'),null);
   await answer.locator('summary').first().click();
   await page.locator('.interview-bottom [data-action="next"]').click();

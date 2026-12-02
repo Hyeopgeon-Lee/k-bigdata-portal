@@ -56,7 +56,7 @@ assert.equal(restoreInterviewState({...snapshot,session:{...snapshot.session,ids
 assert.equal(restoreInterviewState({...snapshot,mode:"PRACTICE_TEN",session:null},questions),null,"ten question view requires session");
 assert.equal(restoreInterviewState({...snapshot,mode:"PRACTICE_ONE",session:null,directId:sample[0].id},questions).direct.id,sample[0].id,"existing deep links restored");
 const html=renderInterviewQuestion(sample[0],true,{allowMark:true,practiced:false});
-const answerEnd=html.indexOf('</details>',html.indexOf('<details class="question-answer">'));
+const answerEnd=html.indexOf('</details>',html.indexOf('<details class="question-answer quiz-disclosure">'));
 const glossaryStart=html.indexOf('<details class="interview-more">');
 assert.ok(answerEnd>0&&glossaryStart>answerEnd,"technical definitions accessible independently of answer");
 assert.ok(html.includes('data-action="toggle-practiced"'));
