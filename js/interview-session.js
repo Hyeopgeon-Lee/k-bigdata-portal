@@ -22,7 +22,7 @@ export function interviewSessionStats(session) {
 export function serializeInterviewState({mode,direct,session,filters,limit,lastRandom,page=0,listScroll=0,activeId=""}) {
   return {
     version:2,mode,directId:direct?.id||null,
-    filters:{category:filters.category,job:filters.job,difficulty:filters.difficulty,query:filters.query},
+    filters:{category:filters.category,job:filters.job,difficulty:filters.difficulty,query:filters.query,priority:filters.priority||"전체"},
     limit,lastRandom,page,listScroll,activeId,
     session:session?{
       ids:session.items.map(q=>q.id),index:session.index,mode:session.mode,
@@ -64,7 +64,8 @@ export function restoreInterviewState(snapshot, questions) {
     category:typeof supplied.category==="string"?supplied.category:"전체",
     job:typeof supplied.job==="string"?supplied.job:"전체",
     difficulty:typeof supplied.difficulty==="string"?supplied.difficulty:"전체",
-    query:typeof supplied.query==="string"?supplied.query:""
+    query:typeof supplied.query==="string"?supplied.query:"",
+    priority:typeof supplied.priority==="string"?supplied.priority:"전체"
   };
   return {mode:snapshot.mode,direct:direct||null,session,filters,
     limit:Number.isInteger(snapshot.limit)&&snapshot.limit>=20&&snapshot.limit<=150?snapshot.limit:20,

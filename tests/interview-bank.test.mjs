@@ -1,17 +1,24 @@
 import assert from "node:assert/strict";
-import {questions,interviewGroups,interviewJobTags,matchesInterviewCategory,selectRandomQuestions,questionSearchText,interviewSources} from "../js/interview.js";
+import {questions,allInterviewQuestions,supplementaryQuestions,interviewPriorities,interviewGroups,interviewJobTags,matchesInterviewCategory,selectRandomQuestions,questionSearchText,interviewSources} from "../js/interview.js";
 import {renderInterviewQuestion,filterInterviewQuestions,interviewShareText} from "../js/interview-ui.js";
 import {readFileSync} from "node:fs";
 
-const expected={"자료구조·Java 컬렉션":9,"소프트웨어공학·협업":4,"Spring Boot·Backend":22,"AI·데이터 기초":16,"Java·객체지향":18,"데이터베이스·SQL":12,"네트워크·Web·HTTP":18,"운영체제·Linux":15,"Git·GitHub":7,"Docker·Kubernetes":19,"DevOps·Cloud Native·MSA":10};
+const expected={"Java·객체지향":22,"자료구조·알고리즘":10,"데이터베이스·SQL":22,"Spring Boot·MyBatis·JPA":25,"네트워크·HTTP·웹 보안":17,"운영체제·Linux":10,"Git·SW공학·테스트":10,"Docker·클라우드·DevOps":14,"Python·AI·빅데이터":15,"졸업작품·실무 경험":5};
 assert.equal(questions.length,150);
-assert.equal(interviewGroups.length,11);
+assert.equal(interviewGroups.length,10);
+assert.equal(supplementaryQuestions.length,36);
+assert.equal(allInterviewQuestions.length,186);
+assert.equal(new Set(allInterviewQuestions.map(q=>q.id)).size,186);
+assert.equal(new Set(allInterviewQuestions.map(q=>q.code)).size,186);
+assert.equal(new Set(allInterviewQuestions.map(q=>q.displayCode)).size,186);
+const baseline=JSON.parse(readFileSync(new URL("./portal-baseline.json",import.meta.url),"utf8"));
+for(const id of baseline.questions)assert.ok(allInterviewQuestions.some(q=>q.id===id),id+" historical link");
 assert.deepEqual(Object.fromEntries(interviewGroups.map(g=>[g,questions.filter(q=>q.group===g).length])),expected);
 assert.equal(new Set(questions.map(q=>q.id)).size,150);
 assert.equal(new Set(questions.map(q=>q.code)).size,150);
 assert.equal(new Set(questions.map(q=>q.question.normalize("NFKC").replace(/\s+/g,"").toLowerCase())).size,150);
-for(let i=1;i<=28;i++)assert.ok(questions.some(q=>q.id==="q"+i),"legacy link q"+i);
-for(const q of questions){
+for(let i=1;i<=28;i++)assert.ok(allInterviewQuestions.some(q=>q.id==="q"+i),"legacy link q"+i);
+for(const q of allInterviewQuestions){
  assert.ok(q.id && q.code && q.group && q.question && q.shortAnswer,q.id);
  assert.ok(["기초","기본","심화"].includes(q.difficulty),q.id);
  assert.ok(q.shortAnswer.length>=20 && q.shortAnswer.length<=400,q.id);
@@ -21,24 +28,32 @@ for(const q of questions){
  assert.equal(q.extra,"",q.id);
  assert.equal(q.learningExample,null,q.id);
  assert.equal(q.workedCode,null,q.id);
- assert.equal(q.followUps.length,0,q.id);
+ assert.ok(q.followUps.length<=1&&q.followUps.every(x=>x.length>12),q.id);
+ assert.ok(interviewPriorities.includes(q.priority),q.id);
+ assert.equal(q.subCategory,q.group,q.id);
  assert.equal(q.keywords.length,0,q.id);
  assert.ok(q.jobTags.length && q.jobTags.every(v=>interviewJobTags.includes(v)),q.id);
  assert.ok(q.sourceIds.every(id=>interviewSources[id]?.type==="official"),q.id);
  assert.ok(questionSearchText(q).includes(q.question),q.id);
  assert.ok(matchesInterviewCategory(q,q.group),q.id);
  const html=renderInterviewQuestion(q,true);
- assert.ok(html.includes("모범답안")&&html.includes("답변 확인"),q.id);
+ assert.ok(html.includes(q.answerLabel||"모범답안")&&html.includes("답변 확인"),q.id);
+ assert.equal(html.includes("꼬리질문 연습"),q.followUps.length>0,q.id);
  assert.ok(html.includes("문제 공유")&&html.includes("링크 복사"),q.id);
  assert.ok(!html.includes("적용 예시")&&!html.includes("상세 설명"),q.id);
  assert.ok(!html.includes("undefined")&&!html.includes("null"),q.id);
  assert.ok(!/<details[^>]*\bopen\b/.test(html),q.id);
  assert.ok(interviewShareText(q).includes(q.question),q.id);
 }
-for(let i=0;i<300;i++){const pick=selectRandomQuestions(questions,10);assert.equal(pick.length,10);assert.equal(new Set(pick.map(x=>x.id)).size,10);}
+for(let i=0;i<300;i++){const pick=selectRandomQuestions(questions,10);assert.equal(pick.length,10);assert.equal(new Set(pick.map(x=>x.id)).size,10);assert.equal(pick.filter(q=>q.priority==="필수").length,7);}
 for(const group of interviewGroups)assert.ok(filterInterviewQuestions(questions,{category:group}).length);
-for(const term of ["JWT","쿠버네티스","K8s","트랜잭션","AI 에이전트","MCP"])assert.ok(filterInterviewQuestions(questions,{query:term}).length,term);
+assert.equal(filterInterviewQuestions(allInterviewQuestions).length,150);
+assert.equal(filterInterviewQuestions(allInterviewQuestions,{priority:"보충문항"}).length,36);
+for(const priority of interviewPriorities.slice(0,3))assert.ok(filterInterviewQuestions(allInterviewQuestions,{priority}).every(q=>q.priority===priority));
+assert.deepEqual(selectRandomQuestions([],10),[]);
+assert.equal(selectRandomQuestions([questions[0]],10).length,1);
+for(const term of ["JWT","쿠버네티스","K8s","트랜잭션","AI 에이전트","MCP","MyBatis","LEFT JOIN","HAVING","Python","Spark","졸업작품"])assert.ok(filterInterviewQuestions(questions,{query:term}).length,term);
 const html=readFileSync(new URL("../interview.html",import.meta.url),"utf8");
 assert.ok(html.includes('content="noindex, nofollow"'));
 assert.ok(html.includes('js/learning-ui.js?v='));
-console.log("PASS: 150 records / 11 areas / legacy IDs and codes / 300 unique random sessions / filters / spoken answers / no stale explanations");
+console.log("PASS: 150 active + 36 supplementary / 10 areas / legacy IDs and codes / 300 unique random sessions / filters / spoken answers / no stale explanations");
