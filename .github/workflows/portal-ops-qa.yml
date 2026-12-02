@@ -12,6 +12,10 @@ on:
       - 'supabase/migrations/*major_quiz_learning.sql'
       - 'supabase/functions/notify-signup-admin/**'
       - 'tests/portal-ops-*'
+      - 'tests/learning-compact-browser.mjs'
+      - 'admin/css/learning-tabs.css'
+      - 'js/study-teacher.js'
+      - 'js/written-admin.js'
       - '.github/workflows/portal-ops-qa.yml'
   workflow_dispatch:
 permissions:
@@ -30,9 +34,12 @@ jobs:
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           node tests/portal-ops-browser.mjs
+          node tests/learning-compact-browser.mjs
           QA_SCREENSHOT_DIR=ui-screenshots/portal-ops/spring node tests/major-quiz-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: portal-ops-ui
-          path: ui-screenshots/portal-ops/
+          path: |
+            ui-screenshots/portal-ops/
+            ui-screenshots/learning-compact/
