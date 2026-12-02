@@ -26,7 +26,7 @@ jobs:
           node-version: '22'
       - uses: ./.github/actions/setup-portal-browser
       - run: npm install --no-save --no-package-lock playwright@1.56.1 @electric-sql/pglite@0.6.1
-      - run: node tests/portal-ops-sql.test.mjs
+      - run: node tests/portal-ops-sql.mjs
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           node tests/portal-ops-browser.mjs
