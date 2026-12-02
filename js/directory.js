@@ -1,8 +1,8 @@
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Service-directory controls reuse the canonical service registry and existing browser-only favorites.
-import "./app.js?v=20261128-service-copy-1";
-import {services} from "./services.js?v=20261202-spring-quiz-2";
-import {getFavorites,toggleFavorite} from "./portal-personal.js?v=20261129-cleanup-1";
+import "./app.js?v=20261203-competition-1";
+import {services} from "./services.js?v=20261203-competition-1";
+import {getFavorites,toggleFavorite} from "./portal-personal.js?v=20261203-competition-1";
 const input=document.getElementById("directory-query");
 const clear=document.getElementById("directory-clear");
 const category=document.getElementById("directory-category");

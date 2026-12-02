@@ -1,0 +1,57 @@
+/* Competition screens inherit portal READY panels, typography and control tokens. */
+.competition-root{min-width:0}
+.competition-root .ready-panel{min-width:0}
+.competition-root .competition-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.competition-toolbar label{flex:1 1 220px;min-width:0;display:grid;gap:5px;font-weight:700}
+.competition-root .competition-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.competition-root .competition-tabs button{min-width:0;width:100%;margin:0;font-size:14px}
+.competition-root .competition-tabs button[aria-pressed=false]{background:#fff;color:#245791;border:1px solid #bdcce0}
+.competition-root .competition-tabs button[aria-pressed=true]{background:#18376b;color:#fff}
+.competition-root .competition-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.competition-root .competition-wide{grid-column:1/-1}
+.competition-root .competition-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.competition-root .competition-form textarea{resize:vertical;min-height:100px}
+.competition-root .competition-badge{display:inline-block;font-size:12px;font-weight:750;padding:4px 9px;background:#e8f0fb;color:#254a85;border-radius:999px;line-height:1.4}
+.competition-root .competition-badge[data-kind=good]{background:#e4f6ed;color:#176640}
+.competition-root .competition-badge[data-kind=warn]{background:#fff2dd;color:#925816}
+.competition-root .competition-badge[data-kind=bad]{background:#fff0ef;color:#a52924}
+.competition-root .competition-team-list{display:grid;gap:10px}
+.competition-root .competition-team-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border:1px solid #dce4f0;border-radius:12px;background:#fff;padding:13px 15px;align-items:center}
+.competition-root .competition-team-row strong{font-size:16px;color:#233d64;overflow-wrap:anywhere}
+.competition-root .competition-team-row p{font-size:13px;margin:4px 0}
+.competition-root .competition-meter{height:10px;border-radius:99px;background:#e4ebf3;overflow:hidden;min-width:0}
+.competition-root .competition-meter i{display:block;height:100%;background:#3975bc;border-radius:99px}
+.competition-root .competition-meter.report i{background:#27936c}
+.competition-root .competition-graph{display:grid;gap:15px}
+.competition-root .competition-graph-row{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,2.5fr);gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #e7ecf3}
+.competition-root .competition-graph-row .competition-graph-name{font-size:14px;overflow-wrap:anywhere}
+.competition-root .competition-bar-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:4px 0}
+.competition-root .competition-report-text{border-bottom:1px solid #e7ecf3;padding:8px 0;overflow-wrap:anywhere}
+.competition-root .competition-report-text p{white-space:pre-wrap;margin:4px 0}
+.competition-root .competition-member-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;align-items:end;gap:8px;margin:8px 0}
+.competition-root .competition-member-row label{min-width:0}
+.competition-root .competition-member-row .competition-leader{display:flex;gap:5px;align-items:center;min-height:46px;white-space:nowrap}
+.competition-root .competition-leader input[type=radio]{width:17px;min-height:17px;padding:0;accent-color:#245791}
+.competition-root .competition-date-label{font-size:13px;color:#61718b}
+.competition-root .competition-details{border:1px solid #dce4f0;border-radius:10px;padding:12px;margin:7px 0}
+.competition-root .competition-details summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;overflow-wrap:anywhere}
+.competition-root .competition-details summary::after{content:"상세 ▾";font-size:12px;color:#245791;flex:none}
+.competition-root .competition-details[open] summary::after{content:"접기 ▴"}
+.competition-root .competition-empty{padding:12px 0}
+.competition-root button:focus-visible,.competition-root input:focus-visible,.competition-root select:focus-visible,.competition-root textarea:focus-visible,.competition-root summary:focus-visible{outline:2px solid #245791;outline-offset:3px}
+.competition-home[hidden]{display:none}
+.competition-home{padding:12px 0;min-width:0}
+.competition-home h3{font-size:15px;margin:4px 0 8px;color:#233d64}
+.competition-home a{display:block;padding:8px 10px;margin:4px 0;border:1px solid #dce4f0;border-radius:9px;color:#245791;font-weight:700;overflow-wrap:anywhere;text-decoration:none}
+@media(max-width:700px){
+ .competition-root .competition-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .competition-root .competition-form{grid-template-columns:1fr}
+ .competition-root .competition-team-row{grid-template-columns:minmax(0,1fr)}
+ .competition-root .competition-member-row{grid-template-columns:minmax(0,1fr) auto}
+ .competition-root .competition-member-row label:first-child{grid-column:1/-1}
+ .competition-root .competition-graph-row{grid-template-columns:1fr;gap:5px}
+}
+/* Match the existing student and administrator application panel contracts. */
+body[data-page="competition"] .ready-main{width:100%;max-width:none;margin:0;padding:0 0 64px;min-width:0;color:var(--color-text,#111c35)}
+body[data-admin-page="competition"] .competition-root .ready-panel{border:1px solid #dce4f0;border-radius:16px;background:#fff;padding:clamp(16px,2vw,24px);margin-bottom:15px}
+body[data-admin-page="competition"] .competition-root .ready-panel h2{font-size:20px;color:#182a4b}

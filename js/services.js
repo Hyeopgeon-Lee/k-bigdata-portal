@@ -213,6 +213,20 @@ export const services = [
     "order": 6
   },
   {
+    "id": "competition",
+    "name": "공모전 관리",
+    "englishName": "Competition Management",
+    "category": "project",
+    "description": "공모전 팀 구성 및 개인별 주간보고, 일정과 개발 진척도를 확인하세요.",
+    "shortDescription": "팀별 프로젝트 진행 및 주간보고",
+    "url": "competition.html",
+    "icon": "clipboard",
+    "accent": "blue",
+    "tags": ["한이음", "드림업", "공모전", "주간보고"],
+    "featured": false,
+    "order": 7
+  },
+  {
     "id": "project-guide",
     "name": "졸업작품 주제 가이드",
     "englishName": "Problem Solving Guide",
@@ -313,8 +327,8 @@ export const services = [
   }
 ];
 
-export const serviceKind = service => service.id === "tech-blog" ? "EXTERNAL" : ["alumni","ready"].includes(service.id) ? "SERVICE" : /^https:\/\//.test(service.url) ? "SERVICE" : "GUIDE";
-export const serviceAudience = service => ["ready","apply","room","help"].includes(service.id) ? "학생 운영" : service.id === "alumni" ? "동문 네트워크" : ["portfolio","tech-blog"].includes(service.id) ? "공개 참고자료" : "포털 학습";
+export const serviceKind = service => service.id === "tech-blog" ? "EXTERNAL" : ["alumni","ready","competition"].includes(service.id) ? "SERVICE" : /^https:\/\//.test(service.url) ? "SERVICE" : "GUIDE";
+export const serviceAudience = service => ["ready","apply","room","help","competition"].includes(service.id) ? "학생 운영" : service.id === "alumni" ? "동문 네트워크" : ["portfolio","tech-blog"].includes(service.id) ? "공개 참고자료" : "포털 학습";
 export const isExternal = url => /^https:\/\//.test(url);
 export const studentJourney = [
   {id:"jobs", title:"직무 탐색", description:"어떤 일을 하고 무엇을 준비할지 찾기"},
@@ -347,6 +361,7 @@ export const portalNavLinks = [
   {id:"interview",label:"기술면접",group:"learning"},
   {id:"docs",label:"공식문서",group:"learning"},
   {id:"tech-blog",label:"기술블로그 ↗",group:"learning"},
+  {id:"competition",label:"공모전 관리",group:"project"},
   {id:"project-guide",label:"프로젝트가이드",group:"project"},
   {id:"portfolio",label:"포트폴리오 ↗",group:"project"},
   {id:"schedule",label:"학과일정",group:"campus"},

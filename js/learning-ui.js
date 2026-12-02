@@ -1,6 +1,6 @@
-import {initPortalShell} from "./portal-shell.js?v=20261203-portal-ops-2";
+import {initPortalShell} from "./portal-shell.js?v=20261203-competition-1";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
-import {services} from "./services.js?v=20261202-spring-quiz-2";
+import {services} from "./services.js?v=20261203-competition-1";
 
 let certifications=[],certificationPaths=[],renderCertificateCard=null,renderCertificateDetail=null;
 let jobs=[],jobComparisons=[],jobGuidance={},jobGroups=[],jobLearningDocs=null;
