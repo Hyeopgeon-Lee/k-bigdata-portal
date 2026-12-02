@@ -217,7 +217,7 @@
   ],
   "services": {
     "ready": "ready.html",
-    "apply": "https://apply.k-bigdata.kr/",
+    "apply": "apply.html",
     "alumni": "alumni/index.html",
     "room": "room.html",
     "help": "help.html",
