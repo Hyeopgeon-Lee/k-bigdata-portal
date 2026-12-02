@@ -68,9 +68,17 @@ try{
   await search.fill('검색결과없음검증');
   assert.equal(await page.locator('.qb-empty').isVisible(),true);
   await search.fill('');
-  await page.locator('.qb-categories [data-category="06"]').click();
-  assert.equal(await page.locator('.qb-list header [role=status]').textContent(),springQuestions.filter(q=>q.week===6).length+'문제');
-  await page.locator('.qb-categories [data-category=""]').click();
+  assert.equal(await page.locator('.qb-categories').isVisible(),false);
+  assert.equal(await page.locator('.qb-categories button').count(),0);
+  assert.equal(await page.locator('.qb-progress-filter').isVisible(),true);
+  assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'41문제');
+  if(width===1280){
+   await page.evaluate(()=>history.replaceState({...history.state,questionBrowser:{...history.state.questionBrowser,selected:"06"}},""));
+   await page.reload();
+   await page.locator('.qb-list li button').first().waitFor({state:'visible'});
+   assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'41문제');
+   assert.equal(await page.locator('.qb-categories').isVisible(),false);
+  }
   if(width>=801){await page.locator('.study-page-nav [data-page="4"]').last().click();assert.equal(await page.locator('.qb-list li button').count(),1);await page.locator('.study-page-nav [data-page="0"]').first().click();}
   else {await page.locator('.qb-mobile-nav button').last().click();assert.equal(await page.locator('.qb-list li button').first().getAttribute('data-id'),springQuestions[10].id);await page.locator('.qb-mobile-nav button').first().click();}
   await page.locator('.qb-list li button').first().click();
