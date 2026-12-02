@@ -101,6 +101,7 @@ try{
   await page.locator('#submit-answer').click();
   assert.match(await page.locator('.quiz-feedback').innerText(),/정답입니다/);
   assert.equal(await page.locator('.written-choice.is-answer').count(),1);
+  assert.ok(await page.locator('.answer-pair pre').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1&&getComputedStyle(el).whiteSpace==='pre-wrap')),'answer text must wrap at '+width);
   if(screenshotDir)await page.screenshot({path:screenshotDir+'/spring-result-'+width+'.png',fullPage:true});
   await page.locator('[data-action=next]').click();
   await page.locator('.written-choice').nth((springQuestions[1].correct_index+1)%4).click();
