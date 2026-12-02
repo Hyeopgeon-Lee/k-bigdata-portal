@@ -3,8 +3,13 @@ body[data-page="interview"] .learning-content{width:min(calc(100% - var(--portal
 body[data-page="interview"] .interview-stats{background:none;border:0;padding:0;font-size:14px!important}
 body[data-page="interview"] #interview-home{width:min(100%,820px);margin:0}
 body[data-page="interview"] #interview-home>.button{width:100%;min-height:56px;font-size:17px}
+body[data-page="interview"] :is(#interview-home,.practice-complete) .button-primary{
+  background:var(--quiz-primary);border-color:var(--quiz-primary);color:#fff;
+  border-radius:var(--quiz-button-radius);box-shadow:none;
+}
+body[data-page="interview"] :is(#interview-home,.practice-complete) .button-primary:hover{background:var(--quiz-accent)}
 body[data-page="interview"] .interview-home-secondary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-body[data-page="interview"] .button{font:inherit;font-weight:700;min-height:48px;padding:12px 14px;cursor:pointer}
+body[data-page="interview"] :where(#interview-home,#list-controls,.interview-mark-practice,.practice-complete) .button{font:inherit;font-weight:700;min-height:48px;padding:12px 14px;cursor:pointer}
 body[data-page="interview"] #filter-panel{border:1px solid var(--color-border);border-radius:12px;background:white;padding:12px;margin-bottom:16px}
 body[data-page="interview"] #filter-panel>summary{min-height:48px;align-content:center;color:var(--color-primary);font-weight:700;cursor:pointer}
 body[data-page="interview"] #active-interview-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -15,7 +20,12 @@ body[data-page="interview"] .question-code{font-size:12px;font-weight:400;margin
 body[data-page="interview"] .question-role{font-size:13px;line-height:1.7}
 body[data-page="interview"] .question-role a{min-height:44px}
 body[data-page="interview"] .practice-session{padding:0;border:0;background:none}
-body[data-page="interview"] .practice-progress{margin:12px 0}
+body[data-page="interview"] .practice-progress{display:block;margin:12px 0}
+body[data-page="interview"] .practice-progress .quiz-counter{padding:0;background:none;border-radius:0}
+body[data-page="interview"] .practice-session .question{padding:var(--quiz-padding-mobile);border:1px solid var(--quiz-border);border-radius:var(--quiz-card-radius);box-shadow:none}
+@media(min-width:691px){body[data-page="interview"] .practice-session .question{padding:var(--quiz-padding-desktop)}}
+body[data-page="interview"] .question-answer>summary{margin:0;border:0}
+body[data-page="interview"] .question-answer .answer-toggle{background:none;color:inherit;padding:0;min-height:0;border:0;border-radius:0}
 body[data-page="interview"] .question .answer-content p{font-size:16px;line-height:1.8}
 body[data-page="interview"] .question .short-answer{padding:12px}
 body[data-page="interview"] .question summary{min-height:48px;font-size:16px;line-height:1.7}
@@ -56,18 +66,6 @@ body[data-page="interview"] #local-query{margin-bottom:12px}
 
 
 /* Current technical-interview question sharing */
-body[data-page="interview"] .interview-share-row{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:flex-end;
-  gap:8px;
-  margin:12px 0 4px;
-}
-body[data-page="interview"] .interview-share-row .button{
-  min-height:42px;
-  padding:8px 12px;
-  font-size:13px;
-}
 body[data-page="interview"] .interview-share-status{
   margin:4px 0 10px;
   color:#53627a;
@@ -76,20 +74,7 @@ body[data-page="interview"] .interview-share-status{
   text-align:right;
 }
 body[data-page="interview"] .interview-share-status:empty{display:none}
-@media(max-width:480px){
-  body[data-page="interview"] .interview-share-row{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-  }
-  body[data-page="interview"] .interview-share-row .button{
-    width:100%;
-    min-height:44px;
-    padding-inline:8px;
-  }
-  body[data-page="interview"] .interview-share-status{
-    text-align:left;
-  }
-}
+@media(max-width:480px){body[data-page="interview"] .interview-share-status{text-align:left}}
 
 /* Concise oral answer: keep distinct from optional learning terminology. */
 body[data-page="interview"] .question .answer-content>h3{
@@ -147,7 +132,7 @@ body[data-page="interview"] .interview-mark-practice{
   margin:14px 0 4px;padding:12px 14px;border:1px solid #d6e0ee;border-radius:12px;background:#f8fafc;
 }
 body[data-page="interview"] .interview-mark-practice .button{
-  width:100%;min-height:48px;white-space:normal;text-align:center;
+  width:100%;min-height:48px;white-space:normal;text-align:center;color:var(--quiz-primary);border-radius:var(--quiz-button-radius);
 }
 body[data-page="interview"] .interview-mark-practice .button[aria-pressed="true"]{
   border-color:#2563eb;background:#eaf2ff;color:#173c78;
@@ -161,7 +146,7 @@ body[data-page="interview"] .interview-bottom{
   box-shadow:0 -6px 20px rgba(11,23,57,.07);
 }
 body[data-page="interview"] .interview-bottom .button{
-  min-width:0;flex:1 1 130px;min-height:48px;white-space:normal;
+  min-width:0;flex:1 1 130px;white-space:normal;
 }
 body[data-page="interview"] .interview-results{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 20px;
@@ -192,15 +177,6 @@ body[data-page="interview"] .interview-review a{text-decoration:underline;text-u
 }
 
 
-/* Technical-interview issue report is available before answer reveal. */
-body[data-page="interview"] .interview-share-row [data-action="report-problem"]{
-  border-color:#fed7aa;background:#fff7ed;color:#9a3412;
-}
-@media(max-width:480px){
-  body[data-page="interview"] .interview-share-row{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-
-
 /* Browsing 150 questions: a consistent three-control action bar. */
 body[data-page="interview"] .interview-list-actions{
   display:grid;
@@ -210,62 +186,13 @@ body[data-page="interview"] .interview-list-actions{
   margin-top:18px;
   min-width:0;
 }
-body[data-page="interview"] .interview-list-actions .button{
-  box-sizing:border-box;
-  display:inline-flex;
-  justify-content:center;
-  align-items:center;
-  gap:3px;
-  width:100%;
-  min-width:0;
-  min-height:48px;
-  height:100%;
-  margin:0;
-  padding:10px 7px;
-  border:1px solid var(--color-border);
-  border-radius:10px;
-  font-size:14px;
-  font-weight:700;
-  line-height:1.4;
-  text-align:center;
-  text-decoration:none;
-  white-space:normal;
-  word-break:keep-all;
-  overflow-wrap:anywhere;
-  box-shadow:none;
-}
-body[data-page="interview"] .interview-list-actions .button-primary{
-  background:var(--color-primary-dark);
-  border-color:var(--color-primary-dark);
-  color:#fff;
-}
-body[data-page="interview"] .interview-list-actions .button-secondary{
-  background:#fff;
-  color:var(--color-primary-dark);
-}
-body[data-page="interview"] .interview-list-actions [data-action="report-problem"]{
-  background:#fff7ed;
-  border-color:#f5cba6;
-  color:#9a3412;
-}
+body[data-page="interview"] .interview-list-actions .quiz-action{height:100%;margin:0;gap:3px;white-space:normal}
 body[data-page="interview"] .interview-list-actions .question-permalink{
-  color:var(--color-primary-dark);
-  font-size:14px;
-  font-weight:700;
-}
-body[data-page="interview"] .interview-list-actions .button:focus-visible{
-  outline:3px solid #2563eb;
-  outline-offset:3px;
+  --quiz-action-border:#bfd0e5;--quiz-action-text:#1f4677;--quiz-action-hover:#edf4ff;
 }
 body[data-page="interview"] .interview-action-compact{display:none}
 @media(max-width:520px){
   body[data-page="interview"] .interview-list-actions{gap:6px;margin-top:14px}
-  body[data-page="interview"] .interview-list-actions .button{
-    min-height:48px;
-    padding:9px 4px;
-    font-size:13px;
-  }
-  body[data-page="interview"] .interview-list-actions .question-permalink{font-size:13px}
   body[data-page="interview"] .interview-action-full{display:none}
   body[data-page="interview"] .interview-action-compact{display:inline}
 }

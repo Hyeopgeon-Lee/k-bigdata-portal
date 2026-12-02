@@ -25,7 +25,7 @@ for(const q of allInterviewQuestions){
  assert.ok(questionSearchText(q).includes(terms[0].meaning),q.id+" meaning search");
  const html=renderInterviewQuestion(q,true);
  assert.ok(html.includes('<details class="interview-more">'),q.id+" must be expandable");
- assert.ok(html.indexOf('<details class="interview-more">')>html.indexOf('class="question-answer"'),q.id+" terms must appear outside the oral response section");
+ assert.ok(html.indexOf('<details class="interview-more">')>html.indexOf('class="question-answer quiz-disclosure"'),q.id+" terms must appear outside the oral response section");
  assert.ok(html.includes("더 알아보기 · 핵심 기술 용어"),q.id);
  assert.ok(html.includes("알아둘 점"),q.id);
  assert.ok(html.includes(terms[0].title),q.id);
