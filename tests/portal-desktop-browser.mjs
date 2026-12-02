@@ -11,6 +11,7 @@ const bases={before:process.env.PORTAL_BASELINE_URL||'http://127.0.0.1:8766',aft
 // Its before/after login component comparison runs in portal-qr-browser.mjs.
 const roots=['.','admin','alumni','notion'];
 const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file)).filter(file=>file!=='qr.html');
+const newPages=['apply.html','admin/apply.html'];
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -81,7 +82,7 @@ async function inspect(path,width,variant,role){
     await page.locator('#my-page-academic-panel').waitFor({state:'visible'});
    }
   }
-  if(['ready.html','admin/ready.html'].includes(path))await page.waitForFunction(()=>document.querySelector('#ready-root')?.getAttribute('aria-busy')==='false');
+  if(['ready.html','admin/ready.html','apply.html','admin/apply.html'].includes(path))await page.waitForFunction(()=>document.querySelector('#ready-root')?.getAttribute('aria-busy')==='false');
   if(path==='weekly-report.html')await page.locator('#wr-content').waitFor({state:'visible'});
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
@@ -153,6 +154,15 @@ const results=[],failures=[];
 async function run(c){
  const {path,width,role}=c;
  try{
+  if(newPages.includes(path)){
+   const after=await inspect(path,width,'after',role);
+   assert.ok(after.scroll<=after.viewport+1,'new page horizontal overflow');
+   assert.equal(after.errors.length,0,'new page runtime errors: '+after.errors.join('; '));
+   assert.ok(after.headings.some(h=>h.includes('입사지원')),'job application heading present');
+   results.push({...c,after,status:'PASS'});
+   console.log(path,width,role,'PASS (new page)');
+   return;
+  }
   const before=await inspect(path,width,'before',role),after=await inspect(path,width,'after',role);
   const mobile=width<1024;
   // Existing intentional overflow within scrollable tables isn't document overflow.

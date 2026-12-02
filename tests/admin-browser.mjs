@@ -428,7 +428,8 @@ try{
         tileHeight:Math.round(tile.getBoundingClientRect().height),
         scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
       });
-      assert.equal(result.tiles,9,"nine management tasks including career readiness and printable mock exams");
+      assert.equal(result.tiles,10,"ten management tasks including job applications");
+      assert.equal(await page.locator('a.admin-tile[href="apply.html"]').count(),1,"job application management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="ready.html"]').count(),1,"career readiness management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="mock-exam.html"]').count(),1,"printable exam menu exists");
       assert.equal(result.cols,2,"compact two-column shortcuts on mobile");
