@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/home-refresh.css?v=20261112-study-1">
   <link rel="stylesheet" href="css/home-alumni.css?v=20261112-page-intro-2">
   <link rel="stylesheet" href="css/k-bigdata-hub.css?v=20261126-hub-1">
+<link rel="stylesheet" href="css/competition.css?v=20261203-competition-1">
 </head>
 <body data-portal-home>
   <a class="skip-link" href="#main-content">본문으로 바로가기</a>
@@ -141,7 +142,7 @@
           <div class="home-today-tracker-head"><h3 id="home-today-tracker-title">오늘의 실기 학습</h3><strong id="home-today-count" class="home-today-count" aria-live="polite">— / 2문제</strong></div>
           <progress id="home-today-progress" class="home-today-progress" value="0" max="2" aria-label="오늘의 실기 학습 진도"></progress>
           <ul id="home-today-list" class="home-today-list"><li class="home-today-task"><a href="practical.html">정보처리 실기 기출문제 →</a></li></ul>
-          <p class="home-today-status" id="home-today-status">오늘의 학습을 확인하세요.</p>
+          <div id="competition-tasks" class="competition-home" hidden></div><p class="home-today-status" id="home-today-status">오늘의 학습을 확인하세요.</p>
         </section>
       </div>
     </section>
@@ -181,7 +182,7 @@
       <div class="home-alerts-grid">
         <section class="dashboard-panel dashboard-schedule home-alert-card" aria-labelledby="dashboard-schedule-title">
           <div class="dashboard-panel-heading"><h2 id="dashboard-schedule-title">1학년 · 공통 일정</h2></div>
-          <div id="home-schedule-list" aria-live="polite" aria-atomic="true"><p class="dashboard-schedule-empty">일정을 확인하고 있습니다…</p></div>
+          <div id="competition-schedule" class="competition-home" hidden></div><div id="home-schedule-list" aria-live="polite" aria-atomic="true"><p class="dashboard-schedule-empty">일정을 확인하고 있습니다…</p></div>
         </section>
         <section class="dashboard-panel home-alert-card home-alert-recruit" aria-labelledby="home-alert-recruit-title" hidden>
           <div class="dashboard-panel-heading"><h2 id="home-alert-recruit-title">채용 마감 임박</h2><a href="recruit.html">전체 채용공고 →</a></div>
@@ -198,13 +199,14 @@
     </div>
     <div class="container footer-bottom"><p>© <span id="current-year"></span> K-BigData Service Portal</p></div>
   </footer>
-  <script type="module" src="js/portal-shell-entry.js?v=20261203-portal-ops-2"></script>
+  <script type="module" src="js/portal-shell-entry.js?v=20261203-competition-1"></script>
   <script src="data/recruitments.js?v=20261201-cleanup-2"></script>
-  <script type="module" src="js/home-dashboard.js?v=20261203-portal-ops-1"></script>
+  <script type="module" src="js/home-dashboard.js?v=20261203-competition-1"></script>
   <script type="module" src="js/home-weekly-report.mjs?v=20261128-weekly-home-1"></script>
   <script type="module" src="js/home-alumni.js?v=20261128-performance-1"></script>
   <script type="application/x-learning" data-module="js/home-engagement.js?v=20261201-cleanup-2"></script>
   <script type="module" src="js/home-schedule.js?v=20261128-performance-1"></script>
   <script type="module" src="js/home-recruit-alerts.js?v=20261020-grade3-final-1"></script>
+<script type="application/x-learning" data-module="js/competition-home.js?v=20261203-competition-1"></script>
 </body>
 </html>
