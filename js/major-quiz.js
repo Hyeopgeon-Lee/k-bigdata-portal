@@ -1,4 +1,4 @@
-import {springQuestions} from "../data/spring-quiz.js?v=20261202-spring-quiz-1";
+import {springQuestions} from "../data/spring-quiz.js?v=20261202-spring-quiz-2";
 import {initPortalShell} from "./portal-shell.js?v=20261201-cleanup-2";
 const $=id=>document.getElementById(id);
 const numbers=["①","②","③","④"];
