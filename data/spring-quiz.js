@@ -382,5 +382,113 @@ export const springQuestions = [
       "항목마다 만료 기능을 제거한다."
     ],
     "correct_index": 2
+  },
+  {
+    "id": "SPRING-034",
+    "week": 6,
+    "stem": "컴포넌트 스캔이 정상적으로 구성된 환경에서 일반 클래스에 @Service를 적용하는 목적은?",
+    "options": [
+      "비즈니스 로직 구현 클래스를 스프링 빈 등록 대상으로 지정한다.",
+      "클래스의 모든 메서드에 트랜잭션을 자동 적용한다.",
+      "인터페이스에 선언된 메서드의 업무 로직을 자동 구현한다.",
+      "메서드의 반환값을 HTTP 응답 본문으로 변환한다."
+    ],
+    "correct_index": 0
+  },
+  {
+    "id": "SPRING-035",
+    "week": 6,
+    "stem": "MyBatis의 매퍼 검색 및 XML SQL 매핑이 정상적으로 구성된 환경에서 인터페이스에 @Mapper를 선언하는 방식의 특징은?",
+    "options": [
+      "SQL을 실행하려면 인터페이스를 구현한 자바 클래스를 별도로 작성해야 한다.",
+      "인터페이스를 SQL 매퍼로 인식하고 스프링 빈으로 등록하여 사용할 수 있다.",
+      "XML에 작성된 SQL을 JDBC 코드가 포함된 자바 소스 파일로 생성한다.",
+      "인터페이스의 각 메서드에 SQL 문을 어노테이션으로 직접 선언해야 한다."
+    ],
+    "correct_index": 1
+  },
+  {
+    "id": "SPRING-036",
+    "week": 6,
+    "stem": "두 DTO 클래스 A와 B에는 final이 아닌 일반 private 인스턴스 필드가 존재한다. 직접 작성한 접근자 메서드 없이 A에는 Lombok의 @Getter만, B에는 @Setter만 적용하였다. 자동 생성되는 메서드의 기능을 올바르게 연결한 것은?",
+    "options": [
+      "A: 값 조회 / B: 값 조회",
+      "A: 값 설정 / B: 값 조회",
+      "A: 값 조회 / B: 값 설정",
+      "A: 값 설정 / B: 값 설정"
+    ],
+    "correct_index": 2
+  },
+  {
+    "id": "SPRING-037",
+    "week": 4,
+    "stem": "클래스에 @RequestMapping(\"/product\")가 선언되어 있고, 해당 클래스의 메서드에 @GetMapping(\"/detail\")이 선언되어 있다. 별도의 경로 설정이 없을 때 해당 메서드를 실행하기 위한 HTTP 요청은?",
+    "options": [
+      "GET /detail",
+      "GET /product/detail",
+      "GET /product",
+      "GET /detail/product"
+    ],
+    "correct_index": 1
+  },
+  {
+    "id": "SPRING-038",
+    "week": 4,
+    "stem": "동일한 URL에 대하여 메서드 A는 @GetMapping, 메서드 B는 @PostMapping으로 설정되어 있다. 별도의 매핑 조건이 없을 때 GET 요청과 POST 요청에 각각 실행되는 메서드는?",
+    "options": [
+      "GET: A / POST: A",
+      "GET: B / POST: A",
+      "GET: B / POST: B",
+      "GET: A / POST: B"
+    ],
+    "correct_index": 3
+  },
+  {
+    "id": "SPRING-039",
+    "week": 11,
+    "stem": "@RestController가 적용된 클래스에서 메서드 A는 문자열 OK를 반환하고, 메서드 B는 일반적인 DTO 객체를 반환한다. 기본 HTTP 메시지 변환기를 사용하며 별도의 응답 형식 제한이 없을 때 각각의 응답 본문은?",
+    "options": [
+      "A: 뷰 이름으로 처리 / B: JSON 데이터",
+      "A: 따옴표를 포함한 JSON 문자열 / B: JSON 데이터",
+      "A: 일반 문자열 / B: JSON 데이터",
+      "A: 일반 문자열 / B: DTO의 toString() 결과"
+    ],
+    "correct_index": 2
+  },
+  {
+    "id": "SPRING-040",
+    "week": 3,
+    "stem": "@SpringBootApplication에 포함된 세 가지 어노테이션을 올바르게 구성한 것은?",
+    "options": [
+      "@Configuration, @EnableAutoConfiguration, @ComponentScan",
+      "@Configuration, @EnableScheduling, @ComponentScan",
+      "@EnableCaching, @EnableAutoConfiguration, @ComponentScan",
+      "@Configuration, @EnableAutoConfiguration, @EnableScheduling"
+    ],
+    "correct_index": 0
+  },
+  {
+    "id": "SPRING-041",
+    "week": 13,
+    "stem": "일반적인 자바 클래스를 웹 요청 처리나 비즈니스 로직 등 특정 계층의 의미를 부여하지 않고 컴포넌트 스캔을 통한 빈 등록 대상으로 지정하는 범용 어노테이션은?",
+    "options": [
+      "@Service",
+      "@Component",
+      "@Controller",
+      "@Configuration"
+    ],
+    "correct_index": 1
+  },
+  {
+    "id": "SPRING-042",
+    "week": 15,
+    "stem": "캐시 사용에 필요한 의존성과 캐시 매니저가 정상적으로 구성된 환경에서 @EnableCaching을 적용하는 목적은?",
+    "options": [
+      "모든 메서드의 반환값을 자동으로 캐시에 저장한다.",
+      "캐시 데이터의 만료 시간을 자동으로 결정한다.",
+      "어노테이션 기반의 캐시 처리 기능을 활성화한다.",
+      "애플리케이션 실행 시 기존 캐시 데이터를 모두 삭제한다."
+    ],
+    "correct_index": 2
   }
 ];
