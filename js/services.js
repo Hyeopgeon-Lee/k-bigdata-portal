@@ -108,7 +108,7 @@ export const services = [
     "category": "career",
     "description": "학생별 기업 입사지원 내용을 등록하고 주간 지원 목표 및 지원 현황을 확인하는 서비스",
     "shortDescription": "기업별 입사지원 및 진행 상황 관리",
-    "url": "https://apply.k-bigdata.kr/",
+    "url": "apply.html",
     "icon": "send",
     "accent": "indigo",
     "tags": [
