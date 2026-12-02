@@ -12,14 +12,27 @@ if(root){root.innerHTML='<h2>정보처리 필기 · 학생별 합격 준비</h2>
  const get=id=>document.getElementById(id);
  const ui=window.portalAdminUI;
  if(ui)get("iw-grade").value=ui.getGrade();
- if(tabbed)get("iw-grade").closest("label").hidden=true;
+ if(tabbed){
+  get("iw-grade").closest("label").hidden=true;
+  const head=document.createElement("div");head.className="learning-section-head";
+  const title=root.querySelector("h2");title.before(head);head.append(title,get("iw-refresh"));
+  get("iw-refresh").classList.add("study-outline","learning-refresh");
+  get("iw-exam").closest(".written-actions").classList.add("learning-filters");
+ }
  function offsets(){const select=get("iw-offset"),old=Number(select.value),count=get("iw-period").value==="week"?53:25;select.replaceChildren();for(let i=0;i<count;i++)select.add(new Option(i===0?"현재":i+"기간 전",String(-i)));select.value=String(Math.max(1-count,old));}
  if(tabbed)offsets();
  async function load(){const request=++seq;get("iw-status").textContent="집계 중…";get("iw-results").replaceChildren();document.getElementById("iw-admin-chart")?.replaceChildren();const [start,end,label]=period(get("iw-period").value,Number(get("iw-offset").value));const grade=Number(get("iw-grade").value)||null,exam=get("iw-exam").value,total=exam==="engineer"?100:60;
  try{const {data,error}=await db.rpc("portal_written_summary",{p_exam_type:exam,p_start:start,p_end:end,p_grade:grade});if(error)throw error;if(request!==seq)return;
  const list=Array.isArray(data)?data:[];get("iw-status").textContent=(grade?grade+"학년":"1·2학년 구분")+" · "+label+(tabbed?"":" · "+list.length+"명 · 학습 참여 "+list.filter(s=>s.attempts>0).length+"명");
  if(ui&&!tabbed)ui.renderDonut(ui.chartMount(get("iw-status"),"iw-admin-chart"),"필기 학습 참여",[["기간 내 학습",list.filter(s=>s.attempts>0).length],["학습 기록 없음",list.filter(s=>!(s.attempts>0)).length]],{caption:ui.gradeLabel(get("iw-grade").value)+" · 선택 시험 및 기간"});
- const renderStudent=s=>{const r=s.recent,weak=r?.subjects.filter(x=>x.correct<8).map(x=>sub(x.subject)).join(", ");return '<details class="written-round"><summary><span><strong>'+esc(s.full_name)+' · '+esc(s.academic_year)+'학년</strong><small>완료 '+s.completed+'회 · 기준 충족 '+s.passed+'회 · 이번 기간 '+s.attempts+'회 풀이</small></span><span><strong>'+(r?r.average+"점":"—")+'</strong><span class="written-pill '+(r?(r.passed?"good":"bad"):"neutral")+'">'+(r?(weak?"과락":r.passed?"기준 충족":"평균 미달"):"학습 기록 부족")+'</span></span></summary><p>누적 '+s.solved+'문항 · 기간 고유 풀이 '+s.unique_count+'문항 · 기간 모의고사 '+s.mocks+'회</p>'+(weak?'<p>과락 과목: '+esc(weak)+'</p>':'')+'<div class="written-parts">'+s.rounds.map(x=>'<article><h4>'+x.yr+'년 '+x.rnd+'회</h4><p>'+x.solved+'/'+total+' · '+(x.complete?(x.correct>=total*0.6&&x.min_correct>=8?"기준 충족":x.min_correct<8?"과락":"평균 미달"):"학습 중")+'</p>'+x.subjects.map(p=>'<p>'+esc(sub(p.subject))+' '+p.correct*5+'점 · '+p.solved+'/20</p>').join("")+'</article>').join("")+'</div></details>';};
+ const renderStudent=s=>{
+  const r=s.recent,weak=r?.subjects.filter(x=>x.correct<8).map(x=>sub(x.subject)).join(", ");
+  const status='<span class="written-pill '+(r?(r.passed?"good":"bad"):"neutral")+'">'+(r?(weak?"과락":r.passed?"기준 충족":"평균 미달"):"학습 기록 부족")+'</span>';
+  const score=r?r.average+"점":"—";
+  const body='<p>완료 '+s.completed+'회 · 기준 충족 '+s.passed+'회 · 이번 기간 '+s.attempts+'회 풀이</p><p>누적 '+s.solved+'문항 · 기간 고유 풀이 '+s.unique_count+'문항 · 기간 모의고사 '+s.mocks+'회</p>'+(weak?'<p>과락 과목: '+esc(weak)+'</p>':'')+'<div class="written-parts">'+s.rounds.map(x=>'<article><h4>'+x.yr+'년 '+x.rnd+'회</h4><p>'+x.solved+'/'+total+' · '+(x.complete?(x.correct>=total*0.6&&x.min_correct>=8?"기준 충족":x.min_correct<8?"과락":"평균 미달"):"학습 중")+'</p>'+x.subjects.map(p=>'<p>'+esc(sub(p.subject))+' '+p.correct*5+'점 · '+p.solved+'/20</p>').join("")+'</article>').join("")+'</div>';
+  if(tabbed)return '<details class="written-round learning-student-item"><summary class="learning-student-row"><span class="learning-student-name"><strong>'+esc(s.full_name)+'</strong><small>'+esc(s.academic_year)+'학년</small>'+status+'</span><span class="learning-student-metrics"><span>기간 풀이 <b>'+s.attempts+'회</b></span><span>최근 평균 <b>'+score+'</b></span></span><span class="learning-detail-action"><span class="learning-open-label">상세 ⌄</span><span class="learning-close-label">닫기 ⌃</span></span></summary><div class="learning-student-detail">'+body+'</div></details>';
+  return '<details class="written-round"><summary><span><strong>'+esc(s.full_name)+' · '+esc(s.academic_year)+'학년</strong><small>완료 '+s.completed+'회 · 기준 충족 '+s.passed+'회 · 이번 기간 '+s.attempts+'회 풀이</small></span><span><strong>'+score+'</strong>'+status+'</span></summary>'+body+'</details>';
+ };
  const targets=grade?[grade]:[1,2];
  get("iw-results").innerHTML=targets.map(g=>{
   const students=list.filter(s=>Number(s.academic_year)===g),participating=students.filter(s=>s.attempts>0).length;
