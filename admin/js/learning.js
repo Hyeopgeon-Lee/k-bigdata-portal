@@ -6,9 +6,9 @@ let active="",generation=0;
 const modules=new Map();
 const loaders={
  problem:()=>import("../../js/teacher-learning.js?v=20261201-copy-v1").then(m=>m.activateLearning),
- study:()=>import("../../js/study-teacher.js?v=20261130-midnight-1").then(m=>m.activateStudy),
- written:()=>import("../../js/written-admin.js?v=20261128-learning-tabs-1").then(m=>m.activateWritten),
- major:()=>import("../../js/major-quiz-admin.js?v=20261203-portal-ops-1").then(m=>m.activateMajorQuiz),
+ study:()=>import("../../js/study-teacher.js?v=20261203-learning-compact-1").then(m=>m.activateStudy),
+ written:()=>import("../../js/written-admin.js?v=20261203-learning-compact-1").then(m=>m.activateWritten),
+ major:()=>import("../../js/major-quiz-admin.js?v=20261203-learning-compact-1").then(m=>m.activateMajorQuiz),
  operations:()=>Promise.all([import("../../js/learning-admin-settings.mjs?v=20261128-learning-tabs-1"),import("../../js/study-diagnostics.js?v=20261130-midnight-1")]).then(([m,d])=>()=>Promise.allSettled([m.activateSettings(),d.activateDiagnostics()]))
 };
 function getLoader(key){
