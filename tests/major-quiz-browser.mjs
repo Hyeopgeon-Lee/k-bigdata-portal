@@ -38,7 +38,7 @@ const noOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=i
 try{
  for(const width of [360,390,768,1280,1440]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
-  await approvedStudent(context);
+  await approvedStudent(context,{academic_year:2});
   await context.route(/\/js\/written-exam-data\.mjs(?:\?|$)/,route=>route.fulfill({contentType:"application/javascript",body:'const qs='+JSON.stringify(fixture)+';export async function loadWrittenExamQuestions(){return qs;}export async function loadWrittenDetails(type,ids){return qs.filter(q=>ids.includes(q.id));}'}));
   const ref=await context.newPage();
   await ref.goto(base+'/industrial-written.html');
@@ -133,7 +133,7 @@ try{
   }
   await page.locator('#spring-quiz-nav [data-view=progress]').click();
   assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'2 / 41');
-  assert.match(await page.locator('.written-parts').innerText(),/주차/);
+  assert.ok(!/주차/.test(await page.locator('#bank-content').innerText()));
   await page.locator('#spring-quiz-nav [data-view=wrong]').click();
   assert.equal(await page.locator('.bank-card h2').textContent(),springQuestions[1].stem);
   assert.equal(await page.locator('.bank-card .bank-badges').innerText(),'2번');
@@ -180,7 +180,10 @@ try{
   await reportPage.close();
   await page.locator('#spring-quiz-nav [data-view=progress]').click();
   page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=reset]').click();
-  assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'0 / 41');
+  await page.locator('#spring-quiz-nav [data-view=progress]').click();
+  assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'2 / 41');
+  await page.reload();await page.locator('#spring-quiz-nav [data-view=progress]').click();
+  assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'2 / 41');
   assert.deepEqual(errors,[]);
   await context.close();
  }

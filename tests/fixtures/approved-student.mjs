@@ -1,3 +1,4 @@
+import {springQuestions} from "../../data/spring-quiz.js";
 // Isolated Supabase fixture for browser QA. Account state persists across local pages.
 export async function approvedStudent(context, profileOverride={}, registeredAlumni=false, superAdmin=false, adminFixtures=false,layoutFixtures=false){
  await context.route("https://esm.sh/@supabase/supabase-js@*",route=>route.fulfill({
@@ -10,6 +11,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
    const user={id:"fixture",email:"student@example.test"};
    const fixtureLearningAttempt={bank:"coding",question_id:"JAVA-001",result:"correct",grading_method:"self",submitted_at:new Date().toISOString()};
    const profileOverride=${JSON.stringify(profileOverride)};
+   const springKeys=${JSON.stringify(Object.fromEntries(springQuestions.map(q=>[q.id,q.correct_index])))};
    const registeredAlumni=${JSON.stringify(registeredAlumni)};
    const superAdmin=${JSON.stringify(superAdmin)};
    const adminFixtures=${JSON.stringify(adminFixtures)};
@@ -100,6 +102,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
     },
     from,
     functions:{async invoke(name,{body}={}){
+      if(adminFixtures&&superAdmin&&name==="approve-portal-signup"){(window.__approvalCalls??=[]).push(body);const d=database();d.approvedSignup=body.userId;save(d);return {data:{approved:true,notificationStatus:"sent"},error:null};}
       if(adminFixtures&&superAdmin&&name==="learning-admin"){(window.__learningRequests??=[]).push(body?.action+":"+body?.period);if(body?.action==="mail_settings")return {data:{ok:true,settings:[{report_type:"super_admin",enabled:true},{report_type:"student",enabled:false}]},error:null};}
       if(adminFixtures&&superAdmin&&name==="learning-admin"&&body?.action==="summary"){
        const count=body.grade===1?1:body.grade===2?2:3;
@@ -110,6 +113,19 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(name==="portal_major_quiz_progress"){const rows=database().major_quiz_attempts||[];const m=new Map();for(const a of rows)m.set(a.question_id,a);return {data:[...m.values()],error:null};}
+      if(name==="portal_major_quiz_submit"){
+       const d=database(),rows=d.major_quiz_attempts||[],correct_index=springKeys[args.p_question_id];
+       if(correct_index===undefined)return {error:{message:"INVALID_QUESTION"}};
+       let row=rows.find(r=>r.client_attempt_id===args.p_attempt_id);
+       if(!row){row={id:args.p_attempt_id,user_id:user.id,subject:"spring",question_id:args.p_question_id,selected_index:args.p_selected,correct:args.p_selected===correct_index,elapsed_seconds:args.p_elapsed,attempted_at:new Date().toISOString(),client_attempt_id:args.p_attempt_id};rows.push(row);d.major_quiz_attempts=rows;save(d);}
+       return {data:{...row,correct_index},error:null};
+      }
+      if(name==="portal_major_quiz_summary"&&superAdmin){
+       const students=adminStudents.filter(x=>!args.p_grade||x.academic_year===args.p_grade).map((s,i)=>({...s,attempts:i===0?2:0,correct:i===0?1:0,seconds:i===0?80:0,solved:i===0?2:0,wrong:i===0?1:0}));
+       return {data:{questionCount:41,cohortSize:students.length,participants:1,attempts:2,correct:1,seconds:80,students,questions:Object.keys(springKeys).map((question_id,i)=>({question_id,attempts:i<2?1:0,correct:i===0?1:0,participants:i<2?1:0,wrong_students:i===1?1:0})),daily:[{day:new Date(Date.now()+32400000).toISOString().slice(0,10),attempts:2}]},error:null};
+      }
+
       if(name==="portal_my_learning_overview"&&(database().learning_attempts||[]).length){
        const attempts=[fixtureLearningAttempt,...database().learning_attempts.map(a=>({...a,python_solve_type:a.question_id?.startsWith('PY-')?a.metadata?.solve_type:null,c_solve_type:a.question_id?.startsWith('C-')?a.metadata?.solve_type:null,java_solve_type:a.question_id?.startsWith('JAVA-')?a.metadata?.solve_type:null}))];
        return {data:{period:attempts,progress:attempts,review:[],recent:attempts,count:attempts.length,recovered:0},error:null};
@@ -148,7 +164,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        if(["study_admin_dashboard","study_admin_diagnostics","portal_written_summary","admin_learning_answers"].includes(name))(window.__learningRequests??=[]).push(name);
        if(name==="admin_learning_answers")return {data:[],error:null};
        if(name==="admin_list_students")return {data:adminStudents,error:null};
-       if(name==="admin_pending_signup_requests")return {data:pendingStudents,error:null};
+       if(name==="admin_pending_signup_requests")return {data:pendingStudents.filter(s=>s.user_id!==database().approvedSignup),error:null};
        if(name==="admin_alumni_directory"){
         (window.__qaAlumniDirectoryCalls ||= []).push({...args});
         const rows=adminAlumni.filter(x=>!args?.p_year||String(x.graduation_year)===String(args.p_year));

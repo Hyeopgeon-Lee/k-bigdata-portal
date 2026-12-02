@@ -89,8 +89,56 @@ async function retryApprovalEmail(member){
   if(error||!data?.approved)throw error||Error("EMAIL_RETRY_FAILED");
   return data;
 }
+async function renderMailApproval(targetUserId){
+  card("가입 승인 확인",'<p id="mail-approval-detail" class="portal-auth-lead">가입 요청 확인 중…</p><div id="mail-approval-member"></div><div class="portal-auth-actions"><a class="portal-auth-action-link" href="accounts.html?view=approvals">전체 가입 승인 요청</a></div>');
+  const detail=$("#mail-approval-detail"),mount=$("#mail-approval-member");
+  try{
+    const {data,error}=await client.rpc("admin_pending_signup_requests");
+    if(error)throw error;
+    const member=(data||[]).find(m=>m.user_id===targetUserId&&m.approval_status==="pending");
+    if(!member){
+      const lookup=await client.rpc("admin_user_detail",{p_user_id:targetUserId,p_tab:"profile"});
+      if(lookup.error)throw lookup.error;
+      const p=lookup.data?.profile;
+      detail.textContent=p?.approval_status==="approved"?"이미 가입 승인된 회원입니다.":p?.approval_status==="rejected"?"이미 반려된 가입 요청입니다.":"해당 승인 대기 요청을 찾을 수 없습니다.";
+      return;
+    }
+    detail.textContent="아래 회원의 가입을 승인할까요? 승인 후 학생에게 안내 메일이 발송됩니다.";
+    const item=document.createElement("article");item.className="portal-approval-item portal-approval-target";
+    const title=document.createElement("h2");title.textContent=member.full_name||"이름 미등록";
+    const meta=document.createElement("div");meta.className="portal-approval-meta";
+    for(const value of [member.signup_type==="alumni"?(member.graduation_year||"—")+"년 졸업":(member.academic_year||"—")+"학년 · "+(member.student_no||"—"),member.email||""]){
+      const span=document.createElement("span");span.textContent=value;meta.append(span);
+    }
+    const confirm=document.createElement("button");confirm.type="button";confirm.className="portal-approval-accept";confirm.textContent="가입 승인 확정";
+    const actions=document.createElement("div");actions.className="portal-approval-buttons";actions.append(confirm);item.append(title,meta,actions);mount.append(item);
+    confirm.addEventListener("click",async()=>{
+      if(confirm.disabled)return;confirm.disabled=true;status("가입 승인 처리 중…");
+      try{
+        const r=await approvePortalMember(member);
+        detail.textContent=member.full_name+"님 가입 승인 완료";
+        mount.replaceChildren();
+        status(r.notificationStatus==="sent"?"학생 안내 메일 발송 성공":r.notificationStatus==="sending"?"학생 안내 메일 처리 중":"가입은 승인되었지만 안내 메일 발송에 실패했습니다.");
+        if(r.notificationStatus!=="sent"){
+          const retry=document.createElement("button");retry.type="button";retry.className="portal-approval-accept";retry.textContent="안내 메일 상태 확인 및 재시도";
+          retry.addEventListener("click",async()=>{retry.disabled=true;try{const x=await retryApprovalEmail(member);status(x.notificationStatus==="sent"?"학생 안내 메일 발송 성공":"메일 발송 처리 중 또는 실패");if(x.notificationStatus==="sent")retry.remove();}catch{status("메일 재시도 실패");}finally{retry.disabled=false;}});
+          mount.append(retry);
+        }
+      }catch{
+        // A lost response or concurrent approval may already have committed.
+        const lookup=await client.rpc("admin_user_detail",{p_user_id:targetUserId,p_tab:"profile"}).catch(()=>null);
+        if(!lookup?.error&&lookup?.data?.profile?.approval_status==="approved"){detail.textContent=member.full_name+"님 가입 승인 완료";mount.replaceChildren();status("이미 승인되었습니다. 메일 발송 상태는 사용자 관리에서 확인하세요.");}
+        else{status("승인에 실패했습니다. 다시 시도해 주세요.");confirm.disabled=false;}
+      }
+    });
+    confirm.focus({preventScroll:true});
+  }catch{detail.textContent="가입 요청을 불러오지 못했습니다. 전체 가입 승인 목록에서 다시 확인해 주세요.";}
+}
+
 async function renderApprovalRequests(){
   if(!isAdmin){renderAccount();return;}
+  const mailId=new URLSearchParams(location.search).get("approve");
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mailId||""))return renderMailApproval(mailId);
   card("가입 승인 요청",
     '<p class="portal-auth-lead">가입 신청 후 이메일 인증을 마친 회원의 승인 요청만 표시합니다. 승인 시 신청자에게 포털 이용 안내 메일이 발송됩니다.</p>'+
     '<section class="signup-admin-mail-settings" aria-labelledby="signup-admin-mail-title">'+
@@ -146,11 +194,6 @@ async function renderApprovalRequests(){
   if(!list)return;
   if(error){$("#portal-approval-count").textContent="승인 요청을 불러오지 못했습니다.";return;}
   const pending=(data||[]).filter(member=>member.approval_status==="pending");
-  // Links in admin notification emails focus the exact signup request;
-  // the link itself can never approve a member without this page's admin session.
-  const mailTarget=new URLSearchParams(location.search).get("approve");
-  const targetUserId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mailTarget||"")?mailTarget:null;
-  let targetItem=null;
   const count=$("#portal-approval-count");
   const ui=window.portalAdminUI;
   const summary=document.createElement("div");summary.className="admin-chart-mount";count.before(summary);
@@ -188,7 +231,7 @@ async function renderApprovalRequests(){
     details.append(id,email,date);
     const actions=document.createElement("div");actions.className="portal-approval-buttons";
     const approve=document.createElement("button");approve.type="button";approve.className="portal-approval-accept";
-    approve.textContent=member.user_id===targetUserId?"이 회원 가입 승인하기":"승인 및 이메일 발송";
+    approve.textContent="승인 및 이메일 발송";
     const reject=document.createElement("button");reject.type="button";reject.className="portal-approval-reject";
     reject.textContent="반려";
     const busy=(value)=>{approve.disabled=value;reject.disabled=value;};
@@ -229,31 +272,9 @@ async function renderApprovalRequests(){
       item.remove();remaining--;redraw();status(member.full_name+"님의 가입 요청을 반려했습니다.");
     });
     actions.append(approve,reject);item.append(top,details,actions);list.append(item);
-    if(member.user_id===targetUserId)targetItem=item;
   }
   redraw();
-  if(targetUserId){
-    if(targetItem){
-      if(targetItem.hidden)ui.setGrade(targetItem.dataset.grade);
-      targetItem.classList.add("portal-approval-target");
-      targetItem.setAttribute("aria-label","메일에서 선택한 가입 신청");
-      list.prepend(targetItem);
-      const targetButton=targetItem.querySelector(".portal-approval-accept");
-      targetButton?.focus({preventScroll:true});
-      targetItem.scrollIntoView({block:"center",behavior:"smooth"});
-    }else{
-      const lookup=await client.rpc("admin_user_detail",{p_user_id:targetUserId,p_tab:"profile"});
-      const already=lookup.data?.profile;
-      const message=document.createElement("p");
-      message.className="portal-approval-link-notice";
-      message.textContent=already?.approval_status==="approved"
-        ?"메일에서 선택한 회원은 이미 승인되었습니다."
-        :already?.approval_status==="rejected"
-          ?"메일에서 선택한 가입 요청은 반려 처리되었습니다."
-          :"해당 승인 대기 요청을 찾을 수 없습니다.";
-      list.prepend(message);
-    }
-  }
+
 }
 
 // The unified directory keeps the existing approval and explicit permanent-deletion flows.

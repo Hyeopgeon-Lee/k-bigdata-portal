@@ -1,6 +1,6 @@
 import {initPortalUX} from "./portal-ux.js?v=20261201-cleanup-2";
 import {initRecentTracking} from "./portal-personal.js?v=20261129-cleanup-1";
-import {initGroupedSearch} from "./search-ui.js?v=20261201-cleanup-2";
+import {initGroupedSearch} from "./search-ui.js?v=20261203-portal-ops-1";
 import {footerLinks} from "./services.js?v=20261202-spring-quiz-2";
 
 const esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
