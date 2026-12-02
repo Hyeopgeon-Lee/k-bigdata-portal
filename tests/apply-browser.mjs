@@ -16,6 +16,7 @@ try{
  await p.locator('#ready-root .ready-panel').first().waitFor({timeout:15000});
  assert.equal(await p.locator('#ready-root').getAttribute('aria-busy'),'false');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'horizontal overflow '+width+' '+admin);
+ if(admin){assert.equal(await p.locator('#weekly-chart').count(),0);await p.locator('#apply-query').click();await p.locator('#weekly-chart').waitFor();}
  assert.ok(await p.locator(admin?'#weekly-chart':'#ready-root .apply-chart').isVisible());
  if(!admin){await p.locator('#new-application').click();await p.locator('#apply-form').waitFor();await p.locator('#cancel-form').click();await p.locator('#apply-search').fill('없는 기업');assert.match(await p.locator('#apply-list').innerText(),/등록된 내역이 없습니다/);}
  else {assert.equal(await p.locator('[data-admin-grade]').count(),0);assert.ok(await p.locator('#apply-year').isVisible());}

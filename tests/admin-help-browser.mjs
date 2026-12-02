@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {approvedStudent} from "./fixtures/approved-student.mjs";
 
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
 try{
  const url="http://127.0.0.1:8765/admin/help.html?grade=2";
  const deniedContext=await browser.newContext({viewport:{width:390,height:850}});

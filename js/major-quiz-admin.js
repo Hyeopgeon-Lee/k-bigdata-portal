@@ -17,12 +17,12 @@ export function quizPeriod(mode,now=Date.now()){
  return {start,end:new Date(now).toISOString()};
 }
 function initialize(){
- root.innerHTML='<section class="learn-section"><div class="learning-section-head"><h2>전공퀴즈 학습통계</h2><button type="button" class="study-outline learning-refresh" id="mq-refresh">새로고침</button></div><div class="learning-filters learning-filters--two"><label>전공과목<select id="mq-subject">'+Object.entries(subjects).map(([k,s])=>'<option value="'+k+'">'+esc(s.label)+'</option>').join('')+'</select></label><label>조회 기간<select id="mq-period"><option value="week">이번 주</option><option value="month">이번 달</option><option value="all">전체 누적</option></select></label></div><p id="mq-status" class="learn-status" role="status" aria-live="polite"></p><div id="mq-kpis"></div><div class="learning-grade-chart-grid"><div id="mq-daily"></div><div id="mq-rate"></div></div></section><section class="learn-section"><h2>학생별 학습현황</h2><p id="mq-student-note"></p><div id="mq-students"></div></section><section class="learn-section"><h2>문항별 정답률</h2><div id="mq-weak"></div><div id="mq-questions"></div><nav id="mq-question-pager" class="learning-pager" aria-label="문항별 통계 페이지" hidden><button type="button" class="study-outline" id="mq-question-prev">이전</button><span id="mq-question-count" role="status" aria-live="polite"></span><button type="button" class="study-outline" id="mq-question-next">다음</button></nav></section>';
- for(const sel of ['#mq-subject','#mq-period'])$(sel).addEventListener('change',load);
+ root.innerHTML='<section class="learn-section"><div class="learning-section-head"><h2>전공퀴즈 학습통계</h2><button type="button" class="study-outline learning-refresh" id="mq-refresh">조회</button></div><div class="learning-filters learning-filters--two"><label>전공과목<select id="mq-subject">'+Object.entries(subjects).map(([k,s])=>'<option value="'+k+'">'+esc(s.label)+'</option>').join('')+'</select></label><label>조회 기간<select id="mq-period"><option value="week">이번 주</option><option value="month">이번 달</option><option value="all">전체 누적</option></select></label></div><p id="mq-status" class="learn-status" role="status" aria-live="polite"></p><div id="mq-kpis"></div><div class="learning-grade-chart-grid"><div id="mq-daily"></div><div id="mq-rate"></div></div></section><section class="learn-section"><h2>학생별 학습현황</h2><p id="mq-student-note"></p><div id="mq-students"></div></section><section class="learn-section"><h2>문항별 정답률</h2><div id="mq-weak"></div><div id="mq-questions"></div><nav id="mq-question-pager" class="learning-pager" aria-label="문항별 통계 페이지" hidden><button type="button" class="study-outline" id="mq-question-prev">이전</button><span id="mq-question-count" role="status" aria-live="polite"></span><button type="button" class="study-outline" id="mq-question-next">다음</button></nav></section>';
+ for(const sel of ['#mq-subject','#mq-period'])$(sel).addEventListener('change',reset);
  $('#mq-refresh').addEventListener('click',load);
  $('#mq-question-prev').addEventListener('click',()=>renderQuestions(questionPage-1));
  $('#mq-question-next').addEventListener('click',()=>renderQuestions(questionPage+1));
- ui.onGrade(()=>{if(window.portalLearningTabs?.isActive('major'))void load()});
+ ui.onGrade(()=>{if(window.portalLearningTabs?.isActive('major'))reset()});
  root.addEventListener('click',e=>{
   const btn=e.target.closest('[data-mq-student],[data-mq-page]');if(!btn)return;
   if(btn.hasAttribute('data-mq-student'))toggleStudent(Number(btn.dataset.mqStudent));
@@ -57,6 +57,7 @@ function renderQuestions(page=0){
  $('#mq-question-next').disabled=questionPage>=pages-1;
  $('#mq-question-count').textContent=(questionPage+1)+' / '+pages+' 페이지 · '+questions.length+'문항';
 }
+function reset(){sequence++;detailSequence++;selected=null;students=[];questions=[];questionPage=0;$('#mq-question-pager').hidden=true;$('#mq-status').textContent='조회 조건을 선택하고 조회 버튼을 눌러주세요.';$('#mq-student-note').textContent='';for(const id of ['mq-kpis','mq-daily','mq-rate','mq-students','mq-weak','mq-questions'])$('#'+id).replaceChildren();}
 async function load(){
  const req=++sequence,subject=$('#mq-subject').value,period=$('#mq-period').value,range=quizPeriod(period),grade=ui.getGrade();
  filters={subject,range,grade};selected=null;detailSequence++;students=[];questions=[];questionPage=0;
@@ -94,4 +95,4 @@ async function detail(offset){
   mount.innerHTML='<h3>학생 상세 풀이 기록</h3>'+(rows.length?table(['문항','선택 답','판정','풀이 시간','일시'],rows.map(r=>[esc(questionLabel(r.question_id)),esc(r.selected_index+1)+'번',r.correct?'정답':'오답',esc(r.elapsed_seconds)+'초',esc(new Date(r.attempted_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}))]),'mq-attempt-table'):'<p class="learning-empty">조회 기간에 풀이 기록이 없습니다.</p>')+'<div class="learning-pager">'+(offset?'<button class="study-outline" type="button" data-mq-page="'+(offset-detailPageSize)+'">이전</button>':'')+(more?'<button class="study-outline" type="button" data-mq-page="'+(offset+detailPageSize)+'">다음</button>':'')+'</div>';
  }catch{if(req===sequence&&dreq===detailSequence&&index===selected&&mount.isConnected)mount.textContent='풀이 기록을 조회하지 못했습니다.';}
 }
-export async function activateMajorQuiz(){if(!active){initialize();active=true;}await load();}
+export async function activateMajorQuiz(){if(!active){initialize();active=true;}reset();}
