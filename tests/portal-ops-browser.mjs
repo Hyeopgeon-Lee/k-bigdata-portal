@@ -13,15 +13,15 @@ try{
   await approvedStudent(ctx,{academic_year:2},false,true,true);
   const p=await ctx.newPage();
   await p.goto(base+'/admin/learning.html');
-  await p.locator('#learning-tab-major').click();
+  await p.locator('#learning-tab-major').click();await p.locator('#mq-refresh').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('스프링'));
   assert.equal(await p.locator('#mq-questions tbody tr').count(),10);
   assert.match(await p.locator('#mq-question-count').innerText(),/1 \/ 5.*41문항/);
   assert.match(await p.locator('#mq-students').innerText(),/2학년 학생 A/);
-  await p.locator('[data-admin-grade="2"]').click();
+  await p.locator('[data-admin-grade="2"]').click();await p.locator('#mq-refresh').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('2학년'));
   assert.doesNotMatch(await p.locator('#mq-students').innerText(),/테스트 학생/);
-  await p.locator('#mq-period').selectOption('all');
+  await p.locator('#mq-period').selectOption('all');await p.locator('#mq-refresh').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('스프링'));
   await p.locator('[data-mq-student]').first().click();
   await p.locator('#mq-details h3').waitFor();

@@ -34,7 +34,7 @@ test("transfer eligibility does not include first-year, leave, withdrawn or admi
  for(const [profile,isAdmin,expected] of [
   [student,false,true],[{...student,academic_year:1},false,false],
   [{...student,enrollment_status:"leave"},false,false],[{...student,enrollment_status:"withdrawn"},false,false],
-  [{...student,enrollment_status:"early_employment"},false,true],[{...student,enrollment_status:"graduated"},false,true],
+  [{...student,enrollment_status:"early_employment"},false,true],[{...student,academic_year:1,enrollment_status:"early_employment"},false,false],[{...student,enrollment_status:"graduated"},false,true],
   [{signup_type:"alumni",enrollment_status:"graduated"},false,true],[{...student,approval_status:"pending"},false,false],[student,true,false]
  ]){
   const h=harness(profile,{isAdmin});await tick();

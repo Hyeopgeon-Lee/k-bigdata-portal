@@ -136,9 +136,9 @@ async function saveMail(){
 const base=monday(),select=$('study-admin-week');
 for(let i=-4;i<=1;i++){const d=dateAt(base,i*7);select.add(new Option(d+' 주간',d));}
 select.value=base;
-select.addEventListener('change',()=>void load().catch(e=>setStatus('관리자 자료 조회 실패',true)));
+select.addEventListener('change',()=>{if(tabbed)resetWeek();else void load().catch(e=>setStatus('관리자 자료 조회 실패',true))});
 $('study-admin-grade').value=window.portalAdminUI?.getGrade()||'';
-window.portalAdminUI?.onGrade(value=>{$('study-admin-grade').value=value;if(!tabbed)render();else if(window.portalLearningTabs?.isActive('study')){if(view==='month')void loadMonth();else render();}});
+window.portalAdminUI?.onGrade(value=>{$('study-admin-grade').value=value;if(!tabbed)render();else if(window.portalLearningTabs?.isActive('study')){if(view==='month')resetMonth();else resetWeek();}});
 $('study-admin-grade').addEventListener('change',render);
 $('study-admin-refresh').addEventListener('click',()=>void load().catch(e=>setStatus('관리자 자료 조회 실패',true)));
 async function loadMonth(){
@@ -156,12 +156,14 @@ async function loadMonth(){
   status.textContent=(grade?grade+'학년':'전체 학년')+' · '+(data.partial?'현재 시각까지 집계':'확정 통계');
  }catch(error){if(request===monthSequence)status.textContent='월간 자율학습 통계를 조회하지 못했습니다. 다시 시도해 주세요.';}
 }
+function resetWeek(){loadSequence++;report=null;$('study-days-chart')?.replaceChildren();$('study-admin-summary').replaceChildren();$('study-grade-comparison').replaceChildren();$('study-admin-table-body').replaceChildren();setStatus('조회 조건을 선택하고 조회 버튼을 눌러주세요.');}
+function resetMonth(){monthSequence++;$('teacher-study-period-summary').replaceChildren();$('study-month-status').textContent='조회 조건을 선택하고 조회 버튼을 눌러주세요.';}
 function loadWeek(){return load().catch(error=>{console.error('study admin',error);setStatus('자율학습 자료를 조회할 수 없습니다. 교수자 권한을 확인해 주세요.',true);});}
-export function activateStudy(){$('study-admin-grade').value=window.portalAdminUI?.getGrade()||'';return view==='month'?loadMonth():loadWeek();}
+export function activateStudy(){$('study-admin-grade').value=window.portalAdminUI?.getGrade()||'';if(tabbed){if(view==='month')resetMonth();else resetWeek();return;}return view==='month'?loadMonth():loadWeek();}
 if(tabbed){
  const month=$('study-month-select'),now=new Date(Date.now()+Z);
  for(let i=0;i>=-24;i--){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+i,1));month.add(new Option(d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월',String(i)));}
- month.addEventListener('change',()=>void loadMonth());$('study-month-refresh').addEventListener('click',()=>void loadMonth());
+ month.addEventListener('change',resetMonth);$('study-month-refresh').addEventListener('click',()=>void loadMonth());
  for(const b of document.querySelectorAll('[data-study-view]'))b.addEventListener('click',()=>{
   const next=b.dataset.studyView;if(view===next)return;view=next;
   for(const button of document.querySelectorAll('[data-study-view]'))button.setAttribute('aria-pressed',String(button.dataset.studyView===view));
