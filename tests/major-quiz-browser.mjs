@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {approvedStudent} from './fixtures/approved-student.mjs';
 import {springQuestions} from '../data/spring-quiz.js';
-assert.equal(springQuestions.length,32);
-assert.equal(new Set(springQuestions.map(q=>q.id)).size,32);
-assert.deepEqual([0,1,2,3].map(i=>springQuestions.filter(q=>q.correct_index===i).length),[8,8,8,8]);
+assert.equal(springQuestions.length,41);
+assert.equal(new Set(springQuestions.map(q=>q.id)).size,41);
+assert.deepEqual([0,1,2,3].map(i=>springQuestions.filter(q=>q.correct_index===i).length),[10,11,11,9]);
+assert.deepEqual(springQuestions.slice(32).map(q=>q.id),Array.from({length:9},(_,i)=>'SPRING-'+String(i+34).padStart(3,'0')));
+assert.ok(!springQuestions.some(q=>q.id==='SPRING-033'));
+assert.equal(new Set(springQuestions.map(q=>q.stem)).size,41);
 for(const q of springQuestions){
  assert.deepEqual(Object.keys(q).sort(),['correct_index','id','options','stem','week']);
  assert.equal(q.options.length,4);
@@ -25,10 +28,10 @@ try{
   await page.locator('#spring-subject').click();
   await page.locator('.ncp-choice').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#spring-empty').isVisible(),false);
-  assert.equal(await page.locator('#ncp-list button').count(),32);
-  assert.equal(await page.locator('#ncp-progress').getAttribute('max'),'32');
+  assert.equal(await page.locator('#ncp-list button').count(),41);
+  assert.equal(await page.locator('#ncp-progress').getAttribute('max'),'41');
   assert.equal(await page.locator('#ncp-prev').isDisabled(),true);
-  for(let i=0;i<32;i++){
+  for(let i=0;i<41;i++){
    await page.locator('#ncp-list button').nth(i).click();
    assert.equal(await page.locator('#ncp-question h2').textContent(),springQuestions[i].stem);
    assert.deepEqual(await page.locator('.ncp-choice span:last-child').allTextContents(),springQuestions[i].options);
@@ -62,4 +65,4 @@ try{
   await context.close();
  }
 }finally{await browser.close();}
-console.log('PASS: 32 questions, correct/incorrect submission, navigation, reset, no hints/explanations, five responsive widths.');
+console.log('PASS: 41 questions, correct/incorrect submission, navigation, reset, no hints/explanations, five responsive widths.');

@@ -1,4 +1,4 @@
-import {isExternal} from "./services.js?v=20261202-spring-quiz-1";
+import {isExternal} from "./services.js?v=20261202-spring-quiz-2";
 
 const esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 

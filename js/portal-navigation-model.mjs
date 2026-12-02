@@ -1,4 +1,4 @@
-import {categories, services, portalNavLinks} from './services.js?v=20261202-spring-quiz-1';
+import {categories, services, portalNavLinks} from './services.js?v=20261202-spring-quiz-2';
 
 export const shellVersion = '20261112-page-intro-2';
 export const portalPages = {
