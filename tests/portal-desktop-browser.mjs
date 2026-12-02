@@ -27,7 +27,7 @@ const profile={alumni_id:'fixture',name:'테스트 졸업생',graduation_year:20
 const job={job_id:'fixture',title:'개발자 채용',job_title:'개발자 채용',company:'테스트 회사',recruit_type:'신입',employment_type:'정규직',always_open:true,description:'테스트 채용 정보',status:'APPROVED',created_at:'2026-11-28'};
 const news={news_id:'fixture',title:'테스트 동문소식',content:'학과 동문 소식 안내',news_type:'EMPLOYMENT',news_type_label:'취업',status:'APPROVED',created_at:'2026-11-28'};
 const student={career_target:'백엔드 개발자',grade:'2',github_url:'https://github.com/fixture',notion_url:'https://www.notion.so/portfolio-12345678123456789876abcdef012345',resume_status:'작성중',cover_letter_status:'작성중'};
-const readyBundle={member:{user_id:'fixture',full_name:'테스트 학생',student_no:'2025000001',academic_year:2,enrollment_status:'enrolled'},student,registered:true,write:true,consent:false,updated_at:'2026-11-30T00:00:00Z',evaluation:evaluateStudentReadiness(student,{repositoryCount:1}),checks:{},primary:{},repositories:[{repo_id:'fixture',repo_url:'https://github.com/fixture/project',is_primary:true,display_order:1}],repoChecks:[],certificates:[],plans:[],guide:readinessGuide(),notion_connection:{status:'AUTH_REQUIRED',configured:true}};
+const readyBundle={member:{user_id:'fixture',full_name:'테스트 학생',student_no:'9000000101',academic_year:2,enrollment_status:'enrolled'},student,registered:true,write:true,consent:false,updated_at:'2026-11-30T00:00:00Z',evaluation:evaluateStudentReadiness(student,{repositoryCount:1}),checks:{},primary:{},repositories:[{repo_id:'fixture',repo_url:'https://github.com/fixture/project',is_primary:true,display_order:1}],repoChecks:[],certificates:[],plans:[],guide:readinessGuide(),notion_connection:{status:'AUTH_REQUIRED',configured:true}};
 const readyAdmin={rows:[readyBundle],settings:{checking_enabled:true,weekly_mail_enabled:true},logs:[],snapshots:[]};
 async function setup(context,role){
  // Register the catch-all first; mock routes below have higher priority.
@@ -36,7 +36,7 @@ async function setup(context,role){
    if(Object.values(bases).some(base=>new URL(base).origin===u.origin))return route.continue();
    return route.fulfill({status:200,contentType:'text/plain',body:'',headers:{'Access-Control-Allow-Origin':'*'}});
  });
- await approvedStudent(context,role==='admin'?{signup_type:'admin'}:role==='alumni'?{signup_type:'alumni',graduation_year:2025,enrollment_status:'graduated',alumni_source_id:'fixture',mobile_phone:'01012345678'}:{academic_year:2,student_no:'2025000001',mobile_phone:'01012345678'},role==='alumni',role==='admin',role==='admin',true);
+ await approvedStudent(context,role==='admin'?{signup_type:'admin'}:role==='alumni'?{signup_type:'alumni',graduation_year:2025,enrollment_status:'graduated',alumni_source_id:'fixture',mobile_phone:'01012345678'}:{academic_year:2,student_no:'9000000101',mobile_phone:'01012345678'},role==='alumni',role==='admin',role==='admin',true);
  await context.route('https://*/functions/v1/public-calendar-cache',route=>route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ok:true,events:[],updatedAt:'2026-11-30T00:00:00Z'})}));
  await context.route('https://script.google.com/**',route=>{
   const callback=new URL(route.request().url()).searchParams.get('callback');

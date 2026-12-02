@@ -1,8 +1,20 @@
+-- Historical replay: only the unique already-approved, verified super administrator is the legacy owner.
+-- No real mailbox is embedded in migration sources.
+create function private.portal_legacy_owner_email()
+returns text language sql stable security definer set search_path='' as $$
+ select case when count(*)=1 then min(lower(u.email)) else null end
+ from auth.users u join public.profiles p on p.user_id=u.id
+ join public.account_roles r on r.user_id=u.id
+ where r.role='super_admin' and p.approval_status='approved'
+   and p.enrollment_status='enrolled' and u.email_confirmed_at is not null
+   and lower(p.email)=lower(u.email)
+$$;
+revoke all on function private.portal_legacy_owner_email() from public,anon,authenticated;
 alter table public.profiles add column signup_type text not null default 'student', add column graduation_year integer;
-update public.profiles set signup_type='staff' where lower(email)='owner@example.test';
+update public.profiles set signup_type='staff' where coalesce(lower(email)=private.portal_legacy_owner_email(),false);
 alter table public.profiles add constraint profiles_signup_identity check (
  (signup_type='student' and student_no is not null and graduation_year is null) or
- (signup_type='staff' and graduation_year is null and lower(email)='owner@example.test') or
+ (signup_type='staff' and graduation_year is null and coalesce(lower(email)=private.portal_legacy_owner_email(),false)) or
  (signup_type='alumni' and student_no is null and graduation_year is not null and graduation_year between 1900 and extract(year from current_date)));
 alter table public.profiles enable row level security;
 revoke insert,update,delete on public.profiles,public.account_roles from anon,authenticated;
@@ -50,7 +62,7 @@ begin
   if v_user.id is null or v_user.email_confirmed_at is null then
     raise exception 'EMAIL_NOT_VERIFIED';
   end if;
-  v_is_professor_email := lower(v_user.email) = 'owner@example.test';
+  v_is_professor_email := coalesce(lower(v_user.email)=private.portal_legacy_owner_email(),false);
   if char_length(btrim(coalesce(p_name,''))) not between 2 and 80 then
     raise exception 'INVALID_NAME';
   end if;

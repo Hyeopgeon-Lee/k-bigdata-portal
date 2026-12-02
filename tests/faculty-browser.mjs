@@ -49,11 +49,11 @@ try{
  }));
  const login=await loginContext.newPage();await login.goto('http://127.0.0.1:8765/admin/faculty.html');
  await login.getByRole('button',{name:'교수 회원가입',exact:true}).click();
- await login.locator('#portal-faculty-signup input[name=email]').fill('TEST@kopo.ac.kr');
+ await login.locator('#portal-faculty-signup input[name=email]').fill('privacy-fixture-TEST@kopo.ac.kr');
  await login.locator('#portal-faculty-signup input[name=password]').fill('test1111111');
  await login.getByRole('button',{name:'가입하고 인증메일 받기'}).click();
  await login.waitForFunction(()=>window.__facultySignup?.options?.data?.signup_type==='staff');
- const signup=await login.evaluate(()=>window.__facultySignup);assert.equal(signup.email,'test@kopo.ac.kr');assert.equal(signup.options.data.student_no,undefined);
+ const signup=await login.evaluate(()=>window.__facultySignup);assert.equal(signup.email,'privacy-fixture-test@kopo.ac.kr');assert.equal(signup.options.data.student_no,undefined);
  await loginContext.close();
  console.log('PASS faculty browser: owner-only navigation, five responsive widths, name-only add, email edit, no overflow, student and faculty denial.');
 }finally{await browser.close()}
