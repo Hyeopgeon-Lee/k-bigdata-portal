@@ -1,4 +1,4 @@
-import {springQuestions} from "../data/spring-quiz.js?v=20261201-major-quiz-empty-1";
+import {springQuestions} from "../data/spring-quiz.js?v=20261202-spring-quiz-1";
 import {initPortalShell} from "./portal-shell.js?v=20261201-cleanup-2";
 const $=id=>document.getElementById(id);
 const numbers=["①","②","③","④"];
@@ -18,6 +18,7 @@ function render(focus=false){
   const done=answers.size, correct=[...answers].filter(([i,a])=>a===springQuestions[i].correct_index).length;
   $("ncp-status").textContent=`문제 ${index+1} / ${springQuestions.length}`;
   $("ncp-summary").textContent=`풀이 ${done}문항 · 정답 ${correct}문항`;
+  $("ncp-progress").max=springQuestions.length;
   $("ncp-progress").value=done;
   const question=$("ncp-question");question.replaceChildren();
   const meta=node("div","ncp-question-meta");meta.append(node("span","","스프링"),node("span","",`${q.week}주차`));
