@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.10";
+import {facultyRecipients,sendFacultyMail} from "../_shared/faculty-mail.mjs";
 import { renderAlumniAnnouncement, renderPortalMail, mailParagraph, mailCallout, mailDetails } from "../_shared/portal-mail.mjs";
 import { handleEvent, unsubscribeEvent } from "./events.ts";
 import { quotaPreview, withMailQuota, MailQuotaError } from "../_shared/mail-quota.mjs";
@@ -311,8 +312,15 @@ function updatedPayload(base:Record<string,unknown>,data:Record<string,unknown>,
  return obj;
 }
 async function sendToAdmin(subject:string,body:string,kind:string,id0:string){
- return notice("approval",kind,id0,"owner@example.test",subject,
-  renderPortalMail({kind:"approval",title:subject,category:"관리자 검토",bodyHtml:mailParagraph(body),actions:[{href:site+"/admin/alumni.html",label:"관리자 승인 화면에서 확인하기"}],footerNote:"학과 관리자에게 발송되는 승인 요청 안내입니다."}));
+ const recipients=await facultyRecipients(admin,"alumni");
+ const html=renderPortalMail({kind:"approval",title:subject,category:"관리자 검토",bodyHtml:mailParagraph(body),actions:[{href:site+"/admin/alumni.html",label:"관리자 승인 화면에서 확인하기"}],footerNote:"학과 관리자에게 발송되는 승인 요청 안내입니다."});
+ const outcomes=[];
+ for(const r of recipients){
+  try{outcomes.push(await sendFacultyMail(admin,resend,"alumni",r,()=>notice("approval",kind,id0,r.email,subject,html)));}
+  catch{outcomes.push(false);}
+ }
+ return outcomes.length>0&&outcomes.every(x=>x===true);
+
 }
 
 async function senderCompetencyEmail(a:Actor):Promise<string>{

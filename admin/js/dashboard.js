@@ -46,7 +46,7 @@ function render(data){
  lastUpdated=Date.now();
 }
 async function refresh(){
- if(updating)return;
+ if(window.portalVerifiedContext?.isOwner!==true||updating)return;
  updating=true;refreshButton.disabled=true;
  state.textContent="운영 서버 지표를 확인 중입니다.";
  try{

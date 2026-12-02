@@ -8,6 +8,7 @@ try{
  if(!client||window.portalLearning?.read!==true)throw Error("PORTAL_LOGIN_REQUIRED");
  const context=window.portalVerifiedContext;
  if(!context||context.user.id!==window.portalVerifiedUserId||context.isAdmin!==true)throw Error("SUPER_ADMIN_REQUIRED");
+ if(document.body.hasAttribute("data-requires-owner")&&context.isOwner!==true)throw Error("OWNER_REQUIRED");
  window.portalAdminAllowed=true;
  const name=document.body.dataset.adminModule;
  if(!/^[a-z-]+\.js$/.test(name||""))throw Error("INVALID_ADMIN_MODULE");
@@ -22,7 +23,7 @@ try{
    if(samePath&&sameView)link.setAttribute("aria-current","page");
    else link.removeAttribute("aria-current");
  }
- const {setupAdminUI}=await import("./admin-ui.mjs?v=20261128-ui-1");
+ const {setupAdminUI}=await import("./admin-ui.mjs?v=20261203-faculty-1");
  setupAdminUI();
  // Expose the ready state only after the protected content is no longer hidden.
  document.documentElement.dataset.adminAccess="approved";
@@ -38,7 +39,7 @@ try{
  document.documentElement.dataset.adminAccess="denied";
  if(panel)panel.hidden=true;
  if(denied)denied.hidden=false;
- if(status)status.textContent=error?.message==="SUPER_ADMIN_REQUIRED"
+ if(status)status.textContent=error?.message==="OWNER_REQUIRED"?"최고 관리자만 교수 관리 메뉴를 이용할 수 있습니다.":error?.message==="SUPER_ADMIN_REQUIRED"
   ?"이 페이지는 학과 슈퍼 관리자 계정만 이용할 수 있습니다."
   :"관리자 접근 권한을 확인하지 못했습니다. 다시 로그인한 후 시도해 주세요.";
 }
