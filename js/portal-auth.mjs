@@ -1,6 +1,7 @@
 /* Portal Auth: Supabase Auth + server-authorized profile and 90-day portal session. */
 /* Public publishable key only; NEVER place a secret/service-role key here. */
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
+import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 import {isRestrictedSignupEmail} from "./email-policy.mjs?v=20261112-kopo-email-1";
 
 import {qrService,qrEntryURL,qrAllowed} from "./portal-qr.mjs?v=20261201-qr-1";
@@ -515,6 +516,7 @@ async function activate(interactive=true){
   window.portalVerifiedUserId=user.id;
   window.portalVerifiedContext=Object.freeze({user:{id:user.id,email:user.email},profile:Object.freeze({...profile}),isAdmin});
   lastAccessCheck=Date.now();
+  for(const link of document.querySelectorAll('[data-nav-id="apply"]'))link.hidden=!mayShowApplication();
   document.documentElement.dataset.portalAccess="approved";
   root.hidden=true;
   showAccount();

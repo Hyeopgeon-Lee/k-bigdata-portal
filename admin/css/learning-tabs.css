@@ -1,6 +1,6 @@
 /* Tab layout scoped to the super-admin learning page. */
 body[data-learning-tabs="true"] [hidden]{display:none!important}
-.learning-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 20px;padding:6px;border:1px solid #dce4ee;border-radius:14px;background:#f1f5f9}
+.learning-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 20px;padding:6px;border:1px solid #dce4ee;border-radius:14px;background:#f1f5f9}
 .learning-tabs button,.learning-subtabs button{min-height:48px;padding:10px 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#475569;font:inherit;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
 .learning-tabs button[aria-selected="true"],.learning-subtabs button[aria-pressed="true"]{background:#fff;color:#174da0;border-color:#c6d8ee;box-shadow:0 2px 7px #1e3a5f12}
 .learning-tabs button:focus-visible,.learning-subtabs button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
@@ -19,3 +19,6 @@ body[data-learning-tabs="true"] [hidden]{display:none!important}
 @media(max-width:600px){.learning-viz .lv-kpi-value{font-size:clamp(17px,5vw,24px)}}
 
 .lv-more-wrong{margin-top:15px;padding:10px;border:1px solid #dce4ee;border-radius:9px}.lv-more-wrong summary{font-weight:700;cursor:pointer}.lv-more-wrong p{margin-top:6px}
+
+@media(max-width:600px){.learning-tabs button:last-child:nth-child(5){grid-column:1/-1}}
+#major-quiz-teacher #mq-details:not(:empty){margin-top:16px;}

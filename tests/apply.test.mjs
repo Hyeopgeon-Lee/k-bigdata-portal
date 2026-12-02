@@ -19,3 +19,12 @@ assert.match(sql,/legacy_id text unique/);
 assert.match(sql,/where deleted_at is null/);
 assert.doesNotMatch(sql,/mail|resend/i);
 console.log('PASS: date boundaries, deleted rows, URL checks, role policies, duplicate guard, no mail');
+
+import {applicationAccess,seasonYear,inSeason,seasonRows} from '../js/apply-policy.mjs';
+const student={profile:{signup_type:'student',approval_status:'approved',enrollment_status:'enrolled',academic_year:2}};
+for(const [day,allow,year] of [['2026-06-30',false,2026],['2026-07-01',true,2026],['2027-01-01',true,2026],['2027-02-28',true,2026],['2027-03-01',false,2027],['2028-02-29',true,2027]]){
+ assert.equal(applicationAccess(student,day,true).writable,allow);assert.equal(seasonYear(day),year);
+}
+assert.equal(applicationAccess({profile:{...student.profile,academic_year:1}},'2026-07-01',true).readable,false);
+assert.equal(applicationAccess({profile:{...student.profile,enrollment_status:'early_employment'}},'2026-07-01',true).writable,false);
+assert.equal(seasonRows([{applied_date:'2026-07-01'},{applied_date:'2027-02-28'},{applied_date:'2027-07-01'}],2026).length,2);
