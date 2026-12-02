@@ -350,10 +350,9 @@ try{
       assert.equal((await directoryCalls()).length,0,"initial overview never queries the directory RPC");
       assert.equal(await page.locator('#admin-table').isVisible(),false);
       assert.equal(await page.locator('#alumni-admin-charts').count(),0);
-      await page.locator('#admin-year').selectOption('2025');
-      await page.locator('#admin-query').fill('테스트');
-      assert.equal((await directoryCalls()).length,0,"editing filters does not query directory");
-      await page.locator('#admin-reset-search').click();
+      assert.equal(await page.locator('#admin-filter-panel').isVisible(),false);
+      assert.equal(await page.locator('.admin-create-actions').isVisible(),false);
+      assert.equal(await page.locator('#send-consent-invites').isVisible(),false);
       await page.locator('#admin-overview [data-news-id="NTEST"][data-action="review"]').click();
       await page.getByText("승인 전 관리자 검토용 내용",{exact:true}).waitFor();
       await page.locator("#admin-close-content").click();
@@ -364,6 +363,13 @@ try{
        if(width===390||width===1280)await page.screenshot({path:"ui-screenshots/admin/alumni-overview-"+width+".png",fullPage:true});
       }
       await page.setViewportSize({width:390,height:850});
+      await page.locator('[data-view="alumni"]').click();
+      await page.locator('#admin-year').selectOption('2025');
+      await page.locator('#admin-query').fill('테스트');
+      assert.equal((await directoryCalls()).length,0,"editing filters does not query directory");
+      await page.locator('#admin-reset-search').click();
+      assert.equal(await page.locator('.admin-create-actions').isVisible(),false);
+      assert.equal(await page.locator('#send-consent-invites').isVisible(),true);
       await page.locator('#admin-refresh').click();
       await page.locator("#admin-table .admin-member-row").first().waitFor({state:"visible",timeout:15000});
       assert.equal((await directoryCalls()).length,1);
@@ -407,6 +413,9 @@ try{
       await page.setViewportSize({width:390,height:850});
       page.on("dialog",dialog=>dialog.accept());
       await page.locator('[data-view="news"]').click();
+      assert.equal(await page.locator('#show-admin-job-form').isVisible(),false);
+      assert.equal(await page.locator('#show-admin-news-form').isVisible(),true);
+      assert.equal(await page.locator('.admin-utilities').isVisible(),false);
       await page.locator('[data-news-id="NTEST"][data-action="review"]').click();
       await page.getByText("승인 전 관리자 검토용 내용",{exact:true}).waitFor();
       await page.locator("#admin-close-content").click();
@@ -433,9 +442,14 @@ try{
 
       await page.getByRole("button",{name:"채용정보 관리"}).click();
       await page.locator('[data-job-id="JTEST"][data-action="review"]').waitFor({state:"visible",timeout:15000});
+      assert.equal(await page.locator('#show-admin-job-form').isVisible(),true);
+      assert.equal(await page.locator('#show-admin-news-form').isVisible(),false);
+      await page.locator('#show-admin-job-form').click();await page.locator('#admin-job-create').waitFor();
       const countBeforeReturn=(await directoryCalls()).length;
       await page.getByRole("button",{name:"졸업생 현황"}).click();
       assert.equal(await page.locator('#admin-table').isVisible(),false);
+      assert.equal(await page.locator('#admin-job-create').isVisible(),false);
+      assert.equal(await page.locator('#admin-news-create').isVisible(),false);
       assert.equal((await directoryCalls()).length,countBeforeReturn);
       await page.locator('#admin-refresh').click();
       await page.locator("#admin-table .admin-member-row").first().waitFor({state:"visible",timeout:15000});

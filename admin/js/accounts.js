@@ -296,10 +296,20 @@ async function renderApprovalRequests(){
 
 // The unified directory keeps the existing approval and explicit permanent-deletion flows.
 async function renderAdmin(){
-  await import("./unified-users.mjs?v=20261203-faculty-1").then(mod=>mod.renderUnifiedUsers({
+  await import("./unified-users.mjs?v=20261203-faculty-2").then(mod=>mod.renderUnifiedUsers({
     client,root,card,status,renderAccount,approvePortalMember,retryApprovalEmail,renderWithdrawnDeletion
   }));
 }
 
-if(new URLSearchParams(location.search).get("view")==="approvals")await renderApprovalRequests();
+const view=new URLSearchParams(location.search).get("view")||"students";
+const [heading,description]=({
+  students:["통합 사용자 관리","학생과 졸업생의 계정·학적·상태를 관리합니다."],
+  approvals:["가입 승인 요청","가입 승인 대기 및 승인 요청 설정을 관리합니다."],
+  transfers:["대학교 편입 현황","2학년과 졸업생의 편입 등록 현황을 확인합니다."],
+  statistics:["운영 통계","학년별 학과 운영 현황을 확인합니다."]
+})[["students","approvals","transfers","statistics"].includes(view)?view:"students"]||["통합 사용자 관리","학생과 졸업생의 계정·학적·상태를 관리합니다."];
+document.querySelector(".admin-intro h1").textContent=heading;
+document.querySelector(".admin-intro-copy > p:last-child").textContent=description;
+document.title=heading+" | 포털 관리자";
+if(view==="approvals")await renderApprovalRequests();
 else await renderAdmin();
