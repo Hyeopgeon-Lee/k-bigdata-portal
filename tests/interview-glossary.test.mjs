@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {questions, questionSearchText, getInterviewGlossary} from "../js/interview.js";
+import {questions, allInterviewQuestions, questionSearchText, getInterviewGlossary} from "../js/interview.js";
 import {interviewGlossary, interviewGlossaryByQuestion} from "../data/interview-glossary.js";
 import {renderInterviewQuestion,interviewShareText} from "../js/interview-ui.js";
 
 assert.equal(questions.length,150,"150 reviewed oral interview questions must remain unchanged");
-assert.equal(Object.keys(interviewGlossaryByQuestion).length,150,"curated mapping covers all 150 questions");
-assert.equal(Object.keys(interviewGlossary).length,202,"vocabulary definitions must not silently disappear");
-assert.deepEqual(new Set(Object.keys(interviewGlossaryByQuestion)),new Set(questions.map(q=>q.id)),"question IDs must match");
+assert.equal(Object.keys(interviewGlossaryByQuestion).length,186,"curated mapping covers active and supplementary questions");
+assert.equal(Object.keys(interviewGlossary).length,238,"vocabulary definitions must not silently disappear");
+assert.deepEqual(new Set(Object.keys(interviewGlossaryByQuestion)),new Set(allInterviewQuestions.map(q=>q.id)),"question IDs must match");
 const used=new Set();
-for(const q of questions){
+for(const q of allInterviewQuestions){
  const ids=interviewGlossaryByQuestion[q.id];
  assert.ok(Array.isArray(ids)&&ids.length>=1&&ids.length<=3,q.id+" requires 1-3 relevant terms");
  assert.equal(new Set(ids).size,ids.length,q.id+" duplicate glossary term");
@@ -59,4 +59,4 @@ assert.ok(/interview\.js\?v=202[0-9]{5}-[a-z0-9-]+/.test(ui));
 assert.ok(css.includes("interview-more>summary")&&css.includes("min-height:52px"));
 assert.ok(css.includes("@media(max-width:480px)"));
 assert.ok(css.includes("word-break:keep-all")&&css.includes("overflow-wrap:anywhere"));
-console.log("PASS: 150/150 question-specific term mappings, 202 glossary entries used, accessible collapsed sections, search, MSA/cloud-native/MCP, share privacy, responsive CSS, cache versions.");
+console.log("PASS: 186/186 question-specific term mappings, 238 glossary entries used, accessible collapsed sections, search, MSA/cloud-native/MCP, share privacy, responsive CSS, cache versions.");

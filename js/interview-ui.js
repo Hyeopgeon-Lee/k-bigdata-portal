@@ -1,13 +1,13 @@
 import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-2";
-import {questions, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, normalizeInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261129-cleanup-1";
+import {questions, allInterviewQuestions, supplementaryQuestions, interviewPriorities, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, normalizeInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261203-interview-1";
 import {matches} from "./search-core.js?v=20261005-perf-1";
 import {interviewRoleLinks} from "./interview-links.js?v=20261201-cleanup-2";
-import {INTERVIEW_HISTORY_KEY,createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState} from "./interview-session.js?v=20261130-nav-2";
+import {INTERVIEW_HISTORY_KEY,createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState} from "./interview-session.js?v=20261203-interview-1";
 import {learningReportUrl} from "./learning-report.js?v=20261201-cleanup-2";
 const esc=value=>String(value??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 const external=s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.name)+' ↗<span class="sr-only"> 외부 문서, 새 창</span></a>';
 const action=(key,text,primary=false,extra="")=>'<button type="button" class="button button-'+(primary?'primary':'secondary')+'" data-action="'+key+'" '+extra+'>'+esc(text)+'</button>';
-const meta=q=>'<div class="question-meta"><span class="badge">'+esc(q.group)+'</span><span class="badge">'+esc(q.difficulty)+'</span><span class="question-code">'+esc(q.code)+'</span></div>';
+const meta=q=>'<div class="question-meta"><span class="badge">'+esc(q.group)+'</span><span class="badge">'+esc(q.difficulty)+'</span><span class="badge">'+esc(q.priority)+'</span><span class="question-code">'+esc(q.displayCode||q.code)+'</span></div>';
 const roles=q=>'<p class="question-role">관련 직무 · '+q.jobTags.map(t=>'<a href="'+esc(interviewRoleLinks[t])+'">'+esc(t)+'<span class="sr-only"> 직무 가이드</span></a>').join(' · ')+'</p>';
 export function interviewShareUrl(q){
  if(!q)return "";
@@ -72,6 +72,7 @@ export function renderInterviewQuestion(q,practice=false,options={}){
  const share=practice?'<div class="interview-share-row" aria-label="문제 공유">'+action("share-problem","문제 공유",false,'aria-label="현재 기술면접 문제 공유"')+action("copy-problem-link","링크 복사",false,'aria-label="현재 기술면접 문제 링크 복사"')+'<a class="button button-secondary" href="'+esc(learningReportUrl("interview",q,q.group))+'" aria-label="현재 기술면접 문항 오류 신고">오류 신고</a>'+'</div><p id="interview-share-status" class="interview-share-status" role="status" aria-live="polite"></p>':"";
  const sources=(q.sourceIds||[]).map(id=>interviewSources[id]).filter(Boolean);
  const reference=sources.length?'<details class="question-sources"><summary>관련 공식문서</summary><ul>'+sources.map(s=>'<li>'+external(s)+'</li>').join('')+'</ul></details>':"";
+ const followup=q.followUps.length?'<details class="question-followup question-sources"><summary>꼬리질문 연습</summary><ul>'+q.followUps.map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul></details>':"";
  const terms=getInterviewGlossary(q);
  const glossary=terms.length?'<details class="interview-more"><summary>더 알아보기 · 핵심 기술 용어 <span class="interview-term-count">'+terms.length+'개</span></summary>'+
    '<dl class="interview-term-list">'+terms.map(term=>'<div class="interview-term"><dt>'+esc(term.title)+'</dt>'+
@@ -82,16 +83,16 @@ export function renderInterviewQuestion(q,practice=false,options={}){
  const mark=options.allowMark?'<div class="interview-mark-practice">'+action("toggle-practiced",options.practiced?"연습 완료 표시 취소":"직접 답변 연습했어요",false,'aria-pressed="'+String(!!options.practiced)+'"')+'<p>실제로 소리 내어 연습한 경우에만 표시하세요. 로그인한 재학생의 완료 기록은 주간 리포트에 반영됩니다.</p><p class="interview-sync-status" role="status" aria-live="polite"></p></div>':"";
  return '<article class="question" data-question-id="'+esc(q.id)+'">'+meta(q)+'<h2'+(practice?' tabindex="-1" id="practice-question-heading"':'')+'>'+esc(q.question)+'</h2>'+roles(q)+share+
    '<p class="hint">먼저 직접 답해 보세요. 간단한 질문은 10초만 답해도 충분합니다.</p>'+
-   '<details class="question-answer"><summary><span class="answer-toggle">답변 확인</span><span class="sr-only"> · '+esc(q.code)+'</span></summary>'+
-   '<div class="answer-content"><h3>모범답안'+esc(seconds)+'</h3><p class="short-answer">'+esc(q.shortAnswer)+'</p>'+reference+'</div></details>'+
+   '<details class="question-answer"><summary><span class="answer-toggle">답변 확인</span><span class="sr-only"> · '+esc(q.displayCode||q.code)+'</span></summary>'+
+   '<div class="answer-content"><h3>'+esc(q.answerLabel||"모범답안")+esc(seconds)+'</h3><p class="short-answer">'+esc(q.shortAnswer)+'</p>'+followup+reference+'</div></details>'+
    glossary+mark+'</article>';
 }
 export const practiceModeButtonId=(session,direct)=>direct?null:session?(session.mode==="one"?"random-one":"random-ten"):"show-all";
-export const filterInterviewQuestions=(items,{category="전체",job="전체",difficulty="전체",query=""}={})=>items.filter(q=>matchesInterviewCategory(q,category)&&(job==="전체"||q.jobTags.includes(job))&&(difficulty==="전체"||q.difficulty===difficulty)&&matches(questionSearchText(q),query));
+export const filterInterviewQuestions=(items,{category="전체",job="전체",difficulty="전체",query="",priority="전체"}={})=>items.filter(q=>(priority==="보충문항"?q.priority==="보충문항":q.priority!=="보충문항"&&(priority==="전체"||q.priority===priority))&&matchesInterviewCategory(q,category)&&(job==="전체"||q.jobTags.includes(job))&&(difficulty==="전체"||q.difficulty===difficulty)&&matches(questionSearchText(q),query));
 export function initInterview(){
  const $=s=>document.querySelector(s),root=$("#items"),controls=$("#list-controls"),input=$("#local-query"),status=$("#list-status"),
    params=new URLSearchParams(location.search),levels=["기초","기본","심화"];
- const defaultFilters=()=>({category:"전체",job:"전체",difficulty:"전체",query:""});
+ const defaultFilters=()=>({category:"전체",job:"전체",difficulty:"전체",query:"",priority:"전체"});
  let filters=defaultFilters(),direct=null,session=null,lastRandom=null,limit=20,page=0,listScroll=0,activeId="",mode="HOME",bottomObserver=null,interviewSearchTimer=0;
 
  const desktop=matchMedia("(min-width:801px)");
@@ -101,14 +102,16 @@ export function initInterview(){
    filters={
      category:questions.some(q=>matchesInterviewCategory(q,p.get("category")))?normalizeInterviewCategory(p.get("category")):"전체",
      job:interviewJobTags.includes(p.get("job"))?p.get("job"):"전체",
-     difficulty:levels.includes(p.get("difficulty"))?p.get("difficulty"):"전체",query:p.get("q")||""
+     difficulty:levels.includes(p.get("difficulty"))?p.get("difficulty"):"전체",query:p.get("q")||"",
+     priority:interviewPriorities.includes(p.get("priority"))?p.get("priority"):"전체"
    };
-   direct=questions.find(q=>q.id===p.get("id"))||null;
+   direct=allInterviewQuestions.find(q=>q.id===p.get("id"))||null;
+   if(direct?.priority==="보충문항")filters.priority="보충문항";
    session=direct?createInterviewSession([direct],"one"):null;limit=20;page=0;listScroll=0;activeId="";lastRandom=direct?.id||null;mode=direct?"PRACTICE_ONE":p.size?"BROWSE":"HOME";
    $("#detail").textContent=p.has("id")&&!direct?"요청한 문제를 찾을 수 없습니다. 목록에서 다른 문제를 선택하세요.":"";
  }
  function restoreState(value){
-   const saved=restoreInterviewState(value?.[INTERVIEW_HISTORY_KEY],questions);
+   const saved=restoreInterviewState(value?.[INTERVIEW_HISTORY_KEY],allInterviewQuestions);
    if(!saved)return false;
    ({mode,direct,session,filters,limit,lastRandom,page,listScroll,activeId}=saved);
    if(direct&&!session)session=createInterviewSession([direct],"one");
@@ -116,6 +119,7 @@ export function initInterview(){
    if(!interviewGroups.includes(filters.category)&&!questions.some(q=>q.category===filters.category))filters.category="전체";
    if(!interviewJobTags.includes(filters.job))filters.job="전체";
    if(!levels.includes(filters.difficulty))filters.difficulty="전체";
+   if(!interviewPriorities.includes(filters.priority))filters.priority="전체";
    input.value=filters.query;
    $("#detail").textContent="";
    return true;
@@ -150,6 +154,7 @@ export function initInterview(){
    buttons("#filters",["전체",...interviewGroups],interviewGroups.includes(filters.category)?filters.category:questions.find(q=>q.category===filters.category)?.group||"전체","category");
    buttons("#job-filters",["전체",...interviewJobTags],filters.job,"job");
    buttons("#difficulty-filters",["전체",...levels],filters.difficulty,"difficulty");
+   buttons("#priority-filters",["전체",...interviewPriorities],filters.priority,"priority");
    const applied=Object.entries(filters).filter(([,v])=>v&&v!=="전체");
    $("#active-interview-filter").innerHTML=applied.map(([k,v])=>action("remove-filter",v+" ×",false,'data-key="'+k+'" aria-label="'+esc(v)+' 조건 해제"')).join("");
    $("#reset-interview").hidden=!applied.length;
@@ -160,16 +165,16 @@ export function initInterview(){
      '<span class="interview-action-full">이 문제 연습하기</span><span class="interview-action-compact" aria-hidden="true">연습하기</span></button>';
    const report='<a class="button button-secondary" href="'+esc(learningReportUrl("interview",q,q.group))+'" aria-label="해당 기술면접 문항 오류 신고">오류 신고</a>';
    const permalink='<a class="button button-secondary question-permalink" href="interview.html?id='+encodeURIComponent(q.id)+'" '+
-     'aria-label="'+esc(q.code)+' 문제 페이지 열기">문제 링크 <span aria-hidden="true">→</span></a>';
+     'aria-label="'+esc(q.displayCode||q.code)+' 문제 페이지 열기">문제 링크 <span aria-hidden="true">→</span></a>';
    return '<article class="question">'+meta(q)+'<h2 tabindex="-1">'+esc(q.question)+'</h2>'+roles(q)+
      '<div class="interview-list-actions" role="group" aria-label="문항별 작업">'+practice+report+permalink+'</div></article>';
  }
- const pool=()=>filterInterviewQuestions(questions,filters);
+ const pool=()=>filterInterviewQuestions(allInterviewQuestions,filters);
  function updateProgress(){
    const el=root.querySelector(".practice-status");
    if(!el||!session)return;
    const info=interviewSessionStats(session);
-   el.textContent="직접 연습 "+info.practiced+" / "+info.total+" · 모범답안 확인 "+info.checked+" / "+info.total;
+   el.textContent="직접 연습 "+info.practiced+" / "+info.total+" · 답변 확인 "+info.checked+" / "+info.total;
  }
  function adjustBottom(){
    const bar=root.querySelector(".interview-bottom");
@@ -202,14 +207,14 @@ export function initInterview(){
    }else if(mode==="COMPLETE"){
      const info=interviewSessionStats(session);
      const reminder=info.unchecked.length?
-       '<details class="interview-review"><summary>모범답안 미확인 '+info.unchecked.length+'문제 보기</summary><ol>'+
+       '<details class="interview-review"><summary>답변 미확인 '+info.unchecked.length+'문제 보기</summary><ol>'+
        info.unchecked.map(q=>'<li><a href="interview.html?id='+encodeURIComponent(q.id)+'">'+esc(q.question)+'</a></li>').join("")+
-       '</ol></details>':'<p>모든 문제의 모범답안을 확인했습니다.</p>';
+       '</ol></details>':'<p>모든 문제의 답변을 확인했습니다.</p>';
      root.innerHTML='<section class="practice-complete"><h2 tabindex="-1">'+info.total+'문제 모의면접 진행 결과</h2>'+
        '<p>'+info.total+'개 문항을 모두 살펴봤습니다. 아래 수치는 실제 연습 여부를 구분한 기록입니다.</p>'+
        '<div class="interview-results"><p><strong>'+info.practiced+' / '+info.total+'</strong><span>직접 연습 표시</span></p>'+
-       '<p><strong>'+info.checked+' / '+info.total+'</strong><span>모범답안 확인</span></p>'+
-       '<p><strong>'+info.unchecked.length+'문제</strong><span>모범답안 미확인</span></p></div>'+
+       '<p><strong>'+info.checked+' / '+info.total+'</strong><span>답변 확인</span></p>'+
+       '<p><strong>'+info.unchecked.length+'문제</strong><span>답변 미확인</span></p></div>'+
        reminder+'<div class="practice-actions">'+action("restart","다시 10문제",true)+action("one","랜덤 1문제")+action("all","문제 찾아보기")+'</div></section>';
    }else{
      const q=direct||session?.items[session.index],ten=mode==="PRACTICE_TEN";
@@ -294,7 +299,7 @@ export function initInterview(){
  function reset(){
    filters=defaultFilters();input.value="";limit=20;page=0;browse();
  }
- $("#interview-stats").textContent=questions.length+"문제 · "+interviewGroups.length+"개 분야";
+ $("#interview-stats").textContent=questions.length+"문제 · "+interviewGroups.length+"개 분야 · 보충 "+supplementaryQuestions.length+"문제";
  if(!restoreState(history.state)){loadFromURL();saveState();}
  input.value=filters.query;
  $("#random-one").addEventListener("click",()=>start(1));
@@ -329,7 +334,7 @@ export function initInterview(){
      root.querySelectorAll(".question")[oldLimit]?.querySelector("button")?.focus({preventScroll:true});
    }
    if(key==="select"){
-     direct=questions.find(q=>q.id===b.dataset.id)||null;
+     direct=allInterviewQuestions.find(q=>q.id===b.dataset.id)||null;
      if(!direct)return;
      activeId=direct.id;listScroll=window.scrollY;lastRandom=direct.id;session=createInterviewSession([direct],"one");mode="PRACTICE_ONE";beginPractice(false);
    }
