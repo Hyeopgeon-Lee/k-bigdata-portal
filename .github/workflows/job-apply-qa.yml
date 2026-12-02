@@ -7,15 +7,16 @@ permissions:
   contents: read
 jobs:
   qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test tests/apply.test.mjs tests/portal-shell.test.mjs tests/admin-isolation.test.mjs tests/admin-mobile-ui.test.mjs
-      - run: npm install --no-save playwright@1.58.2
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-portal-browser
+        with:
+          engine: chromium
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           node tests/apply-browser.mjs

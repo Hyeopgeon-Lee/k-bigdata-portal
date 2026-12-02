@@ -11,7 +11,7 @@ assert.equal(weeks(rows,'2026-12-07').at(-1)[1],1);
 assert.equal(goalRate(1,0),0);
 assert.equal(safeUrl('javascript:alert(1)'),null);
 assert.equal(safeUrl('https://user:pass@example.org/'),null);
-const sql=readFileSync(new URL('../supabase/migrations/20261202150000_job_apply.sql',import.meta.url),'utf8');
+const sql=readFileSync(new URL('../supabase/migrations/20261202060251_job_apply.sql',import.meta.url),'utf8');
 assert.match(sql,/enable row level security/);
 assert.match(sql,/user_id=\(select auth.uid\(\)\)/);
 assert.match(sql,/grant insert\(company,position,site,job_url/);
