@@ -1,3 +1,4 @@
+import {quizNavigation,quizHeading} from "./quiz-unified.js?v=20261203-interview-design-1";
 import {renderStudyPagination} from "./study-pagination.js?v=20261130-nav-2";
 import {questions, allInterviewQuestions, supplementaryQuestions, interviewPriorities, interviewGroups, interviewJobTags, questionSearchText, matchesInterviewCategory, normalizeInterviewCategory, selectRandomQuestions, interviewSources, getInterviewGlossary} from "./interview.js?v=20261203-interview-1";
 import {matches} from "./search-core.js?v=20261005-perf-1";
@@ -69,7 +70,13 @@ async function copyInterviewQuestionLink(q){
  }
 }
 export function renderInterviewQuestion(q,practice=false,options={}){
- const share=practice?'<div class="interview-share-row" aria-label="문제 공유">'+action("share-problem","문제 공유",false,'aria-label="현재 기술면접 문제 공유"')+action("copy-problem-link","링크 복사",false,'aria-label="현재 기술면접 문제 링크 복사"')+'<a class="button button-secondary" href="'+esc(learningReportUrl("interview",q,q.group))+'" aria-label="현재 기술면접 문항 오류 신고">오류 신고</a>'+'</div><p id="interview-share-status" class="interview-share-status" role="status" aria-live="polite"></p>':"";
+ const heading=practice?quizHeading({title:q.question,titleId:"practice-question-heading",
+   badges:[q.group,q.difficulty,q.priority,q.displayCode||q.code],actions:[
+     {label:"문제 공유",tone:"share",action:"share-problem",ariaLabel:"현재 기술면접 문제 공유"},
+     {label:"링크 복사",tone:"copy",action:"copy-problem-link",ariaLabel:"현재 기술면접 문제 링크 복사"},
+     {label:"오류 신고",tone:"report",href:learningReportUrl("interview",q,q.group),ariaLabel:"현재 기술면접 문항 오류 신고"}
+   ]})+'<p id="interview-share-status" class="interview-share-status" role="status" aria-live="polite"></p>':
+   meta(q)+'<h2>'+esc(q.question)+'</h2>';
  const sources=(q.sourceIds||[]).map(id=>interviewSources[id]).filter(Boolean);
  const reference=sources.length?'<details class="question-sources"><summary>관련 공식문서</summary><ul>'+sources.map(s=>'<li>'+external(s)+'</li>').join('')+'</ul></details>':"";
  const followup=q.followUps.length?'<details class="question-followup question-sources"><summary>꼬리질문 연습</summary><ul>'+q.followUps.map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul></details>':"";
@@ -81,10 +88,10 @@ export function renderInterviewQuestion(q,practice=false,options={}){
    '</div>').join('')+'</dl></details>':"";
  const seconds=Number.isFinite(q.answerSeconds)?' · 약 '+q.answerSeconds+'초 답변':"";
  const mark=options.allowMark?'<div class="interview-mark-practice">'+action("toggle-practiced",options.practiced?"연습 완료 표시 취소":"직접 답변 연습했어요",false,'aria-pressed="'+String(!!options.practiced)+'"')+'<p>실제로 소리 내어 연습한 경우에만 표시하세요. 로그인한 재학생의 완료 기록은 주간 리포트에 반영됩니다.</p><p class="interview-sync-status" role="status" aria-live="polite"></p></div>':"";
- return '<article class="question" data-question-id="'+esc(q.id)+'">'+meta(q)+'<h2'+(practice?' tabindex="-1" id="practice-question-heading"':'')+'>'+esc(q.question)+'</h2>'+roles(q)+share+
+ return '<article class="question" data-question-id="'+esc(q.id)+'">'+heading+roles(q)+
    '<p class="hint">먼저 직접 답해 보세요. 간단한 질문은 10초만 답해도 충분합니다.</p>'+
-   '<details class="question-answer"><summary><span class="answer-toggle">답변 확인</span><span class="sr-only"> · '+esc(q.displayCode||q.code)+'</span></summary>'+
-   '<div class="answer-content"><h3>'+esc(q.answerLabel||"모범답안")+esc(seconds)+'</h3><p class="short-answer">'+esc(q.shortAnswer)+'</p>'+followup+reference+'</div></details>'+
+   '<details class="question-answer quiz-disclosure"><summary><span class="answer-toggle">답변 확인</span><span class="sr-only"> · '+esc(q.displayCode||q.code)+'</span></summary>'+
+   '<div class="answer-content quiz-disclosure-body"><h3>'+esc(q.answerLabel||"모범답안")+esc(seconds)+'</h3><p class="short-answer">'+esc(q.shortAnswer)+'</p>'+followup+reference+'</div></details>'+
    glossary+mark+'</article>';
 }
 export const practiceModeButtonId=(session,direct)=>direct?null:session?(session.mode==="one"?"random-one":"random-ten"):"show-all";
@@ -161,10 +168,10 @@ export function initInterview(){
  }
  function listCard(q){
    const id=esc(q.id);
-   const practice='<button type="button" class="button button-primary" data-action="select" data-id="'+id+'" aria-label="이 문제 연습하기">'+
+   const practice='<button type="button" class="button button-primary quiz-action quiz-action--open" data-action="select" data-id="'+id+'" aria-label="이 문제 연습하기">'+
      '<span class="interview-action-full">이 문제 연습하기</span><span class="interview-action-compact" aria-hidden="true">연습하기</span></button>';
-   const report='<a class="button button-secondary" href="'+esc(learningReportUrl("interview",q,q.group))+'" aria-label="해당 기술면접 문항 오류 신고">오류 신고</a>';
-   const permalink='<a class="button button-secondary question-permalink" href="interview.html?id='+encodeURIComponent(q.id)+'" '+
+   const report='<a class="button button-secondary quiz-action quiz-action--report" href="'+esc(learningReportUrl("interview",q,q.group))+'" aria-label="해당 기술면접 문항 오류 신고">오류 신고</a>';
+   const permalink='<a class="button button-secondary question-permalink quiz-action" href="interview.html?id='+encodeURIComponent(q.id)+'" '+
      'aria-label="'+esc(q.displayCode||q.code)+' 문제 페이지 열기">문제 링크 <span aria-hidden="true">→</span></a>';
    return '<article class="question">'+meta(q)+'<h2 tabindex="-1">'+esc(q.question)+'</h2>'+roles(q)+
      '<div class="interview-list-actions" role="group" aria-label="문항별 작업">'+practice+report+permalink+'</div></article>';
@@ -220,12 +227,12 @@ export function initInterview(){
      const q=direct||session?.items[session.index],ten=mode==="PRACTICE_TEN";
      if(!q){mode="HOME";return render(focus);}
      root.innerHTML='<section class="practice-session" aria-label="한 문제씩 면접 연습"><div class="practice-progress">'+
-       action("all","← 문제 목록")+'<strong>'+(ten?(session.index+1)+" / "+session.items.length:"한 문제 연습")+'</strong></div>'+
+       quizNavigation({count:ten?(session.index+1)+" / "+session.items.length:"1 / 1",listAction:"all",jumpAction:"answer-jump",jumpLabel:"답변 확인 ↓",jumpAriaLabel:"답변 확인 영역으로 이동"})+'</div>'+
        (session?'<p class="practice-status" role="status" aria-live="polite"></p>':"")+
        renderInterviewQuestion(q,true,{allowMark:!!session,practiced:!!session?.practiced.has(q.id)})+
-       '<div class="interview-bottom" aria-label="학습 진행">'+
+       '<div class="interview-bottom study-nav" aria-label="학습 진행">'+
        (ten?action("previous","이전",false,session.index===0?'disabled':""):"")+
-       action("next",ten?(session.index===session.items.length-1?"결과 보기":"다음 문제"):"다른 문제",true)+
+       action("next",ten?(session.index===session.items.length-1?"결과 보기":"다음 문제"):"다른 문제")+
        '</div></section>';
      if(session?.opened.has(q.id))root.querySelector(".question-answer").open=true;
      if(session?.glossaryOpened.has(q.id))root.querySelector(".interview-more").open=true;
@@ -323,6 +330,11 @@ export function initInterview(){
    const b=event.target.closest('button[data-action]');if(!b)return;
    const key=b.dataset.action;
    if(key==="all")browse();
+   if(key==="answer-jump"){
+     const summary=root.querySelector(".question-answer > summary");
+     summary?.focus({preventScroll:true});
+     summary?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+   }
    if(key==="one")start(1);
    if(key==="restart")start(10);
    if(key==="reset")reset();

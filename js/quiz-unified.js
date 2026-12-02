@@ -4,11 +4,11 @@
  * Do not clone these visual components in service-specific markup. */
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const attr=(name,value)=>value===undefined||value===null||value===""?"":' '+name+'="'+escapeHTML(value)+'"';
-export function quizNavigation({count="1 / 1",listAction,listId,counterId,jumpAction,jumpId}={}){
+export function quizNavigation({count="1 / 1",listAction,listId,counterId,jumpAction,jumpId,jumpLabel="답 입력 ↓",jumpAriaLabel="정답 입력 영역으로 이동"}={}){
   return '<nav class="quiz-navigation" aria-label="문제 탐색">'+
     '<button type="button" class="quiz-nav-button quiz-nav-list"'+attr("data-action",listAction)+attr("data-list",listAction==="ncp-list"?"true":undefined)+attr("id",listId)+'>← 문제 목록</button>'+
     '<strong class="quiz-counter"'+attr("id",counterId)+' aria-live="polite">'+escapeHTML(count)+'</strong>'+
-    '<button type="button" class="quiz-nav-button quiz-nav-jump"'+attr("data-action",jumpAction)+attr("id",jumpId)+' aria-label="정답 입력 영역으로 이동">답 입력 ↓</button>'+
+    '<button type="button" class="quiz-nav-button quiz-nav-jump"'+attr("data-action",jumpAction)+attr("id",jumpId)+attr("aria-label",jumpAriaLabel)+'>'+escapeHTML(jumpLabel)+'</button>'+
   '</nav>';
 }
 export function quizHeading({title="",titleId="",badges=[],actions=[]}={}){

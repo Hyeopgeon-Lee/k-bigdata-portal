@@ -1,5 +1,5 @@
 import {renderSQLProblem} from './sql-grid-view.mjs?v=20261201-sql-grid-v1';
-import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisclosure} from "./quiz-unified.js?v=20261112-answer-focus-1";
+import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer,mountQuizDisclosure} from "./quiz-unified.js?v=20261203-interview-design-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261201-cleanup-2";
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261201-cleanup-2";
