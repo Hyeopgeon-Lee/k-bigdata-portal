@@ -15,7 +15,8 @@ try{
   await p.goto(base+'/admin/learning.html');
   await p.locator('#learning-tab-major').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('스프링'));
-  assert.equal(await p.locator('#mq-questions tbody tr').count(),41);
+  assert.equal(await p.locator('#mq-questions tbody tr').count(),10);
+  assert.match(await p.locator('#mq-question-count').innerText(),/1 \/ 5.*41문항/);
   assert.match(await p.locator('#mq-students').innerText(),/2학년 학생 A/);
   await p.locator('[data-admin-grade="2"]').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('2학년'));

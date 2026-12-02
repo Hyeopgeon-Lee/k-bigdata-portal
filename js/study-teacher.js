@@ -61,13 +61,16 @@ function render(){
    const r=reasons.find(x=>x.study_date===day);
    return day.slice(5)+' '+(r?(reasonLabels[r.reason]||'기타')+(r.details?' · '+safe(r.details):''):'사유 미입력');
   }).join(' / '):'—';
-  const row='<tr data-study-grade="'+Number(person.academic_year)+'"><td data-label="학생"><strong>'+safe(person.name)+'</strong></td>'+
+  const planDays=selected.length?selected.map(d=>['월','화','수','목','금'][d-1]).join('·'):'—';
+  const planReason=plan&&!selected.length?(plan.no_plan_reason?safe(plan.no_plan_reason):'<span class="study-tag missed">사유 미작성 (기존 기록)</span>'):'—';
+  const row=tabbed?'<tr data-study-grade="'+Number(person.academic_year)+'"><td colspan="8" class="learning-study-cell"><details class="learning-student-item"><summary class="learning-student-row"><span class="learning-student-name"><strong>'+safe(person.name)+'</strong><small>'+safe(person.academic_year)+'학년</small>'+status+'</span><span class="learning-student-metrics"><span>실천 <b>'+attendedPlanned+'/'+due.length+'일</b></span><span>공부시간 <b>'+fmt(hoursSec)+'</b></span></span><span class="learning-detail-action"><span class="learning-open-label">상세 ⌄</span><span class="learning-close-label">닫기 ⌃</span></span></summary><div class="learning-student-detail"><dl class="learning-detail-grid"><div><dt>계획일</dt><dd>'+planDays+'</dd></div><div><dt>실천</dt><dd>'+attendedPlanned+'/'+due.length+'일</dd></div><div><dt>공부시간</dt><dd>'+fmt(hoursSec)+'</dd></div><div><dt>상태</dt><dd>'+status+'</dd></div></dl><h3>계획 없음 사유</h3><p>'+planReason+'</p><h3>미참여 사유</h3><p>'+desc+'</p></div></details></td></tr>':
+'<tr data-study-grade="'+Number(person.academic_year)+'"><td data-label="학생"><strong>'+safe(person.name)+'</strong></td>'+
    '<td data-label="학년">'+safe(person.academic_year+'학년')+'</td>'+
-   '<td data-label="계획일">'+(selected.length?selected.map(d=>['월','화','수','목','금'][d-1]).join('·'):'—')+'</td>'+
+   '<td data-label="계획일">'+planDays+'</td>'+
    '<td data-label="실천">'+attendedPlanned+'/'+due.length+'일</td>'+
    '<td data-label="공부시간">'+fmt(hoursSec)+'</td>'+
    '<td data-label="상태">'+status+'</td>'+
-   '<td data-label="계획 없음 사유" class="study-admin-reasons">'+(plan&&!selected.length?(plan.no_plan_reason?safe(plan.no_plan_reason):'<span class="study-tag missed">사유 미작성 (기존 기록)</span>'):'—')+'</td>'+
+   '<td data-label="계획 없음 사유" class="study-admin-reasons">'+planReason+'</td>'+
    '<td data-label="사유" class="study-admin-reasons">'+desc+'</td></tr>';
   rows.push(row);const group=byGrade.get(Number(person.academic_year));group.students++;group.planned+=plan?1:0;group.hours+=hoursSec;group.committed+=due.length;group.met+=attendedPlanned;group.rows.push(row);
  }
