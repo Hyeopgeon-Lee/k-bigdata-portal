@@ -54,7 +54,10 @@
 
 
 // Alumni uses the same navigation behavior but its own verified session bridge.
-if(!document.documentElement.hasAttribute("data-alumni-shell"))import("./portal-auth.mjs?v=20261203-portal-ops-1").catch(() => {
+// Explicit auth-module pages already load authentication themselves. Avoid a second
+// initialization if a cached shell and a newly deployed module are mixed.
+const explicitAuth=[...document.scripts].some(script=>script.type==="module"&&/\/portal-auth\.mjs(?:\?|$)/.test(script.src));
+if(!document.documentElement.hasAttribute("data-alumni-shell")&&!explicitAuth)import("./portal-auth.mjs?v=20261203-portal-ops-1").catch(() => {
   const notice=document.getElementById("learning-notice");
   if(notice)notice.prepend("로그인 서비스를 연결할 수 없습니다. 새로고침해 주세요. ");
 });

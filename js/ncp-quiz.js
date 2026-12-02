@@ -5,7 +5,7 @@ import {bindReview,reviewControls,gradeLabels} from "./study-review.js?v=2026120
 import {learningLocal as localStorage, learningSession as sessionStorage} from "./learning-storage.mjs";
 const drafts=new Map();
 import {ncpQuestions} from "../data/ncp-questions.js?v=20261026-quizfocus-2";
-import {initPortalShell} from "./portal-shell.js?v=20261201-cleanup-2";
+import {initPortalShell} from "./portal-shell.js?v=20261203-portal-ops-2";
 import {learningReportUrl} from "./learning-report.js?v=20261201-cleanup-2";
 
 const byId=id=>document.getElementById(id);
