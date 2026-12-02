@@ -94,7 +94,7 @@ export function setupAdminUI(){
   panel.prepend(nav);
  }
  if(nav&&window.portalVerifiedContext?.isOwner===true){
-  const link=element("a","","교수 관리");link.href="faculty.html";
+  const link=element("a","","관리자 관리");link.href="faculty.html";
   if(page==="faculty")link.setAttribute("aria-current","page");
   if(!nav.querySelector('a[href="faculty.html"]'))nav.append(link);
  }
