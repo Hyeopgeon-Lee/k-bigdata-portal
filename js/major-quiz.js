@@ -11,13 +11,12 @@ const byId=new Map(questions.map(q=>[q.id,q]));
 const weeks=[...new Set(questions.map(q=>q.week))].sort((a,b)=>a-b);
 const root=$("#bank-content"),status=$("#bank-status");
 const records=new Map(),drafts=new Map(),retries=new Set();
-let current=null,queue=[],index=0,view="bank",active=false,mock=null;
+let current=null,queue=[],index=0,view="bank",active=false;
 const label=q=>q.number+"번 · "+q.week+"주차";
 const isCorrect=(q,a)=>a===q.correct_index;
 const latest=q=>records.get(q.id);
-const shuffled=items=>{const copy=[...items];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;};
 function grade(){
- if(!current||view==="mock"||!drafts.has(current.id)||(records.has(current.id)&&!retries.has(current.id)))return;
+ if(!current||!drafts.has(current.id)||(records.has(current.id)&&!retries.has(current.id)))return;
  records.set(current.id,drafts.get(current.id));drafts.delete(current.id);retries.delete(current.id);
 }
 function pathname(id){
@@ -27,11 +26,11 @@ function pathname(id){
 }
 function updateNav(){
  document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>{
-  const on=b.dataset.view===(view==="mock"||view==="mock-result"?"mock-lobby":view);
+  const on=b.dataset.view===view;
   b.setAttribute("aria-pressed",String(on));b.classList.toggle("button-primary",on);b.classList.toggle("button-secondary",!on);
  });
  $("#spring-quiz-nav").hidden=!active;
- document.body.classList.toggle("is-solving",!!current||view==="mock");
+ document.body.classList.toggle("is-solving",!!current);
  root.classList.toggle("study-split",!!current);
 }
 function hideBrowser(){
@@ -46,12 +45,9 @@ function renderBank(restore=false){
  $("#spring").hidden=true;updateNav();browser.show(restore);
 }
 function renderView(next){
- if(view==="mock"&&!confirm("진행 중인 모의고사를 종료할까요?"))return;
- if(view==="mock")mock=null;
  resetDetail();hideBrowser();view=next;$("#spring").hidden=false;status.textContent="";updateNav();
  if(next==="bank")return renderBank();
- if(next==="random"||next==="mock-lobby")renderSettings(next);
- else if(next==="wrong")renderWrong();
+ if(next==="wrong")renderWrong();
  else if(next==="progress")renderProgress();
  window.scrollTo(0,0);
 }
@@ -62,7 +58,7 @@ function activate(){
  else renderBank();
 }
 function landing(){
- if(view==="mock")mock=null;grade();active=false;current=null;queue=[];index=0;view="bank";
+ grade();active=false;current=null;queue=[];index=0;view="bank";
  hideBrowser();$("#spring").hidden=true;$("#major-subjects").hidden=false;$("#spring-subject").removeAttribute("aria-current");updateNav();
 }
 const browser=createQuestionBrowser({
@@ -72,7 +68,7 @@ const browser=createQuestionBrowser({
  metaText:q=>label(q)+" · 스프링",
  progressFor:q=>records.has(q.id)?{kind:"done",text:isCorrect(q,latest(q))?"풀이 완료 · 정답":"풀이 완료 · 오답"}:{kind:"unseen",text:"미풀이"},
  openQuestion(q,items){openQuestion(q,items);},
- navigation:{canNavigate:()=>view!=="mock",onRestore(state){if(state.selected)browser.selectCategory("");},onReturn(){if(active)renderBank(true);},onForward(q,items){if(active)openQuestion(q,items);}}
+ navigation:{onRestore(state){if(state.selected)browser.selectCategory("");},onReturn(){if(active)renderBank(true);},onForward(q,items){if(active)openQuestion(q,items);}}
 });
 const browserSection=$(".question-browser");
 browserSection.querySelector(".qb-progress-hint").hidden=true;
@@ -84,8 +80,7 @@ function openQuestion(q,items=queue){
  if(!q)return;
  grade();queue=items.length?items:questions;index=queue.findIndex(x=>x.id===q.id);
  if(index<0){queue=[q];index=0;}
- if(view==="mock"||view==="mock-result")view="bank";
- current=q;browser.enterDetail(q.id,queue,view==="wrong"?"review":view==="random"?"random":"bank");hideBrowser();$("#spring").hidden=false;
+ current=q;browser.enterDetail(q.id,queue,view==="wrong"?"review":"bank");hideBrowser();$("#spring").hidden=false;
  updateNav();renderQuestion();$("#solve-title").focus({preventScroll:true});window.scrollTo(0,0);
 }
 function shareUrl(q){const url=pathname(q.id);url.searchParams.set("share","1");return url.href;}
@@ -108,13 +103,6 @@ function renderQuestion(){
  '<nav class="study-nav" aria-label="문제 이동">'+button("previous","이전 문제",index===0?"disabled":"")+button("next",index+1<queue.length?"다음 문제":"목록으로")+'</nav></article>';
  $("#answer-form").addEventListener("submit",event=>{event.preventDefault();if(revealed||!drafts.has(q.id))return;grade();renderQuestion();$("#result-heading")?.focus();});
 }
-function countOptions(n){return [...new Set([5,10,20,n].filter(x=>x<=n&&x>0))].map(x=>'<option value="'+x+'"'+(x===Math.min(10,n)?" selected":"")+'>'+x+'문항</option>').join("");}
-function renderSettings(which){
- const exam=which==="mock-lobby";root.innerHTML='<section class="written-dashboard"><h2>'+(exam?"실전 모의고사":"랜덤 스프링 풀이")+'</h2><div class="written-kpis"><article><small>전체 문항</small><strong>'+questions.length+'문항</strong></article><article><small>학습 범위</small><strong>스프링</strong></article></div>'+
- '<section class="bank-empty"><div class="bank-filter-grid"><label>강의 주차<select id="practice-week"><option value="">전체</option>'+weeks.map(w=>'<option value="'+w+'">'+w+'주차</option>').join("")+'</select></label><label>문제 수<select id="practice-count">'+countOptions(questions.length)+'</select></label></div>'+
- button(exam?"start-mock":"start-random",exam?"실전 모의고사 시작":"랜덤 연습 시작","","button button-primary")+'<p id="practice-status" role="status"></p></section></section>';
- $("#practice-week").onchange=()=>{$("#practice-count").innerHTML=countOptions(questions.filter(q=>!$("#practice-week").value||String(q.week)===$("#practice-week").value).length);};
-}
 function renderWrong(){
  const wrong=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));
  root.innerHTML='<section class="wrong-dashboard"><header class="wrong-heading"><div><h2>오답노트</h2><p>현재 페이지에서 틀린 문제를 다시 풀 수 있습니다.</p></div></header>'+
@@ -129,25 +117,6 @@ function renderProgress(){
  '<progress value="'+solved.length+'" max="'+questions.length+'" aria-label="전체 풀이 진도"></progress><h3>주차별 학습현황</h3><div class="written-parts">'+weeks.map(w=>{const qs=questions.filter(q=>q.week===w),done=qs.filter(q=>records.has(q.id)),right=done.filter(q=>isCorrect(q,latest(q))).length;return '<article><h4>'+w+'주차</h4><p>풀이 '+done.length+' / '+qs.length+' · 정답 '+right+'</p><progress value="'+done.length+'" max="'+qs.length+'" aria-label="'+w+'주차 풀이 진도"></progress></article>';}).join("")+'</div>'+
  button("reset","다시 풀기 (풀이 기록 초기화)")+'</section>';
 }
-function startMock(items){
- mock={items,answers:new Map(),i:0};view="mock";updateNav();renderMock();
-}
-function renderMock(){
- const {items,answers,i}=mock,q=items[i],a=answers.get(q.id);
- root.innerHTML='<section class="written-dashboard written-mock-screen"><div class="written-mock-top"><h2>실전 모의고사</h2><span>'+answers.size+' / '+items.length+'문항 선택</span></div>'+
- '<progress value="'+answers.size+'" max="'+items.length+'" aria-label="모의고사 진행"></progress><div class="written-question-numbers" aria-label="모의고사 문제 번호">'+items.map((it,n)=>button("mock-pick",String(n+1),'data-index="'+n+'" aria-label="'+(n+1)+'번 문제" aria-pressed="'+(i===n)+'" data-answered="'+answers.has(it.id)+'"')).join("")+'</div>'+
- '<article class="bank-solve mock-question"><h2>'+ (i+1)+'번 · 스프링</h2><p class="solve-question">'+esc(q.stem)+'</p><div class="written-options" role="group" aria-label="정답 선택">'+renderChoices(q,a)+'</div><nav class="study-nav">'+button("mock-previous","이전 문제",i===0?"disabled":"")+button("mock-next","다음 문제",i===items.length-1?"disabled":"")+'</nav></article>'+
- button("mock-submit","시험 제출","","button button-primary")+'</section>';
-}
-function finishMock(){
- const {items,answers}=mock;
- if(!confirm("시험을 제출할까요? 미선택 문제는 오답 처리됩니다."))return;
- let correct=0;
- for(const q of items){if(answers.has(q.id)){const a=answers.get(q.id);records.set(q.id,a);drafts.delete(q.id);retries.delete(q.id);if(isCorrect(q,a))correct++;}}
- view="mock-result";updateNav();
- root.innerHTML='<section class="written-dashboard mock-result"><h2>모의고사 결과</h2><div class="mock-score-hero"><div><small>점수</small><strong class="mock-score">'+Math.round(correct/items.length*100)+'<small>점</small></strong></div><div class="mock-score-metrics"><div><span>정답</span><strong>'+correct+'</strong></div><div><span>오답</span><strong>'+ (items.length-correct)+'</strong></div><div><span>미선택</span><strong>'+(items.length-answers.size)+'</strong></div></div></div>'+
- '<h3>문제별 결과</h3>'+items.map((q,i)=>{const a=answers.get(q.id),ok=isCorrect(q,a);return '<details class="written-round mock-review-item"><summary><strong>'+(i+1)+'번</strong><span class="mock-review-stem">'+esc(q.stem)+'</span><span class="written-pill '+(ok?"good":"bad")+'">'+(ok?"정답":a===undefined?"미선택":"오답")+'</span></summary><div class="mock-review-body"><p>'+esc(q.stem)+'</p><p>내 답: '+(a===undefined?"미선택":a+1+"번")+'</p><p>정답: '+(q.correct_index+1)+'번 · '+esc(q.options[q.correct_index])+'</p></div></details>';}).join("")+button("mock-restart","모의고사 설정으로")+'</section>';
-}
 async function copy(value){if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}const input=document.createElement("textarea");input.value=value;input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();const ok=document.execCommand("copy");input.remove();if(!ok)throw Error("copy");}
 async function share(shareProblem){
  const q=current,url=shareUrl(q),message="스프링 "+label(q)+"\n"+q.stem+"\n"+url;
@@ -156,7 +125,6 @@ async function share(shareProblem){
 root.addEventListener("click",event=>{
  const el=event.target.closest("[data-action],[data-answer-index]");if(!el||el.disabled)return;
  if(el.dataset.answerIndex!==undefined){const a=Number(el.dataset.answerIndex);
-  if(view==="mock"){mock.answers.set(mock.items[mock.i].id,a);renderMock();root.querySelector('[data-answer-index="'+a+'"]')?.focus();return;}
   if(!current||(records.has(current.id)&&!retries.has(current.id)))return;drafts.set(current.id,a);root.querySelectorAll("[data-answer-index]").forEach(b=>{const on=Number(b.dataset.answerIndex)===a;b.classList.toggle("is-selected",on);b.setAttribute("aria-pressed",String(on));});$("#submit-answer").disabled=false;return;
  }
  const name=el.dataset.action;
@@ -165,16 +133,8 @@ root.addEventListener("click",event=>{
  if(name==="previous"||name==="next"){const target=index+(name==="next"?1:-1);if(queue[target])openQuestion(queue[target]);else if(name==="next"){grade();browser.returnToList();}return;}
  if(name==="retry"){retries.add(current.id);drafts.delete(current.id);renderQuestion();$("#solve-title").focus();return;}
  if(name==="copy-problem-link"||name==="share-problem"){void share(name==="share-problem");return;}
- if(name==="start-random"||name==="start-mock"){
-  const items=shuffled(questions.filter(q=>!$("#practice-week").value||String(q.week)===$("#practice-week").value)).slice(0,Number($("#practice-count").value));
-  if(!items.length){$("#practice-status").textContent="조건에 맞는 문제가 없습니다.";return;}
-  if(name==="start-mock")startMock(items);else{for(const q of items){if(records.has(q.id))retries.add(q.id);drafts.delete(q.id);}openQuestion(items[0],items);}return;
- }
- if(name==="mock-pick"||name==="mock-next"||name==="mock-previous"){mock.i=name==="mock-pick"?Number(el.dataset.index):mock.i+(name==="mock-next"?1:-1);renderMock();return;}
- if(name==="mock-submit"){finishMock();return;}
- if(name==="mock-restart"){mock=null;renderView("mock-lobby");return;}
  if(name==="review-wrong"||name==="wrong-open"){const items=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));const q=name==="wrong-open"?byId.get(el.dataset.id):items[0];if(q){for(const item of items){retries.add(item.id);drafts.delete(item.id);}openQuestion(q,items);}return;}
- if(name==="reset"&&confirm("현재 풀이를 초기화하고 다시 풀까요?")){records.clear();drafts.clear();retries.clear();mock=null;browser.refresh();renderProgress();}
+ if(name==="reset"&&confirm("현재 풀이를 초기화하고 다시 풀까요?")){records.clear();drafts.clear();retries.clear();browser.refresh();renderProgress();}
 });
 document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>b.addEventListener("click",()=>{
  if(b.dataset.view==="bank"&&current){grade();browser.returnToList();}else renderView(b.dataset.view);

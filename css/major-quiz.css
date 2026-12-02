@@ -6,7 +6,8 @@ body[data-page="major-quiz"] .quiz-solve-actions{grid-template-columns:minmax(0,
 body[data-page="major-quiz"] .bank-solve .solve-question,
 body[data-page="major-quiz"] .written-choice > span:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
 body[data-page="major-quiz"] #major-subjects .bank-empty h2{margin:0 0 16px}
-body[data-page="major-quiz"] .mock-review-item summary{grid-template-columns:auto minmax(0,1fr) auto!important}
+/* Only three Spring navigation tabs; keep the common button styles. */
+body[data-page="major-quiz"] main > #spring-quiz-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 body[data-page="major-quiz"] #submit-answer:disabled{opacity:.5;cursor:default}
 /* Answers are text, not source code: keep the full answer readable on small screens. */
 body[data-page="major-quiz"] .answer-pair > div{min-width:0}
