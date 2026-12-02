@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko" data-admin-access="pending"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>학급 학습통계 | 포털 관리자</title><style id="learning-lock">body>:not(#portal-auth-layer):not(#learning-notice){display:none!important}#learning-notice{position:fixed;inset:0;display:grid;place-items:center;background:#f7f9fc;color:transparent;font-size:0;z-index:1}#learning-notice::after{content:"";width:32px;height:32px;border:3px solid #dce6f3;border-top-color:#245791;border-radius:50%;animation:admin-spin .8s linear infinite}@keyframes admin-spin{to{transform:rotate(360deg)}}</style>
-<link rel="stylesheet" href="../css/style.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/learning-dashboard.css?v=20261201-cleanup-2"><link rel="stylesheet" href="../css/study.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/admin.css?v=20261128-ui-1"><link rel="stylesheet" href="../css/written-dashboard.css?v=20261202-spring-ui-1"><link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/learning-grades.css?v=20261128-study-share-1"><link rel="stylesheet" href="css/learning-visualization.css?v=20261128-learning-share-1"><link rel="stylesheet" href="css/learning-tabs.css?v=20261128-learning-tabs-1"></head>
-<body data-admin-module="learning.js" data-admin-page="learning" data-learning-tabs="true" data-admin-module-version="20261201-copy-v1"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
+<link rel="stylesheet" href="../css/style.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/learning-dashboard.css?v=20261201-cleanup-2"><link rel="stylesheet" href="../css/study.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/admin.css?v=20261128-ui-1"><link rel="stylesheet" href="../css/written-dashboard.css?v=20261202-spring-ui-1"><link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/learning-grades.css?v=20261128-study-share-1"><link rel="stylesheet" href="css/learning-visualization.css?v=20261128-learning-share-1"><link rel="stylesheet" href="css/learning-tabs.css?v=20261203-portal-ops-1"></head>
+<body data-admin-module="learning.js" data-admin-page="learning" data-learning-tabs="true" data-admin-module-version="20261203-major-history"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
 <header class="admin-header site-header">
   <div class="admin-header-inner header-inner">
     <a class="admin-brand brand" href="index.html" aria-label="학과 관리자 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="admin-brand-copy brand-copy"><strong>빅데이터SW학과</strong><small>관리자 포털</small></span></a>
@@ -14,6 +14,7 @@
  <button type="button" id="learning-tab-problem" data-learning-tab="problem" role="tab" aria-selected="true" aria-controls="learning-panel-problem">문제 풀이</button>
  <button type="button" id="learning-tab-study" data-learning-tab="study" role="tab" aria-selected="false" aria-controls="learning-panel-study" tabindex="-1">자율학습</button>
  <button type="button" id="learning-tab-written" data-learning-tab="written" role="tab" aria-selected="false" aria-controls="learning-panel-written" tabindex="-1">필기시험</button>
+ <button type="button" id="learning-tab-major" data-learning-tab="major" role="tab" aria-selected="false" aria-controls="learning-panel-major" tabindex="-1">전공퀴즈</button>
  <button type="button" id="learning-tab-operations" data-learning-tab="operations" role="tab" aria-selected="false" aria-controls="learning-panel-operations" tabindex="-1">운영 관리</button>
 </div>
 <p id="learning-tab-status" class="learn-status" role="status" aria-live="polite" hidden></p>
@@ -66,6 +67,7 @@
 <div id="learning-panel-written" class="learning-tab-panel" data-learning-panel="written" role="tabpanel" aria-labelledby="learning-tab-written" hidden>
 <section id="industrial-teacher-stats" class="learn-section written-dashboard"></section>
 </div>
+<div id="learning-panel-major" class="learning-tab-panel" data-learning-panel="major" role="tabpanel" aria-labelledby="learning-tab-major" hidden><div id="major-quiz-teacher"></div></div>
 <div id="learning-panel-operations" class="learning-tab-panel" data-learning-panel="operations" role="tabpanel" aria-labelledby="learning-tab-operations" hidden>
 <section class="learn-section learn-mail-section" aria-labelledby="teacher-mail-heading">
   <div class="study-topline"><h2 id="teacher-mail-heading">주간 메일 발송</h2><button type="button" class="study-outline" id="learning-settings-refresh">설정 새로고침</button></div>
@@ -109,5 +111,5 @@
 
 </div>
 </div></main>
-<script type="module" src="../js/portal-auth.mjs?v=20261201-qr-1"></script>
+<script type="module" src="../js/portal-auth.mjs?v=20261203-portal-ops-1"></script>
 <script type="application/x-learning" data-module="js/guard.mjs?v=20261128-ui-1"></script></body></html>

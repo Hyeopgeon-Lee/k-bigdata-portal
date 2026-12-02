@@ -1,3 +1,4 @@
+import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
 import {services} from "./services.js?v=20261202-spring-quiz-2";
 import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261129-cleanup-1";
@@ -88,7 +89,7 @@ function renderQuickActions(){
  const grid=$(".dashboard-action-grid");
  if(!grid||!selectedGrade||graduateMode)return;
  const favorites=new Set(getFavorites());
- const cards=gradeLayouts[selectedGrade].actions.map(id=>{
+ const cards=gradeLayouts[selectedGrade].actions.filter(id=>id!=="apply"||mayShowApplication()).map(id=>{
   const service=serviceById(id);
   if(!service)return "";
   const [label,description]=quickCopy[id];
@@ -167,8 +168,8 @@ function showPersonalTab(next, focus=false){
 }
 function renderPersonal(){
   const favoriteIds=getFavorites();
-  const favorites=favoriteIds.map(serviceById).filter(Boolean);
-  const recent=getRecent().map(serviceById).filter(Boolean);
+  const favorites=favoriteIds.map(serviceById).filter(s=>s&&(s.id!=="apply"||mayShowApplication()));
+  const recent=getRecent().map(serviceById).filter(s=>s&&(s.id!=="apply"||mayShowApplication()));
   const favoritesRoot=$("#favorite-services"),recentRoot=$("#recent-services");
   if(favoritesRoot)favoritesRoot.innerHTML=favorites.length
     ? '<ul class="dashboard-links">'+favorites.slice(0,6).map(s=>'<li>'+link(s)+'</li>').join("")+'</ul>'

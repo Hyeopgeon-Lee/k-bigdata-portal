@@ -1,3 +1,4 @@
+import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 import {isExternal} from "./services.js?v=20261202-spring-quiz-2";
 
 const esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
@@ -28,7 +29,7 @@ export function initGroupedSearch(){
    const {groupSearchResultsExpanded}=await loadSearch();
    const nextGroups=await groupSearchResultsExpanded(query,window.portalLearning?.read===true && Date.now()<window.portalLearning.expires);
    if(query!==input.value.trim())return;
-   groups=nextGroups;
+   groups=nextGroups.map(g=>({...g,items:g.items.filter(r=>mayShowApplication()||!/^apply\.html(?:[?#]|$)/.test(r.url))})).filter(g=>g.items.length);
    status.textContent=groups.reduce((n,g)=>n+g.items.length,0)+"개 결과 · 유형별로 표시합니다.";
    render();
   }catch{
@@ -36,6 +37,7 @@ export function initGroupedSearch(){
   }
  }
 
+ window.addEventListener("portal-learning-ready",()=>{if(input.value.trim())void search();});
  form?.addEventListener("submit",event=>{
   event.preventDefault();
   clearTimeout(timer);
