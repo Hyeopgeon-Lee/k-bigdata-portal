@@ -50,7 +50,8 @@ for (const page of ['index.html','jobs.html','certifications.html','docs.html','
   }
 }
 assert.equal(services.find(s => s.id === 'ready').url, 'ready.html');
-for (const id of ['apply','portfolio']) assert.equal(services.find(s => s.id === id).url, `https://${id}.k-bigdata.kr/`);
+assert.equal(services.find(s => s.id === 'apply').url, 'apply.html');
+assert.equal(services.find(s => s.id === 'portfolio').url, 'https://portfolio.k-bigdata.kr/');
 for (const [id,url] of Object.entries({alumni:'alumni/index.html',room:'room.html',help:'help.html'})) assert.equal(services.find(s => s.id === id).url,url);
 const source = readFileSync(new URL('../js/jobs.js', import.meta.url), 'utf8');
 assert.equal(/졸업점수|졸업실적|졸업인정 자격증|졸업 조건 충족/.test(source), false);
