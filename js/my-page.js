@@ -11,7 +11,7 @@ function statusLabel(profile){return profile.enrollment_status==="early_employme
 const transferLabels={none:"편입 계획 없음",preparing:"편입 준비 중",accepted:"편입 합격",completed:"편입 완료"};
 function canRegisterTransfer(profile,isAdmin){
  return isAdmin===false&&profile.approval_status==="approved"&&(
-  (profile.signup_type==="student"&&((profile.enrollment_status==="enrolled"&&Number(profile.academic_year)===2)||["early_employment","graduated"].includes(profile.enrollment_status)))||
+  (profile.signup_type==="student"&&((["enrolled","early_employment"].includes(profile.enrollment_status)&&Number(profile.academic_year)===2)||profile.enrollment_status==="graduated"))||
   (profile.signup_type==="alumni"&&profile.enrollment_status==="graduated"));
 }
 function initUniversityTransfer(profile,isAdmin){

@@ -150,7 +150,7 @@ async function renderApprovalRequests(){
         '<span class="signup-admin-mail-track" aria-hidden="true"></span>'+
         '<span id="signup-admin-mail-state">확인 중</span>'+
       '</label></section>'+
-    '<p id="portal-approval-count" class="portal-approval-count" role="status">승인 대기 목록 확인 중…</p>'+
+    '<div class="users-actions admin-query-actions"><button type="button" id="portal-approval-query" class="portal-approval-accept">조회</button></div><p id="portal-approval-count" class="portal-approval-count" role="status">조회 버튼을 눌러주세요.</p>'+
     '<div id="portal-approval-list" class="portal-approval-list" aria-label="가입 승인 대기 목록"></div>'+
     '<div id="portal-approval-retry" class="portal-approval-retry" hidden></div>'+
     '<div class="portal-auth-actions"><button id="portal-approval-back" type="button">내 계정으로 돌아가기</button></div>');
@@ -189,14 +189,21 @@ async function renderApprovalRequests(){
       mailStatus.textContent="설정을 저장하지 못했습니다. 다시 시도해 주세요.";
     }finally{mailToggle.disabled=false;}
   });
+  const queryButton=$("#portal-approval-query"),listNode=$("#portal-approval-list"),countNode=$("#portal-approval-count");
+  let approvalSequence=0;
+  const invalidate=()=>{approvalSequence++;queryButton.disabled=false;listNode.replaceChildren();$("#approval-query-chart")?.remove();countNode.textContent="조회 버튼을 눌러주세요.";};
+  window.portalAdminUI.onGrade(invalidate);
+  queryButton.onclick=async()=>{
+   const ticket=++approvalSequence;queryButton.disabled=true;listNode.replaceChildren();countNode.textContent="승인 요청 조회 중…";
+   try{
   const {data,error}=await client.rpc("admin_pending_signup_requests");
   const list=$("#portal-approval-list");
-  if(!list)return;
+  if(ticket!==approvalSequence||!list)return;
   if(error){$("#portal-approval-count").textContent="승인 요청을 불러오지 못했습니다.";return;}
   const pending=(data||[]).filter(member=>member.approval_status==="pending");
   const count=$("#portal-approval-count");
   const ui=window.portalAdminUI;
-  const summary=document.createElement("div");summary.className="admin-chart-mount";count.before(summary);
+  let summary=$("#approval-query-chart");if(!summary){summary=document.createElement("div");summary.id="approval-query-chart";summary.className="admin-chart-mount";count.before(summary);}
   let remaining=pending.length;
   const redraw=()=>{
     const grade=ui.getGrade(),items=[...list.querySelectorAll(".portal-approval-item")];
@@ -214,21 +221,21 @@ async function renderApprovalRequests(){
       ["기타·학년 미설정",items.filter(x=>!["1","2"].includes(x.dataset.grade)).length]
     ],{unit:"명",caption:"승인 대기 목록 기준"});
   };
-  ui.onGrade(redraw);
+
   for(const member of pending){
-    const item=document.createElement("article");item.className="portal-approval-item";item.dataset.grade=member.signup_type==="student"?String(member.academic_year||""):"";
+    const item=document.createElement("article");item.className="portal-approval-item admin-member-row";item.dataset.grade=member.signup_type==="student"?String(member.academic_year||""):"";
     const top=document.createElement("div");top.className="portal-approval-item-header";
     const title=document.createElement("h2");title.textContent=member.full_name||"이름 미등록";
     const badge=document.createElement("span");badge.className="portal-approval-badge";
     badge.textContent=member.signup_type==="alumni"?"졸업생":member.academic_year?member.academic_year+"학년":"학년 미설정";
-    top.append(title,badge);
+    top.className="admin-member-identity";top.append(title,badge);
     const details=document.createElement("div");details.className="portal-approval-meta";
     const id=document.createElement("span");id.textContent=member.signup_type==="alumni"?
       "졸업년도 · "+(member.graduation_year||"-")+"년":"학번 · "+(member.student_no||"-");
     const email=document.createElement("span");email.textContent=member.email||"";
     const date=document.createElement("span");
     date.textContent="신청일 · "+(member.created_at?new Date(member.created_at).toLocaleDateString("ko-KR"):"-");
-    details.append(id,email,date);
+    details.append(email,date);
     const actions=document.createElement("div");actions.className="portal-approval-buttons";
     const approve=document.createElement("button");approve.type="button";approve.className="portal-approval-accept";
     approve.textContent="승인 및 이메일 발송";
@@ -271,15 +278,22 @@ async function renderApprovalRequests(){
       if(rejectError){status("반려 처리에 실패했습니다.");busy(false);return;}
       item.remove();remaining--;redraw();status(member.full_name+"님의 가입 요청을 반려했습니다.");
     });
-    actions.append(approve,reject);item.append(top,details,actions);list.append(item);
+    actions.append(approve,reject);
+    const disclosure=document.createElement("details");disclosure.className="admin-approval-disclosure";
+    const summaryButton=document.createElement("summary");summaryButton.className="admin-member-summary";summaryButton.textContent="상세";
+    const extra=document.createElement("div");extra.className="admin-member-extra";extra.append(details,actions);
+    disclosure.append(summaryButton,extra);top.append(id);item.append(top,disclosure);list.append(item);
   }
   redraw();
+   }catch{if(ticket===approvalSequence)countNode.textContent="승인 요청을 불러오지 못했습니다. 다시 조회해 주세요.";}
+   finally{if(ticket===approvalSequence)queryButton.disabled=false;}
+  };
 
 }
 
 // The unified directory keeps the existing approval and explicit permanent-deletion flows.
 async function renderAdmin(){
-  await import("./unified-users.mjs?v=20261202-apply-1").then(mod=>mod.renderUnifiedUsers({
+  await import("./unified-users.mjs?v=20261203-member-list-1").then(mod=>mod.renderUnifiedUsers({
     client,root,card,status,renderAccount,approvePortalMember,retryApprovalEmail,renderWithdrawnDeletion
   }));
 }

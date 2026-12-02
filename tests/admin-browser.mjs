@@ -7,7 +7,7 @@ await import("./admin-help-browser.mjs");
 await import("./admin-certifications-browser.mjs");
 
 mkdirSync("ui-screenshots/admin",{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
 try{
  for(const admin of [false,true]){
   const context=await browser.newContext({viewport:{width:390,height:850}});
@@ -64,12 +64,16 @@ try{
       const filter=page.locator("#users-status");
       await filter.waitFor({state:"visible",timeout:15000});
       assert.equal(await page.locator("#users-grade").inputValue(),"2","grade preference persists across routes");
+      assert.equal(await page.locator(".users-table tbody tr").count(),0);
+      await page.locator("#users-query").click();
       await page.getByRole("button",{name:"상세보기"}).first().waitFor();
       assert.equal(await page.locator(".users-table tbody tr").count(),2);
       await page.locator("[data-admin-grade='1']").click();
+      await page.locator("#users-query").click();
       await page.getByText("테스트 학생",{exact:true}).waitFor();
       assert.equal(await page.locator(".users-table tbody tr").count(),1);
       await page.locator("[data-admin-grade='2']").click();
+      await page.locator("#users-query").click();
       await page.getByText("2학년 학생 A",{exact:true}).waitFor();
       assert.equal(await filter.inputValue(),"enrolled","student accounts must initially show current students");
       assert.equal(await filter.locator("option:checked").textContent(),"재학");
@@ -83,6 +87,7 @@ try{
       assert.equal(await filter.inputValue(),"all","staff can still view all account statuses");
     }
     if(name==="certifications"){
+      await page.locator("#cert-refresh").click();
       await page.locator("#cert-grade-chart .admin-chart").waitFor();
       assert.equal(await page.locator("#cert-admin-grade").count(),0,"single shared grade selector");
       assert.equal(await page.locator("#cert-export").count(),0,"CSV export removed");
@@ -123,8 +128,12 @@ try{
       assert.equal(await page.locator("#cert-admin-list .cert-item").count(),1);
       await page.locator("[data-admin-grade='2']").click();
       await page.locator("#cert-tab-students").click();
+      await page.locator("#cert-student-query").click();
+      await page.locator(".cert-student-card").first().waitFor();
       assert.equal(await page.locator("#cert-student-list .cert-student-card").count(),2);
       await page.locator("#cert-student-state").selectOption("no-verified");
+      await page.locator("#cert-student-query").click();
+      await page.locator(".cert-student-card").first().waitFor();
       assert.equal(await page.locator("#cert-student-list .cert-student-card").count(),1);
       await page.locator("#cert-student-list .cert-student-head").click();
       await page.locator("#cert-student-list .cert-student-record").waitFor();
@@ -203,11 +212,13 @@ try{
       await page.getByText("해당하는 제출 기록이 없습니다.").waitFor();
       await page.locator(".lv-answer-panel").getByRole("button",{name:"닫기"}).click();
       await page.getByRole("tab",{name:"자율학습"}).click();
+      await page.locator("#study-admin-refresh").click();
       await page.locator("#study-days-chart .admin-chart").waitFor();
       assert.equal(await page.locator("#study-plan-chart").count(),0);
       assert.equal(await page.locator("#study-admin-table-body tr").count(),2);
       assert.deepEqual(await page.locator("#study-days-chart .admin-chart-label").first().locator("span,strong").allTextContents(),["월 · 1명","2시간"]);
       await page.locator("[data-admin-grade='1']").click();
+      await page.locator("#study-admin-refresh").click();
       await page.locator("#study-admin-table-body tr").first().waitFor();
       assert.equal(await page.locator("#study-admin-table-body tr").count(),1);
       assert.deepEqual(await page.locator("#study-days-chart .admin-chart-label").first().locator("span,strong").allTextContents(),["월 · 1명","1.5시간"]);
@@ -237,6 +248,7 @@ try{
       const downloaded=await downloadEvent;
       assert.equal(downloaded.suggestedFilename(),shared.name);
       await page.locator("#study-admin-week").selectOption({index:3});
+      await page.locator("#study-admin-refresh").click();
       await chart.getByRole("button",{name:"밴드 공유하기",exact:true}).waitFor();
       const previousWeek=await page.locator("#study-admin-week").inputValue();
       assert.notEqual(previousWeek,week);
@@ -244,20 +256,26 @@ try{
       await chart.getByRole("button",{name:"밴드 공유하기",exact:true}).click();
       await page.waitForFunction(w=>window.__studyShared?.name.includes(w),previousWeek);
       await page.locator("#study-admin-week").selectOption(week);
+      await page.locator("#study-admin-refresh").click();
       await chart.getByRole("button",{name:"밴드 공유하기",exact:true}).waitFor();
       await page.evaluate(()=>{delete navigator.share;delete navigator.canShare;});
 
 
       await page.getByRole("button",{name:"월간 통계",exact:true}).click();
+      await page.locator("#study-month-refresh").click();
       await page.locator("#teacher-study-period-summary .learn-stat").first().waitFor();
       assert.equal(await page.locator("#study-week-view").isVisible(),false);
       assert.equal(await page.locator("#teacher-study-period-summary .learn-stat").count(),4);
       await page.getByRole("button",{name:"주간 관리",exact:true}).click();
+      await page.locator("#study-admin-refresh").click();
       await page.locator("#study-days-chart .admin-chart").waitFor();
       await page.locator("[data-admin-grade='']").click();
+      await page.locator("#study-admin-refresh").click();
+      await page.locator("#study-admin-table-body .study-grade-divider").first().waitFor();
       assert.equal(await page.locator("#study-admin-table-body .study-grade-divider").count(),2);
       assert.deepEqual(await page.locator("#study-days-chart .admin-chart-label").first().locator("span,strong").allTextContents(),["월 · 2명","3.5시간"]);
       await page.getByRole("tab",{name:"필기시험"}).click();
+      await page.locator("#iw-refresh").click();
       await page.locator("#iw-results [data-grade-group='1'] .written-round").first().waitFor();
       assert.equal(await page.locator("#iw-results [data-grade-group='1'] .written-round").count(),1);
       assert.equal(await page.locator("#iw-results [data-grade-group='2'] .written-round").count(),2);
@@ -284,13 +302,17 @@ try{
       await page.waitForFunction(()=>document.querySelector(".lv-kpi-value")?.textContent.includes("1명"));
       assert.equal(await page.locator(".lv-grade-card").count(),0);
       await page.locator(".lv-columns").first().getByRole("button",{name:"필기 상세"}).last().click();
+      await page.locator("#iw-refresh").click();
       await page.locator("#iw-results [data-grade-group='1'] .written-round").first().waitFor();
       assert.equal(await page.locator("#iw-exam").inputValue(),"engineer");
       assert.equal(await page.locator("#iw-results [data-grade-group='2']").count(),0);
       await page.getByRole("tab",{name:"자율학습"}).click();
+      await page.locator("#study-admin-refresh").click();
       await page.locator("#study-days-chart .admin-chart").waitFor();
       assert.equal(await page.locator("#study-admin-table-body [data-study-grade='2']").count(),0);
       await page.locator("[data-admin-grade='2']").click();
+      await page.locator("#study-admin-refresh").click();
+      await page.locator("#study-admin-table-body tr").first().waitFor();
       assert.equal(await page.locator("#study-admin-table-body tr").count(),2);
       const layout=()=>page.evaluate(()=>{
        const grid=document.querySelector("#study-admin-summary");
@@ -343,25 +365,25 @@ try{
       }
       await page.setViewportSize({width:390,height:850});
       await page.locator('#admin-refresh').click();
-      await page.locator(".admin-table--alumni tbody tr").first().waitFor({state:"visible",timeout:15000});
+      await page.locator("#admin-table .admin-member-row").first().waitFor({state:"visible",timeout:15000});
       assert.equal((await directoryCalls()).length,1);
       assert.equal(await page.locator('#admin-overview').isVisible(),false);
       const narrow=await page.evaluate(()=>{
         const wrap=document.querySelector("#admin-table");
-        const th=[...document.querySelectorAll(".admin-table--alumni th")];
+        const compact=[...document.querySelectorAll("#admin-table .admin-member-row")];
         return {
           pageWidth:document.documentElement.scrollWidth,
           viewport:document.documentElement.clientWidth,
           localScroll:wrap.scrollWidth>wrap.clientWidth,
-          nowrap:th.length===8&&th.every(node=>getComputedStyle(node).whiteSpace==="nowrap")
+          compact:compact.length>0&&compact.every(node=>node.getBoundingClientRect().height<=130)
         };
       });
       assert.ok(narrow.pageWidth<=narrow.viewport+1,"alumni mobile has no global horizontal overflow");
       assert.ok(!narrow.localScroll,"mobile alumni cards do not scroll horizontally");
       const tabWidth=await page.locator(".alumni-admin .tabs button").first().evaluate(node=>Math.round(node.getBoundingClientRect().width));
       assert.ok(tabWidth<200,"mobile alumni tabs must not consume the entire viewport width");
-      assert.equal(narrow.nowrap,true,"desktop table headings retain their nowrap rule");
-      assert.equal(await page.locator(".admin-table--alumni thead").isVisible(),false,"mobile uses readable record cards");
+      assert.equal(narrow.compact,true,"compact collapsed alumni rows");
+      assert.equal(await page.locator("#admin-table details[open]").count(),0,"details are closed by default");
       await page.locator("#alumni-admin-charts .admin-chart").first().waitFor();
       await page.screenshot({path:"ui-screenshots/admin/alumni-admin-mobile.png",fullPage:true});
       await page.setViewportSize({width:1280,height:900});
@@ -378,7 +400,7 @@ try{
       assert.equal(await page.locator('#admin-table').isVisible(),false);
       await page.locator("#admin-refresh").click();
       await page.waitForFunction(()=>document.getElementById("admin-summary")?.textContent.includes("1명"));
-      assert.equal(await page.locator(".admin-table--alumni tbody tr").count(),1);
+      assert.equal(await page.locator("#admin-table .admin-member-row").count(),1);
       await page.locator("#admin-year").selectOption("");
       await page.locator("#admin-refresh").click();
       await page.waitForFunction(()=>document.getElementById("admin-summary")?.textContent.includes("2명"));
@@ -416,7 +438,7 @@ try{
       assert.equal(await page.locator('#admin-table').isVisible(),false);
       assert.equal((await directoryCalls()).length,countBeforeReturn);
       await page.locator('#admin-refresh').click();
-      await page.locator(".admin-table--alumni tbody tr").first().waitFor({state:"visible",timeout:15000});
+      await page.locator("#admin-table .admin-member-row").first().waitFor({state:"visible",timeout:15000});
       await page.setViewportSize({width:390,height:850});
     }
     if(name==="index"){
@@ -428,7 +450,7 @@ try{
         tileHeight:Math.round(tile.getBoundingClientRect().height),
         scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
       });
-      assert.equal(result.tiles,10,"ten management tasks including job applications");
+      assert.equal(result.tiles,11,"eleven management tasks including competition and job applications");
       assert.equal(await page.locator('a.admin-tile[href="apply.html"]').count(),1,"job application management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="ready.html"]').count(),1,"career readiness management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="mock-exam.html"]').count(),1,"printable exam menu exists");
@@ -465,12 +487,15 @@ try{
     await page.setViewportSize({width:390,height:850});
     if(name==="accounts"){
       await page.goto("http://127.0.0.1:8765/admin/accounts.html?view=approvals");
+      await page.locator("#portal-approval-query").click();
       await page.getByText("2학년 가입 대기",{exact:true}).waitFor();
       assert.equal(await page.locator(".portal-approval-item:visible").count(),1);
       await page.locator("[data-admin-grade='1']").click();
+      await page.locator("#portal-approval-query").click();
       await page.getByText("1학년 가입 대기",{exact:true}).waitFor();
       assert.equal(await page.locator(".portal-approval-item:visible").count(),1);
       await page.locator("[data-admin-grade='2']").click();
+      await page.locator("#portal-approval-query").click();
       await page.getByText("2학년 가입 대기",{exact:true}).waitFor();
       await page.screenshot({path:"ui-screenshots/admin/approvals-390.png",fullPage:true});
     }

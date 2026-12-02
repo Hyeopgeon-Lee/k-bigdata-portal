@@ -180,7 +180,7 @@ function studentCard(s){
  for(const [label,value] of [['필기합격',s.writtenCount],['최종취득',s.finalCount]]){const item=make('span');item.append(make('small',label),make('strong',fmt(value)+'개'));stats.append(item);}
  const status=make('div',undefined,'cert-badges');status.append(pill(stateLabel[s.state],s.state==='acquired'?'verified':s.state==='unregistered'?'unregistered':s.state));
  if(s.pending&&s.state!=='pending')status.append(pill('확인대기 '+s.pending+'건','pending'));
- head.append(identity,stats,status);card.append(head);
+ head.append(identity,stats,status,make('span','상세','cert-compact-action'));card.classList.add('admin-member-cert');card.append(head);
  const body=make('div',undefined,'cert-student-detail');card.append(body);
  card.addEventListener('toggle',()=>{
   if(!card.open||body.childElementCount)return;
@@ -193,8 +193,10 @@ function studentCard(s){
  });
  return card;
 }
+let studentsQueried=false;
+function resetStudentList(){studentsQueried=false;studentPage=0;el('cert-student-list').replaceChildren();el('cert-student-pagination').replaceChildren();el('cert-student-count').textContent='조회 버튼을 눌러주세요.';}
 function renderStudents(){
- if(!model)return;
+ if(!model||!studentsQueried){resetStudentList();return;}
  const items=studentRows(model,el('cert-student-search').value,el('cert-student-state').value,el('cert-student-sort').value),root=el('cert-student-list');
  studentPage=Math.min(studentPage,Math.max(0,Math.ceil(items.length/PAGE_SIZE)-1));
  el('cert-student-count').textContent='검색 결과 '+fmt(items.length)+' / '+fmt(model.total)+'명 · 확인완료 기록 기준';
@@ -256,9 +258,10 @@ for(const [i,b] of tabs.entries()){
   e.preventDefault();if(!saving){tabs[next].focus();openTab(tabs[next].dataset.certTab);}
  });
 }
-ui.onGrade(()=>{if(!loading&&model)rebuild();});
-el('cert-refresh').onclick=()=>void loadAdmin();
+ui.onGrade(()=>{resetStudentList();if(!loading&&model)rebuild();});
+el('cert-refresh').onclick=()=>{studentsQueried=active==='students';void loadAdmin();};
 el('cert-admin-search').addEventListener('input',()=>{reviewPage=0;if(model&&!saving)renderReviewList();});
 el('cert-admin-status').addEventListener('change',()=>{reviewPage=0;if(model&&!saving)renderReview();});
-for(const id of ['cert-student-search','cert-student-state','cert-student-sort'])el(id).addEventListener(id==='cert-student-search'?'input':'change',()=>{studentPage=0;if(model)renderStudents();});
-await loadAdmin();
+for(const id of ['cert-student-search','cert-student-state','cert-student-sort'])el(id).addEventListener(id==='cert-student-search'?'input':'change',resetStudentList);
+el('cert-student-query').onclick=()=>{studentsQueried=true;studentPage=0;void loadAdmin();};
+el('cert-content').hidden=false;message('조회 버튼을 눌러주세요.');resetStudentList();

@@ -13,7 +13,7 @@ try{
   await ctx.addInitScript(()=>localStorage.setItem('__qa_supabase_storage_v2',JSON.stringify({major_quiz_attempts:[{id:'fixture-quiz',user_id:'11111111-1111-4111-8111-111111111111',subject:'spring',question_id:'SPRING-001',selected_index:1,correct:true,elapsed_seconds:8,attempted_at:new Date(Date.now()-60000).toISOString()}]})));
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base+'/admin/learning.html');
-  await p.locator('#learning-tab-major').click();
+  await p.locator('#learning-tab-major').click();await p.locator('#mq-refresh').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('스프링'));
   assert.ok(await noOverflow(p),'major page overflow '+width);
   const m=await p.evaluate(()=>{const t=document.querySelector('.learning-tabs'),s=document.querySelector('#mq-subject'),row=document.querySelector('#mq-students .learning-student-row');return{tabs:t.getBoundingClientRect().height,lines:new Set([...t.children].map(x=>Math.round(x.getBoundingClientRect().top))).size,targets:[...t.children].map(x=>x.getBoundingClientRect().height),selectBg:getComputedStyle(s).backgroundColor,selectWidth:s.getBoundingClientRect().width,row:row.getBoundingClientRect().height}});
@@ -27,7 +27,7 @@ try{
   await p.locator('.learning-tabs').screenshot({path:dir+'/tabs-'+width+'.png'});
   await p.locator('#major-quiz-teacher .learn-section').first().screenshot({path:dir+'/filters-'+width+'.png'});
   await p.locator('#mq-students').screenshot({path:dir+'/students-'+width+'.png'});
-  await p.locator('#mq-period').selectOption('all');
+  await p.locator('#mq-period').selectOption('all');await p.locator('#mq-refresh').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('스프링'));
   const first=p.locator('[data-mq-student]').first(),second=p.locator('[data-mq-student]').nth(1);
   await first.click();await p.locator('#mq-details h3').waitFor();
@@ -45,17 +45,17 @@ try{
   assert.match(await p.locator('#mq-question-count').innerText(),/5 \/ 5/);
   assert.ok(await p.locator('#mq-question-next').isDisabled());
   await p.locator('#mq-question-prev').click();assert.equal(await p.locator('#mq-questions tbody tr').count(),10);
-  await p.locator('[data-admin-grade="1"]').click();
+  await p.locator('[data-admin-grade="1"]').click();await p.locator('#mq-refresh').click();
   await p.waitForFunction(()=>document.querySelector('#mq-status')?.textContent.includes('1학년'));
   assert.match(await p.locator('#mq-question-count').innerText(),/1 \/ 5/);
-  await p.locator('#learning-tab-study').click();
+  await p.locator('#learning-tab-study').click();await p.locator('#study-admin-refresh').click();
   const study=p.locator('#study-admin-table-body .learning-student-item').first();
   await study.waitFor();assert.equal(await study.getAttribute('open'),null);
   await study.locator('summary').click();assert.ok(await study.locator('.learning-student-detail').isVisible());
   assert.match(await study.locator('.learning-student-detail').innerText(),/미참여 사유/);
   await study.locator('summary').click();await p.locator('#study-admin-table-body').screenshot({path:dir+'/study-'+width+'.png'});
   assert.ok(await noOverflow(p),'study overflow '+width);
-  await p.locator('#learning-tab-written').click();
+  await p.locator('#learning-tab-written').click();await p.locator('#iw-refresh').click();
   const written=p.locator('#iw-results .learning-student-item').first();await written.waitFor();
   assert.equal(await written.getAttribute('open'),null);
   assert.equal(await p.locator('#iw-refresh').locator('xpath=..').getAttribute('class'),'learning-section-head');

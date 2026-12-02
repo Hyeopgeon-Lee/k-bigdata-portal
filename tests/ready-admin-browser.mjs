@@ -35,25 +35,29 @@ async function geometry(page,width,label){
  assert.deepEqual(g.off,[],label+' clipped content '+width);
 }
 const chartTotal=async page=>(await page.locator('#ready-state-chart .admin-chart-legend strong').allTextContents()).reduce((n,x)=>n+Number(x.replace(/[^\d]/g,'')),0);
+const query=async page=>{await page.locator('#query').click();await page.locator('#ready-overview-title').waitFor();await page.locator('#ready-root[aria-busy=false]').waitFor()};
 const requestCount=(page,action)=>page.evaluate(a=>window.__readyAdminRequests.filter(r=>r.action===a).length,action);
 try{
  for(const width of [320,360,390,430,768,1280]){
   const {page,context,errors}=await fixture(width);
+  assert.equal(await requestCount(page,'admin'),0);await query(page);
   await geometry(page,width,'overview');assert.equal(await chartTotal(page),13);
   assert.equal(await page.locator('#ready-state-chart .admin-donut-center').textContent(),'13명');
   assert.equal(await page.locator('#students .ready-student-card').count(),10);
+  const heights=await page.locator('#students .ready-student-card').evaluateAll(items=>items.map(x=>Math.round(x.getBoundingClientRect().height)));assert.ok(heights.every(h=>h<=160),JSON.stringify(heights));
+  if(width===390||width===1280)await page.locator('#students').screenshot({path:output+'/students-'+width+'.png'});
   assert.match(await page.locator('#list-count').textContent(),/13명/);
   await page.screenshot({path:output+'/overview-'+width+'.png'});
   await page.locator('#next-page').click();assert.equal(await page.locator('#students .ready-student-card').count(),3);assert.equal(await page.locator('[data-detail="fixture-13"],[data-detail="fixture-14"]').count(),0);
-  await page.locator('[data-admin-grade="1"]').click();assert.equal(await chartTotal(page),7);
+  await page.locator('[data-admin-grade="1"]').click();await query(page);assert.equal(await chartTotal(page),7);
   assert.equal(await page.locator('#students .ready-student-card').count(),7);
-  await page.locator('#state').selectOption('미등록');assert.equal(await page.locator('#students .ready-student-card').count(),1);assert.equal(await page.locator('#batch').isDisabled(),true);assert.equal(await chartTotal(page),7,'chart scope does not change with list filter');
+  await page.locator('#state').selectOption('미등록');await query(page);assert.equal(await page.locator('#students .ready-student-card').count(),1);assert.equal(await page.locator('#batch').isDisabled(),true);assert.equal(await chartTotal(page),7,'chart scope does not change with list filter');
   await page.locator('#clear-filter').click();
-  await page.locator('#search').fill('백엔드');assert.equal(await page.locator('#students .ready-student-card').count(),1);
-  await page.locator('#search').fill('없는 학생');await page.getByText('조회된 학생이 없습니다.').waitFor();await page.locator('#clear-filter').click();
-  await page.locator('[data-admin-grade="2"]').click();
+  await page.locator('#search').fill('백엔드');await query(page);assert.equal(await page.locator('#students .ready-student-card').count(),1);
+  await page.locator('#search').fill('없는 학생');await query(page);await page.getByText('조회된 학생이 없습니다.').waitFor();await page.locator('#clear-filter').click();
+  await page.locator('[data-admin-grade="2"]').click();await query(page);
   assert.equal(await chartTotal(page),6);assert.equal(await page.locator('#ready-compare-chart').isVisible(),true);assert.match(await page.locator('#ready-compare-chart h3').textContent(),/2학년 취업 서류/);await geometry(page,width,'grade 2');
-  await page.locator('[data-admin-grade="1"]').click();
+  await page.locator('[data-admin-grade="1"]').click();await query(page);
   await page.locator('[data-detail="fixture-1"]').click();await page.locator('#back').waitFor();
   await geometry(page,width,'detail');await page.screenshot({path:output+'/detail-'+width+'.png'});
   await page.locator('#single').click();await page.waitForFunction(()=>document.querySelector('#ready-root').getAttribute('aria-busy')==='false');
@@ -63,7 +67,7 @@ try{
   await page.locator('#ready-operations details').first().locator('summary').click();await geometry(page,width,'history');
   await page.locator('#ready-operations details').last().locator('summary').click();await geometry(page,width,'logs');
   if(width===390){
-   await page.locator('#search').fill('테스트 학생 1');assert.match(await page.locator('#batch').textContent(),/1명/);
+   await page.locator('#search').fill('테스트 학생 1');await query(page);assert.match(await page.locator('#batch').textContent(),/1명/);
    page.once('dialog',dialog=>dialog.dismiss());await page.locator('#batch').click();assert.equal(await requestCount(page,'admin_check'),1,'cancel does not run');
    page.once('dialog',dialog=>dialog.accept());await page.locator('#batch').click();await page.waitForFunction(()=>document.querySelector('#ready-root').getAttribute('aria-busy')==='false');
    assert.equal(await requestCount(page,'admin_check'),2);assert.match(await page.locator('#ready-status').textContent(),/부분 1명/);
@@ -77,6 +81,7 @@ try{
   assert.equal(await page.locator('#admin-denied').isVisible(),true);assert.equal(await page.locator('#admin-secure').isVisible(),false);assert.equal(await page.evaluate(()=>window.__readyAdminRequests),undefined);assert.deepEqual(errors,[]);await context.close();
  }
  const {page,context,errors}=await fixture(390,'admin',true);
+ await page.locator('#query').click();
  await page.getByRole('button',{name:'다시 불러오기'}).click();await page.locator('#ready-overview-title').waitFor();
  assert.equal(await requestCount(page,'admin'),2);assert.deepEqual(errors,[]);await context.close();
  console.log('PASS: non-admin access forbidden and Korean API error retry.');
