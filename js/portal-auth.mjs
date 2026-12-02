@@ -63,8 +63,8 @@ window.addEventListener("pageshow",event=>{
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)void checkLearning().catch(()=>{});});
 setInterval(()=>{if(!document.hidden)void checkLearning().catch(()=>{});},180000);
-const professorEmail="hglee67@kopo.ac.kr";
-const blockedSignupMessage="학교 이메일(@kopo.ac.kr 및 하위 도메인)은 회원가입할 수 없습니다. 개인 이메일을 사용해 주세요.";
+
+const blockedSignupMessage="학생·졸업생은 개인 이메일을 사용해 주세요. 교수님은 교수 회원가입을 이용해 주세요.";
 const mobileDigits=value=>String(value??"").replace(/[^0-9]/g,"");
 const validMobile=value=>/^[0-9 -]+$/.test(String(value??"").trim())&&/^01[016789][0-9]{7,8}$/.test(mobileDigits(value));
 let currentUser=null;
@@ -108,7 +108,7 @@ function renderLogin(message=""){
    '<label>이메일<input name="email" type="email" autocomplete="username" required></label>'+
    '<label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>'+
    '<button class="portal-auth-primary" type="submit">로그인</button></form>'+
-   '<div class="portal-auth-actions portal-auth-secondary-actions"><button type="button" data-view="signup">회원가입</button>'+
+   '<div class="portal-auth-actions portal-auth-secondary-actions"><button type="button" data-view="signup">회원가입</button><button type="button" data-view="faculty-signup">교수 회원가입</button>'+
    '<button type="button" class="portal-auth-subtle" data-view="forgot">비밀번호 재설정</button></div>','#portal-login-form input[name="email"]');
   if(message)status(message);
   $("#portal-login-form").addEventListener("submit",async e=>{
@@ -120,6 +120,7 @@ function renderLogin(message=""){
     }catch(error){status(statusText(error));btn.disabled=false;}
   });
   $('[data-view="signup"]').addEventListener("click",()=>renderSignup());
+  $('[data-view="faculty-signup"]').addEventListener("click",renderFacultySignup);
   $('[data-view="forgot"]').addEventListener("click",()=>renderForgot());
 }
 function identityFields(){
@@ -189,7 +190,6 @@ function renderSignup(){
     const mobile_phone=String(fd.get("mobile_phone")??"").trim();
     if(!validMobile(mobile_phone)){status("휴대전화번호를 정확히 입력해 주세요. 예: 010-1234-5678");form.elements.mobile_phone.focus();return;}
     if(isRestrictedSignupEmail(email)){status(blockedSignupMessage);form.elements.email.setCustomValidity(blockedSignupMessage);form.elements.email.reportValidity();return;}
-    if(email===professorEmail){status("교수·관리자는 기존 계정으로 로그인하세요.");return;}
     const signup_type=fd.get("signup_type"), student_no=fd.get("student_no")?.trim()||null;
     const graduation_year=signup_type==="alumni"?Number(fd.get("graduation_year")):null;
     const academic_year=signup_type==="student"?Number(fd.get("academic_year")):null;
@@ -205,6 +205,30 @@ function renderSignup(){
     }catch(error){status(statusText(error));btn.disabled=false;}
   });
   $('[data-view="login"]').addEventListener("click",()=>renderLogin());
+}
+function renderFacultySignup(){
+  card("교수 회원가입",'<p class="portal-auth-lead">학과 관리자가 사전에 등록한 이메일로 가입해 주세요.</p>'+
+    '<form id="portal-faculty-signup" class="portal-auth-form">'+
+    '<label>이메일<input name="email" type="email" autocomplete="email" required></label>'+
+    '<label>비밀번호 (8자 이상)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>'+
+    '<button class="portal-auth-primary" type="submit">가입하고 인증메일 받기</button></form>'+
+    '<div class="portal-auth-actions portal-auth-return-actions"><button type="button" data-view="login">로그인으로 돌아가기</button></div>');
+  const form=$("#portal-faculty-signup");
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const btn=form.querySelector('button[type="submit"]');btn.disabled=true;
+    try{
+      const {error}=await client.auth.signUp({email:form.elements.email.value.trim().toLowerCase(),password:form.elements.password.value,
+       options:{emailRedirectTo:resetLink,data:{signup_type:"staff"}}});
+      if(error)throw error;
+      renderLogin("가입 요청이 접수되었습니다. 이메일 인증 후 로그인해 주세요.");
+    }catch{status("가입하지 못했습니다. 사전 등록된 이메일인지 담당 교수님께 확인해 주세요.");btn.disabled=false;}
+  });
+  $('[data-view="login"]').addEventListener("click",()=>renderLogin());
+}
+function renderFacultyPending(){
+  card("교수 계정 확인",'<p class="portal-auth-lead">등록된 교수 이메일인지 확인할 수 없습니다. 담당 교수님께 문의해 주세요.</p>'+
+   '<button id="portal-faculty-logout" class="portal-auth-primary" type="button">로그아웃</button>');
+  $("#portal-faculty-logout").addEventListener("click",logout);
 }
 function renderForgot(){
   card("비밀번호 재설정",'<p class="portal-auth-lead">등록된 이메일로 비밀번호 변경 링크를 발송합니다.</p>'+
@@ -249,7 +273,7 @@ function renderPending(profile){
   $("#portal-pending-logout").addEventListener("click",logout);
 }
 function renderComplete(user){
-  if(isRestrictedSignupEmail(user.email)&&user.email?.toLowerCase()!==professorEmail){
+  if(isRestrictedSignupEmail(user.email)){
     card("회원가입 제한",'<p class="portal-auth-lead">'+blockedSignupMessage+'</p>'+
       '<button id="portal-restricted-logout" class="portal-auth-primary" type="button">로그아웃</button>');
     $("#portal-restricted-logout").addEventListener("click",logout);
@@ -261,39 +285,25 @@ function renderComplete(user){
     '<label>이름<input name="full_name" maxlength="80" minlength="2" required></label>'+
     '<label>휴대전화번호<input name="mobile_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="010-1234-5678" required></label>'+
     '<button class="portal-auth-primary" type="submit">정보 등록</button></form>');
-  const form=$("#portal-complete-form"),isProfessor=user.email?.toLowerCase()===professorEmail;
+  const form=$("#portal-complete-form");
   form.elements.full_name.value=user.user_metadata?.full_name||"";
   form.elements.mobile_phone.value=user.user_metadata?.mobile_phone||"";
   form.elements.student_no.value=user.user_metadata?.student_no||"";
   bindIdentity(form,user.user_metadata?.signup_type,user.user_metadata?.academic_year);
   form.elements.graduation_year.value=user.user_metadata?.graduation_year||"";
-  if(isProfessor){
-     const typeGroup=form.querySelector(".portal-auth-identity");typeGroup.hidden=true;
-     for(const radio of typeGroup.querySelectorAll("input"))radio.disabled=true;
-     form.elements.graduation_year.disabled=true;
-     form.elements.graduation_year.required=false;
-     form.elements.graduation_year.closest("label").hidden=true;
-     form.querySelector(".portal-auth-grade").hidden=true;
-     for(const grade of form.querySelectorAll('input[name="academic_year"]')){grade.disabled=true;grade.required=false;}
-     form.elements.student_no.disabled=true;
-     form.elements.student_no.closest("label").hidden=true;
-     form.elements.mobile_phone.disabled=true;
-     form.elements.mobile_phone.required=false;
-     form.elements.mobile_phone.closest("label").hidden=true;
-   }
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    const mobile_phone=isProfessor?null:form.elements.mobile_phone.value.trim();
-    if(!isProfessor&&!validMobile(mobile_phone)){
+    const mobile_phone=form.elements.mobile_phone.value.trim();
+    if(!validMobile(mobile_phone)){
       status("휴대전화번호를 정확히 입력해 주세요. 예: 010-1234-5678");
       form.elements.mobile_phone.focus();return;
     }
     const {error}=await client.rpc("register_portal_member_v4",{
       p_name:form.elements.full_name.value.trim(),
-      p_student_no:isProfessor||form.elements.student_no.disabled?null:form.elements.student_no.value.trim(),
-      p_signup_type:isProfessor?"student":form.elements.signup_type.value,p_graduation_year:form.elements.graduation_year.disabled?null:Number(form.elements.graduation_year.value),
-      p_academic_year:isProfessor||form.elements.signup_type.value!=="student"?null:Number(form.elements.academic_year.value),
-      p_mobile_phone:isProfessor?null:mobileDigits(mobile_phone)
+      p_student_no:form.elements.student_no.disabled?null:form.elements.student_no.value.trim(),
+      p_signup_type:form.elements.signup_type.value,p_graduation_year:form.elements.graduation_year.disabled?null:Number(form.elements.graduation_year.value),
+      p_academic_year:form.elements.signup_type.value!=="student"?null:Number(form.elements.academic_year.value),
+      p_mobile_phone:mobileDigits(mobile_phone)
     });
     if(error){status(statusText(error));return;}
     await activate(true);
@@ -451,8 +461,15 @@ async function activate(interactive=true){
     return;
   }
   let profile=bootstrap?.profile;
+  if(!profile && user.user_metadata?.signup_type==="staff"){
+    const {error:facultyError}=await client.rpc("register_faculty_member");
+    if(facultyError){renderFacultyPending();showAccount();return;}
+    const next=await client.rpc("portal_bootstrap");
+    if(next.error||!next.data?.profile){renderFacultyPending();return;}
+    bootstrap=next.data;profile=bootstrap.profile;
+  }
   if(!profile){
-    if(isRestrictedSignupEmail(user.email)&&user.email?.toLowerCase()!==professorEmail){
+    if(isRestrictedSignupEmail(user.email)){
       renderComplete(user);showAccount();return;
     }
     const name=String(user.user_metadata?.full_name||"").trim();
@@ -464,7 +481,7 @@ async function activate(interactive=true){
       p_name:name,p_student_no:user.user_metadata?.student_no||null,
       p_signup_type:user.user_metadata?.signup_type||"student",p_graduation_year:user.user_metadata?.graduation_year||null,
       p_academic_year:["1","2"].includes(String(user.user_metadata?.academic_year))?Number(user.user_metadata.academic_year):null,
-      p_mobile_phone:user.email?.toLowerCase()===professorEmail?null:user.user_metadata?.mobile_phone||null
+      p_mobile_phone:user.user_metadata?.mobile_phone||null
     });
     if(regError){
       renderComplete(user);status("회원 정보를 확인해 다시 입력해 주세요.");
@@ -514,7 +531,9 @@ async function activate(interactive=true){
   window.portalLearning={read:true,write:activeWrite,expires};
   // A UI-only hint; all database permissions remain enforced server-side.
   window.portalVerifiedUserId=user.id;
-  window.portalVerifiedContext=Object.freeze({user:{id:user.id,email:user.email},profile:Object.freeze({...profile}),isAdmin});
+  let isOwner=false;
+  if(isAdmin){const owner=await client.rpc("portal_owner_allowed");isOwner=!owner.error&&owner.data===true;}
+  window.portalVerifiedContext=Object.freeze({user:{id:user.id,email:user.email},profile:Object.freeze({...profile}),isAdmin,isOwner});
   lastAccessCheck=Date.now();
   for(const link of document.querySelectorAll('[data-nav-id="apply"]'))link.hidden=!mayShowApplication();
   document.documentElement.dataset.portalAccess="approved";
