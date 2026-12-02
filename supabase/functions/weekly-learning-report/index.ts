@@ -1,11 +1,12 @@
 import {db,read,generate,getReport,calendar} from "../student-weekly-report/snapshot.ts";
+import {facultyRecipients,sendFacultyMail} from "../_shared/faculty-mail.mjs";
 import { renderPortalMail, mailParagraph } from "../_shared/portal-mail.mjs";
 import {dateKey,lastWeek,shift,dateMs} from "../student-weekly-report/report.mjs";
 import {renderStudentMail,selectNews,excludeRepublishedNews,selectJobs,studentEligible} from "./student-mail.mjs";
 /* GitHub Actions OIDC authorizes this job; no reusable webhook secret. */
 const mailKey=Deno.env.get("RESEND_API_KEY")||"";
 const sender=Deno.env.get("REPORT_FROM_EMAIL")||"noreply@noreply.k-bigdata.kr";
-const adminMail="hglee67@kopo.ac.kr";
+
 const repo="Hyeopgeon-Lee/k-bigdata-portal";
 const workflow=repo+"/.github/workflows/weekly-learning-report.yml@refs/heads/main";
 const audience="kbigdata-weekly-learning-report";
@@ -74,8 +75,8 @@ async function deliver(userId:string|null,email:string,kind:"super_admin"|"stude
  if(existing){
   if(existing.status==="sent")return "duplicate";
   if(existing.status==="pending"&&Date.now()-Date.parse(existing.created_at)<20*60000)return "duplicate";
-  const {data:claimed,error:claimError}=await db.from("report_deliveries").update({status:"pending",error_message:null})
-    .eq("id",existing.id).eq("status",existing.status).select("id").maybeSingle();
+  const {data:claimed,error:claimError}=await db.from("report_deliveries").update({status:"pending",error_message:null,created_at:new Date().toISOString()})
+    .eq("id",existing.id).eq("status",existing.status).eq("created_at",existing.created_at).select("id").maybeSingle();
   if(claimError||!claimed)return "duplicate";
   id=claimed.id;
  }else{
@@ -104,10 +105,6 @@ async function deliver(userId:string|null,email:string,kind:"super_admin"|"stude
 }
 async function facultyReport(week:string,students:any[],adminIds:Set<string>){
   const period={date:week,start:new Date(dateMs(week)).toISOString(),end:new Date(dateMs(shift(week,7))).toISOString()};
-  const adminProfile=await read(db.from("profiles").select("user_id,email").eq("email",adminMail).maybeSingle());
-  if(!adminProfile||!adminIds.has(adminProfile.user_id))throw Error("Missing verified super admin profile");
-  const verified=await db.auth.admin.getUserById(adminProfile.user_id);
-  if(verified.error||verified.data.user?.email?.toLowerCase()!==adminMail||!verified.data.user?.email_confirmed_at)throw Error("Unverified super admin");
   const [attempts,writtenRows]=await Promise.all([allAttempts(new Date(dateMs(shift(week,-7))).toISOString(),period.end),read(db.rpc("written_weekly_service_summary",{p_start:period.start,p_end:period.end}))]);
   if(!Array.isArray(writtenRows))throw Error("Written statistics unavailable");
   const studentSet=new Set(students.map(s=>s.user_id));
@@ -132,7 +129,13 @@ async function facultyReport(week:string,students:any[],adminIds:Set<string>){
      " · 브라우저 답안 비교 "+pct(automatic.filter(x=>x.result==="correct").length,automatic.length)+"</p>"+
     "<h3>과목별 시도</h3><ul>"+subjects+"</ul><h3>반복 오답 문제</h3><ol>"+top+"</ol>"+industrialFaculty(writtenRows)+
     '<p><a href="https://portal.k-bigdata.kr/admin/learning.html">교수 전용 학급 학습통계 확인</a></p>');
-  return await deliver(null,adminMail,"super_admin",period.date,"[학과 포털] 주간 학급 학습 보고서",body);
+  const recipients=await facultyRecipients(db,"learning");
+  const outcomes=[];
+  for(const r of recipients){
+   try{outcomes.push(await sendFacultyMail(db,mailKey,"learning",r,()=>deliver(r.user_id,r.email,"super_admin",period.date,"[학과 포털] 주간 학급 학습 보고서",body)));}
+   catch{outcomes.push("failed");}
+  }
+  return outcomes;
 }
 // Shared, private weekly snapshot plus latest approved alumni notices at send time.
 async function publicNotices(includeJobs:boolean,week:string){
@@ -182,7 +185,9 @@ Deno.serve(async(req:Request)=>{
   const today=dateKey(Date.now());
   let adminResult="disabled",skippedUnverified=0,verifiedCount=0,previewed=0;
   if(!cursor&&controls.faculty&&!dryRun&&(await reportControls()).faculty){
-   try{adminResult=await facultyReport(week,students,admins);counts[adminResult as keyof typeof counts]++}
+   try{const results=await facultyReport(week,students,admins);
+    for(const state of results)if(state in counts)counts[state as keyof typeof counts]++;
+    adminResult=results.includes("failed")?"failed":results.includes("sent")?"sent":results.includes("duplicate")?"duplicate":"disabled";}
    catch{adminResult="failed";counts.failed++}
   }
   let calPromise:Promise<any>|undefined;

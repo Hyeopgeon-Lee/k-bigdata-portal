@@ -319,11 +319,12 @@ async function loadMailSettings(){
  }
  showMailState('super_admin',faculty.enabled);
  showMailState('student',students.enabled);
- for(const input of Object.values(mailInputs))input.disabled=false;
+ for(const input of Object.values(mailInputs))input.disabled=window.portalVerifiedContext?.isOwner!==true;
  get('teacher-mail-settings').hidden=false;
  setMailStatus('메일 발송 설정을 불러왔습니다.');
 }
 async function saveMailSetting(type,enabled){
+ if(window.portalVerifiedContext?.isOwner!==true)return;
  const input=mailInputs[type];
  const previous=!enabled;
  input.disabled=true;

@@ -32,11 +32,12 @@ async function loadMailSettings(){
  }
  showMailState('super_admin',faculty.enabled);
  showMailState('student',students.enabled);
- for(const input of Object.values(mailInputs))input.disabled=false;
+ for(const input of Object.values(mailInputs))input.disabled=window.portalVerifiedContext?.isOwner!==true;
  get('teacher-mail-settings').hidden=false;
  setMailStatus('메일 발송 설정을 불러왔습니다.');
 }
 async function saveMailSetting(type,enabled){
+ if(window.portalVerifiedContext?.isOwner!==true)return;
  const input=mailInputs[type];
  const previous=!enabled;
  input.disabled=true;
@@ -64,7 +65,7 @@ for(const [type,input] of Object.entries(mailInputs)){
 const absence=get('study-admin-mail'),absenceStatus=get('study-mail-status');
 async function loadAbsence(){
  absence.disabled=true;absenceStatus.textContent='발송 설정 확인 중…';
- try{const {data,error}=await db.from('study_settings').select('enabled').eq('setting_key','absence_email').single();if(error||typeof data?.enabled!=='boolean')throw error||Error('SETTING_MISSING');absence.checked=data.enabled;absence.disabled=false;absenceStatus.textContent='설정을 불러왔습니다.';}catch{absenceStatus.textContent='메일 발송 설정을 조회하지 못했습니다.';}
+ try{const {data,error}=await db.from('study_settings').select('enabled').eq('setting_key','absence_email').single();if(error||typeof data?.enabled!=='boolean')throw error||Error('SETTING_MISSING');absence.checked=data.enabled;absence.disabled=window.portalVerifiedContext?.isOwner!==true;absenceStatus.textContent='설정을 불러왔습니다.';}catch{absenceStatus.textContent='메일 발송 설정을 조회하지 못했습니다.';}
 }
 absence.addEventListener('change',async()=>{
  const wanted=absence.checked;absence.disabled=true;absenceStatus.textContent='저장 중…';

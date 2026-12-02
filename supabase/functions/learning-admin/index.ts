@@ -1,4 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.10";
+import {facultyRecipients} from "../_shared/faculty-mail.mjs";
 const origin="https://portal.k-bigdata.kr";
 const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Vary":"Origin"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
@@ -18,7 +19,7 @@ async function authorized(req:Request){
  const {data:who,error}=await client.auth.getUser(token);
  if(error||!who.user)return false;
  const {data:allowed,error:permissionError}=await client.rpc("portal_super_admin_allowed");
- return !permissionError&&allowed===true&&who.user.email?.toLowerCase()==="hglee67@kopo.ac.kr";
+ return !permissionError&&allowed===true&&!!who.user.email_confirmed_at;
 }
 function learningPeriod(mode:"week"|"month",offset:number){
  const KST=9*3600000,DAY=86400000,now=Date.now(),today=new Date(now+KST);
@@ -54,7 +55,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="students"){
    const {data:students,error}=await admin.from("profiles")
     .select("user_id,full_name,email,student_no,approval_status,enrollment_status,academic_year,class_name,created_at")
-    .neq("email","hglee67@kopo.ac.kr").order("created_at",{ascending:false}).limit(1000);
+    .neq("signup_type","staff").order("created_at",{ascending:false}).limit(1000);
    if(error)throw error;
    return json({students});
   }
@@ -62,15 +63,15 @@ Deno.serve(async(req:Request)=>{
    if(!/^[0-9a-f-]{36}$/i.test(String(data.userId||"")))return json({error:"INVALID_USER"},400);
    if(!["pending","approved","rejected","suspended"].includes(data.approvalStatus)
       ||!["enrolled","leave","withdrawn","graduated","early_employment"].includes(data.enrollmentStatus))return json({error:"INVALID_STATUS"},400);
-   const {data:target,error:findError}=await admin.from("profiles").select("user_id,email,approval_status,enrollment_status").eq("user_id",data.userId).single();
+   const {data:target,error:findError}=await admin.from("profiles").select("user_id,email,approval_status,enrollment_status,signup_type").eq("user_id",data.userId).single();
    if(findError||!target)return json({error:"STUDENT_NOT_FOUND"},404);
-   if(target.email?.toLowerCase()==="hglee67@kopo.ac.kr")return json({error:"CANNOT_EDIT_SUPER_ADMIN"},403);
+   if(target.signup_type==="staff")return json({error:"CANNOT_EDIT_SUPER_ADMIN"},403);
    const jwt=req.headers.get("authorization")!.replace(/^Bearer /i,"");
    const actorClient=createClient(url,publishable,{global:{headers:{Authorization:"Bearer "+jwt}},auth:{persistSession:false}});
    const who=await actorClient.auth.getUser(jwt);
    if(!who.data.user?.id)return json({error:"ADMIN_NOT_AUTHORIZED"},403);
-   const {error:changeError}=await admin.rpc("admin_change_student",{
-    p_actor_user_id:who.data.user.id,p_target_user_id:target.user_id,
+   const {error:changeError}=await actorClient.rpc("admin_update_student",{
+    p_target_user_id:target.user_id,
     p_approval_status:data.approvalStatus,p_enrollment_status:data.enrollmentStatus
    });
    if(changeError)throw changeError;
@@ -81,20 +82,21 @@ Deno.serve(async(req:Request)=>{
     // Read-only controls; browser never receives service credentials.
     const [settings,profiles]=await Promise.all([
       admin.from("weekly_report_controls").select("report_type,enabled,updated_at"),
-      admin.from("profiles").select("user_id,email").eq("approval_status","approved").eq("enrollment_status","enrolled").eq("signup_type","student").in("academic_year",[1,2]).neq("email","hglee67@kopo.ac.kr").limit(2000)
+      admin.from("profiles").select("user_id,email").eq("approval_status","approved").eq("enrollment_status","enrolled").eq("signup_type","student").in("academic_year",[1,2]).neq("signup_type","staff").limit(2000)
     ]);
     if(settings.error||profiles.error)throw Error("MAIL_SETTINGS_QUERY_FAILED");
     if(!["super_admin","student"].every(type=>settings.data?.some(r=>r.report_type===type)))throw Error("MAIL_SETTINGS_INCOMPLETE");
     return json({ok:true,settings:settings.data,studentRecipientCount:(profiles.data||[]).filter(r=>r.email).length,
-      professorRecipient:"hglee67@kopo.ac.kr",schedule:"매주 월요일 09:00 (한국시간)"});
+      professorRecipient:(await facultyRecipients(admin,"learning")).map(r=>r.email).join(", "),schedule:"매주 월요일 09:00 (한국시간)"});
   }
   if(action==="update_mail_setting"){
     if(!["super_admin","student"].includes(data.reportType)||typeof data.enabled!=="boolean")
       return json({error:"INVALID_MAIL_SETTING"},400);
     const token=req.headers.get("authorization")!.replace(/^Bearer /i,"");
-    const caller=createClient(url,publishable,{auth:{autoRefreshToken:false,persistSession:false}});
+    const caller=createClient(url,publishable,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false}});
     const {data:identity,error:identityError}=await caller.auth.getUser(token);
-    if(identityError||!identity.user||identity.user.email?.toLowerCase()!=="hglee67@kopo.ac.kr")
+    const owner=await caller.rpc("portal_owner_allowed");
+    if(identityError||!identity.user||owner.error||owner.data!==true)
       return json({error:"ADMIN_NOT_AUTHORIZED"},403);
     const {data:saved,error:saveError}=await admin.from("weekly_report_controls")
       .update({enabled:data.enabled,updated_at:new Date().toISOString(),updated_by:identity.user.id})
@@ -118,7 +120,7 @@ Deno.serve(async(req:Request)=>{
         .order("week_start",{ascending:false}).order("created_at",{ascending:false}).limit(2000),
       admin.from("profiles")
         .select("user_id,email").eq("approval_status","approved").eq("enrollment_status","enrolled")
-        .neq("email","hglee67@kopo.ac.kr").limit(2000),
+        .neq("signup_type","staff").limit(2000),
       admin.from("user_preferences").select("user_id,weekly_email_opt_in").eq("weekly_email_opt_in",true).limit(2000)
     ]);
     if(logResult.error||profileResult.error||preferenceResult.error)throw Error("DELIVERY_DATA_UNAVAILABLE");
@@ -143,7 +145,7 @@ Deno.serve(async(req:Request)=>{
       status:x.status,sentAt:x.sent_at,errorMessage:x.status==="failed"?x.error_message:null
     }));
     const recentFaculty=logs.filter(x=>x.report_type==="super_admin").slice(0,8).map(x=>({
-      weekStart:x.week_start,status:x.status,sentAt:x.sent_at,
+      weekStart:x.week_start,recipientEmail:x.recipient_email,status:x.status,sentAt:x.sent_at,
       errorMessage:x.status==="failed"?x.error_message:null
     }));
     return json({ok:true,checkedAt:now.toISOString(),lastCompletedWeek:weeks[0],
