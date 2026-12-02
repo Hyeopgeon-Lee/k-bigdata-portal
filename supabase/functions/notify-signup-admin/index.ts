@@ -1,4 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.10";
+import {facultyRecipients,sendFacultyMail,facultyIdempotency} from "../_shared/faculty-mail.mjs";
 import { renderPortalMail, mailParagraph, mailDetails } from "../_shared/portal-mail.mjs";
 
 // Mail notification is server-only. A verified applicant may notify only about
@@ -20,7 +21,7 @@ const safe=(value:unknown)=>String(value??"").replace(/[&<>"']/g,part=>({
 }[part]||part));
 const settingsTable="signup_admin_notification_settings";
 const deliveryTable="signup_admin_notification_deliveries";
-const recipient="owner@example.test";
+
 
 type PendingMember={
   user_id:string;full_name:string;email:string;student_no:string|null;
@@ -60,14 +61,15 @@ Deno.serve(async(req:Request)=>{
   try{
     if(input.action==="settings"||input.action==="set_settings"){
       // Both checks are required, not merely the JWT authenticated role.
-      if(identity.user.email?.toLowerCase()!==recipient)
-        return respond({error:"ADMIN_NOT_AUTHORIZED"},403);
       const {data:isSuper,error:roleError}=await actor.rpc("portal_super_admin_allowed");
       if(roleError||isSuper!==true)return respond({error:"ADMIN_NOT_AUTHORIZED"},403);
       const {data:before,error:settingsError}=await service.from(settingsTable)
         .select("enabled,updated_at").eq("setting_key","new_signup").single();
       if(settingsError||!before)throw settingsError||Error("SETTINGS_MISSING");
-      if(input.action==="settings")return respond({ok:true,enabled:before.enabled,updatedAt:before.updated_at});
+      if(input.action==="settings")return respond({ok:true,enabled:before.enabled,updatedAt:before.updated_at,
+        recipients:(await facultyRecipients(service,"signup")).map(r=>r.email)});
+      const owner=await actor.rpc("portal_owner_allowed");
+      if(owner.error||owner.data!==true)return respond({error:"ADMIN_NOT_AUTHORIZED"},403);
       if(typeof input.enabled!=="boolean")return respond({error:"INVALID_SETTING"},400);
       if(input.enabled===before.enabled)
         return respond({ok:true,enabled:before.enabled,updatedAt:before.updated_at});
@@ -94,8 +96,24 @@ Deno.serve(async(req:Request)=>{
       .select("enabled").eq("setting_key","new_signup").single();
     if(settingError||!setting)throw settingError||Error("SETTINGS_MISSING");
     if(setting.enabled!==true)return respond({ok:true,notificationStatus:"disabled"});
+    const recipients=await facultyRecipients(service,"signup",member.created_at);
+    const results=[];
+    for(const target of recipients){
+      try{results.push(await sendFacultyMail(service,Deno.env.get("RESEND_API_KEY"),"signup",target,
+        ()=>deliverSignup(member as PendingMember,target.email,target.is_owner),member.created_at));}
+      catch{results.push("failed");}
+    }
+    return respond({ok:true,notificationStatus:results.some(x=>x==="failed")?"failed":
+      results.some(x=>x==="sending")?"sending":results.includes("sent")?"sent":"disabled"});
+  }catch(error){
+    console.error("Signup notification request failed",error);
+    return respond({error:"NOTIFICATION_UNAVAILABLE"},500);
+  }
+});
+
+async function deliverSignup(member:PendingMember,recipient:string,legacy:boolean){
     const table=service.from(deliveryTable);
-    let {data:record,error:readError}=await table.select("*").eq("user_id",member.user_id).maybeSingle();
+    let {data:record,error:readError}=await table.select("*").eq("user_id",member.user_id).eq("recipient_email",recipient).maybeSingle();
     if(readError)throw readError;
     let claimed=false;
     if(!record){
@@ -106,24 +124,24 @@ Deno.serve(async(req:Request)=>{
       if(!inserted.error&&inserted.data){record=inserted.data;claimed=true;}
       else{
         // Another request may have inserted the same unique user ID.
-        const existing=await table.select("*").eq("user_id",member.user_id).maybeSingle();
+        const existing=await table.select("*").eq("user_id",member.user_id).eq("recipient_email",recipient).maybeSingle();
         if(existing.error||!existing.data)throw inserted.error||existing.error;
         record=existing.data;
       }
     }
-    if(record.delivery_status==="sent")return respond({ok:true,notificationStatus:"sent",alreadySent:true});
+    if(record.delivery_status==="sent")return "sent";
     if(!claimed){
       const age=Date.now()-Date.parse(record.attempted_at);
       if(record.delivery_status==="sending"&&age<180000)
-        return respond({ok:true,notificationStatus:"sending"});
+        return "sending";
       if(record.delivery_status==="failed"&&age<300000)
-        return respond({ok:true,notificationStatus:"failed",retryLater:true});
+        return "failed";
       const {data:claimedRows,error:claimError}=await service.from(deliveryTable)
         .update({delivery_status:"sending",attempted_at:new Date().toISOString(),last_error:null})
-        .eq("user_id",member.user_id).eq("delivery_status",record.delivery_status)
+        .eq("user_id",member.user_id).eq("recipient_email",recipient).eq("delivery_status",record.delivery_status)
         .eq("attempted_at",record.attempted_at).select("user_id");
       if(claimError)throw claimError;
-      if(!claimedRows?.length)return respond({ok:true,notificationStatus:"sending"});
+      if(!claimedRows?.length)return "sending";
     }
     const key=Deno.env.get("RESEND_API_KEY");
     try{
@@ -134,7 +152,7 @@ Deno.serve(async(req:Request)=>{
         headers:{
           "Authorization":"Bearer "+key,
           "Content-Type":"application/json",
-          "Idempotency-Key":"kbigdata-admin-new-signup-"+member.user_id
+          "Idempotency-Key":await facultyIdempotency("kbigdata-admin-new-signup-"+member.user_id,recipient,legacy)
         },
         body:JSON.stringify({
           from:"빅데이터소프트웨어공학과 포털 <noreply@noreply.k-bigdata.kr>",
@@ -148,19 +166,15 @@ Deno.serve(async(req:Request)=>{
       const {error:writeError}=await service.from(deliveryTable).update({
         delivery_status:"sent",provider_message_id:delivery.id,
         sent_at:new Date().toISOString(),last_error:null
-      }).eq("user_id",member.user_id);
+      }).eq("user_id",member.user_id).eq("recipient_email",recipient);
       if(writeError)throw writeError;
-      return respond({ok:true,notificationStatus:"sent"});
+      return "sent";
     }catch(error){
       const message=error instanceof Error?error.message:"MAIL_SEND_FAILED";
       console.error("Admin signup mail delivery failed:",message);
       await service.from(deliveryTable).update({
         delivery_status:"failed",last_error:message.slice(0,180)
-      }).eq("user_id",member.user_id);
-      return respond({ok:true,notificationStatus:"failed"});
+      }).eq("user_id",member.user_id).eq("recipient_email",recipient);
+      return "failed";
     }
-  }catch(error){
-    console.error("Signup notification request failed",error);
-    return respond({error:"NOTIFICATION_UNAVAILABLE"},500);
-  }
-});
+}

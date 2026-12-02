@@ -145,9 +145,9 @@ assert.match(adminSource,/renderWithdrawnDeletion/,"delete confirmation screen i
 assert.match(adminSource,/member.enrollment_status!=="withdrawn"/,"delete action requires saved withdrawn status");
 assert.match(adminSource,/admin-delete-student/,"delete action calls the protected backend");
 assert.match(adminSource,/confirmWord:\s*word\.value\.trim\(\)/,"explicit confirmation phrase is sent");
-assert.match(deletionApi,/portal_super_admin_allowed/,"backend checks server verified admin authorization");
+assert.match(deletionApi,/portal_owner_allowed/,"backend checks server verified admin authorization");
 assert.match(deletionApi,/data\.enrollment_status!=="withdrawn"/,"backend independently checks withdrawal");
-assert.match(deletionApi,/data\.signup_type==="alumni"/,"backend blocks alumni deletion");
+assert.match(deletionApi,/data\.signup_type!=="student"/,"backend blocks alumni deletion");
 assert.match(deletionApi,/role\.role==="super_admin"/,"backend blocks admin deletion");
 assert.match(deletionApi,/confirmWord!=="영구삭제"/,"backend demands irreversible action confirmation");
 assert.match(deletionApi,/admin\.auth\.admin\.deleteUser/,"backend removes Supabase Auth account");
