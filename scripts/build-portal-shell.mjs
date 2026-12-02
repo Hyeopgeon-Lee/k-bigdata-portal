@@ -1,13 +1,13 @@
 import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {normalizeAssetRefs} from './asset-versioning.mjs';
+import {normalizeAssetRefs,versions} from './asset-versioning.mjs';
 import {portalPages,navigationItems,shellVersion} from '../js/portal-navigation-model.mjs';
 import {renderHeader,renderServiceNavigation,renderToolbar,renderPageIntro} from './portal-shell-template.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 // Keep the responsive account/menu loader cache-busted when regenerating page shells.
-const navigationScriptVersion='20261201-qr-1';
-const shellEntryScriptVersion='20261201-cleanup-2';
+const navigationScriptVersion=versions['js/portal-navigation.js'];
+const shellEntryScriptVersion=versions['js/portal-shell-entry.js'];
 const appScriptVersion='20261129-cleanup-1';
 function discover(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(item=>item.name.startsWith('.')||['node_modules','ui-screenshots','test-results','alumni','admin','supabase'].includes(item.name)?[]:item.isDirectory()?discover(path.join(dir,item.name)):item.name.endsWith('.html')?[path.relative(root,path.join(dir,item.name)).replaceAll('\\','/')]:[]);}
 export const htmlPages=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html','qr.html'].includes(file)).sort();

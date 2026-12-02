@@ -53,6 +53,7 @@ try{
   const p=await ctx.newPage();await p.clock.setFixedTime(new Date(time));
   await p.goto(base+'/apply.html?mode=register');
   await p.locator('#ready-root[aria-busy=false]').waitFor();
+  assert.equal(await p.locator('#portal-auth-layer').count(),1,'only one authentication layer may initialize');
   assert.equal(await p.locator('#apply-list').count()>0,canRead);
   assert.equal(await p.locator('#new-application').count()>0,canWrite);
   assert.equal(await p.locator('#apply-form').count()>0,canWrite);
