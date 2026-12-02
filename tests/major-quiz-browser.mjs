@@ -63,6 +63,7 @@ try{
   assert.equal(await page.locator('#spring-quiz-nav [data-view=random],#spring-quiz-nav [data-view=mock-lobby]').count(),0);
   assert.equal(await page.locator('.qb-list li button').count(),10);
   assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'41문제');
+  assert.ok(!/주차/.test(await page.locator('.qb-list').innerText()),'question list must omit week labels');
   assert.ok(await noOverflow(page),'list overflow '+width);
   const springList=await snapshot(page,listSelectors);parity(refList,springList,listSelectors);
   if(screenshotDir)await page.screenshot({path:screenshotDir+'/spring-list-'+width+'.png',fullPage:true});
@@ -96,6 +97,7 @@ try{
   // Every registered question is reachable in sequence without leaking any answer or explanatory content.
   for(let i=0;i<41;i++){
    assert.equal(await page.locator('.solve-question').textContent(),springQuestions[i].stem);
+   assert.deepEqual(await page.locator('.quiz-badges .quiz-badge').allTextContents(),['전공퀴즈','스프링']);
    const reportUrl=new URL(await page.locator('.quiz-action--report').getAttribute('href'));
    assert.equal(reportUrl.pathname,'/help.html');
    assert.equal(reportUrl.searchParams.get('source'),'major-quiz');
@@ -131,8 +133,10 @@ try{
   }
   await page.locator('#spring-quiz-nav [data-view=progress]').click();
   assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'2 / 41');
+  assert.match(await page.locator('.written-parts').innerText(),/주차/);
   await page.locator('#spring-quiz-nav [data-view=wrong]').click();
   assert.equal(await page.locator('.bank-card h2').textContent(),springQuestions[1].stem);
+  assert.equal(await page.locator('.bank-card .bank-badges').innerText(),'2번');
   await page.locator('[data-action=review-wrong]').click();
   await page.locator('.written-choice').nth(springQuestions[1].correct_index).click();
   await page.locator('#submit-answer').click();
@@ -181,4 +185,4 @@ try{
   await context.close();
  }
 }finally{await browser.close();if(screenshotDir)writeFileSync(screenshotDir+'/computed-parity.json',JSON.stringify(metrics,null,2));}
-console.log('PASS: same written list and detail computed styles, 41 questions, pagination, filters, three tabs, navigation, grading, quick random, wrong review, progress, prefilled error report form, no hints/solutions at five widths.');
+console.log('PASS: same written list and detail computed styles, 41 questions, pagination, filters, three tabs, navigation, grading, quick random, wrong review, progress, no per-question week labels, prefilled error report form, no hints/solutions at five widths.');
