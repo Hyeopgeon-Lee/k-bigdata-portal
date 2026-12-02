@@ -1,11 +1,13 @@
-.major-subjects{margin-bottom:18px;padding:18px;border:1px solid #dce4f0;border-radius:13px;background:#fff}
-.major-subjects h2{font-size:16px;margin:0 0 12px;color:#183d6d}
-.major-subject{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid #b8cce6;border-radius:10px;color:#245395;background:#f5f9ff;text-decoration:none;min-height:52px}
-.major-subject:hover,.major-subject[aria-current="true"]{background:#e6effc;border-color:#245395}
-.major-subject span{font-size:13px}
-.major-quiz-page [hidden]{display:none!important}
-.major-quiz-page #ncp-question h2,.major-quiz-page .ncp-choice{white-space:pre-wrap;overflow-wrap:anywhere}
-.major-quiz-page .major-confirm{margin-top:14px;min-height:44px;padding:10px 20px;border:1px solid #245395;border-radius:9px;background:#245395;color:#fff;font-weight:750;cursor:pointer}
-.major-quiz-page .major-confirm:disabled{opacity:.45;cursor:default}
-.major-quiz-page .ncp-answer{white-space:pre-wrap}
-.major-quiz-page .ncp-list button{min-height:40px}
+/* Spring uses the written examination's common question bank and quiz components. */
+body[data-page="major-quiz"] main > #spring-quiz-nav[hidden],
+body[data-page="major-quiz"] main > #spring[hidden],
+body[data-page="major-quiz"] main > #major-subjects[hidden]{display:none!important}
+body[data-page="major-quiz"] .quiz-solve-actions{grid-template-columns:minmax(0,1fr)!important}
+body[data-page="major-quiz"] .bank-solve .solve-question,
+body[data-page="major-quiz"] .written-choice > span:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
+body[data-page="major-quiz"] #major-subjects .bank-empty h2{margin:0 0 16px}
+body[data-page="major-quiz"] .mock-review-item summary{grid-template-columns:auto minmax(0,1fr) auto!important}
+body[data-page="major-quiz"] #submit-answer:disabled{opacity:.5;cursor:default}
+/* Answers are text, not source code: keep the full answer readable on small screens. */
+body[data-page="major-quiz"] .answer-pair > div{min-width:0}
+body[data-page="major-quiz"] .answer-pair pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}

@@ -14,55 +14,137 @@ for(const q of springQuestions){
  assert.equal(new Set(q.options).size,4);
  assert.ok(q.stem&&Number.isInteger(q.week));
 }
+import {mkdirSync,writeFileSync} from 'node:fs';
+const base=process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765';
+const screenshotDir=process.env.QA_SCREENSHOT_DIR;
+if(screenshotDir)mkdirSync(screenshotDir,{recursive:true});
+const fixture=Array.from({length:12},(_,i)=>({id:"QA-"+(i+1),examType:"industrial",year:2025,round:1,roundLabel:"1회",number:i+1,subject:"정보시스템 기반 기술",question:"정보처리 필기 비교 화면의 검증용 문제 "+(i+1),options:["선택지 1","선택지 2","선택지 3","선택지 4"],answer:2,sourceType:"provided",sourceVerified:true,answerVerified:true,visuals:[],hint:"검증용",explanation:"검증용"}));
+const styleKeys=['display','fontFamily','fontSize','fontWeight','lineHeight','color','backgroundColor','borderTopColor','borderTopWidth','borderTopLeftRadius','paddingTop','paddingLeft','minHeight','columnGap'];
+const metrics=[];
+async function snapshot(page,selectors){
+ return page.evaluate(({selectors,keys})=>Object.fromEntries(selectors.map(sel=>{const el=document.querySelector(sel);if(!el)throw Error("Missing "+sel);const css=getComputedStyle(el),r=el.getBoundingClientRect();return [sel,{style:Object.fromEntries(keys.map(k=>[k,css[k]])),width:r.width,height:r.height}]})),{selectors,keys:styleKeys});
+}
+function parity(a,b,selectors){
+ for(const sel of selectors){
+  assert.deepEqual(a[sel].style,b[sel].style,"computed style "+sel);
+  // Text lengths can change heights but the common card/control columns must match.
+  if(!sel.includes('quiz-title')&&!sel.includes('quiz-badge'))assert.ok(Math.abs(a[sel].width-b[sel].width)<=2,"width parity "+sel+" "+a[sel].width+"/"+b[sel].width);
+ }
+}
+const listSelectors=['.written-common-nav','.written-common-nav .button','.question-browser','.qb-controls','.qb-search input','.qb-list','.qb-list li button'];
+const detailSelectors=['.bank-solve','.quiz-navigation','.quiz-nav-list','.quiz-nav-jump','.quiz-heading','.quiz-title','.quiz-badge','.quiz-actions','.quiz-action--share','.quiz-answer','.written-choice','.written-choice-num'];
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+const noOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 try{
  for(const width of [360,390,768,1280,1440]){
-  const context=await browser.newContext({viewport:{width,height:900}});
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
   await approvedStudent(context);
-  const page=await context.newPage();
-  const errors=[];
+  await context.route(/\/js\/written-exam-data\.mjs(?:\?|$)/,route=>route.fulfill({contentType:"application/javascript",body:'const qs='+JSON.stringify(fixture)+';export async function loadWrittenExamQuestions(){return qs;}export async function loadWrittenDetails(type,ids){return qs.filter(q=>ids.includes(q.id));}'}));
+  const ref=await context.newPage();
+  await ref.goto(base+'/industrial-written.html');
+  await ref.locator('.qb-list li button').first().waitFor({state:'visible'});
+  const refList=await snapshot(ref,listSelectors);
+  if(screenshotDir)await ref.screenshot({path:screenshotDir+'/written-list-'+width+'.png',fullPage:true});
+  await ref.locator('.qb-list li button').first().click();
+  await ref.locator('.written-choice').first().waitFor({state:'visible'});
+  const refDetail=await snapshot(ref,detailSelectors);
+  if(screenshotDir)await ref.screenshot({path:screenshotDir+'/written-detail-'+width+'.png',fullPage:true});
+  const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto((process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765')+'/major-quiz.html');
+  await page.goto(base+'/major-quiz.html');
   await page.locator('#spring-subject').waitFor({state:'visible'});
-  assert.equal(await page.locator('#spring').isVisible(),false);
+  assert.equal(await page.locator('.question-browser').isVisible(),false);
   await page.locator('#spring-subject').click();
-  await page.locator('.ncp-choice').first().waitFor({state:'visible'});
-  assert.equal(await page.locator('#spring-empty').isVisible(),false);
-  assert.equal(await page.locator('#ncp-list button').count(),41);
-  assert.equal(await page.locator('#ncp-progress').getAttribute('max'),'41');
-  assert.equal(await page.locator('#ncp-prev').isDisabled(),true);
+  await page.locator('.qb-list li button').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('#spring-quiz-nav [data-view]').count(),5);
+  assert.equal(await page.locator('.qb-list li button').count(),10);
+  assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'41문제');
+  assert.ok(await noOverflow(page),'list overflow '+width);
+  const springList=await snapshot(page,listSelectors);parity(refList,springList,listSelectors);
+  if(screenshotDir)await page.screenshot({path:screenshotDir+'/spring-list-'+width+'.png',fullPage:true});
+  const search=page.locator('.qb-search input');
+  await search.fill('SPRING-042');
+  assert.equal(await page.locator('.qb-list li button').count(),1);
+  await search.fill('검색결과없음검증');
+  assert.equal(await page.locator('.qb-empty').isVisible(),true);
+  await search.fill('');
+  await page.locator('.qb-categories [data-category="06"]').click();
+  assert.equal(await page.locator('.qb-list header [role=status]').textContent(),springQuestions.filter(q=>q.week===6).length+'문제');
+  await page.locator('.qb-categories [data-category=""]').click();
+  if(width>=801){await page.locator('.study-page-nav [data-page="4"]').last().click();assert.equal(await page.locator('.qb-list li button').count(),1);await page.locator('.study-page-nav [data-page="0"]').first().click();}
+  else {await page.locator('.qb-mobile-nav button').last().click();assert.equal(await page.locator('.qb-list li button').first().getAttribute('data-id'),springQuestions[10].id);await page.locator('.qb-mobile-nav button').first().click();}
+  await page.locator('.qb-list li button').first().click();
+  await page.locator('.written-choice').first().waitFor({state:'visible'});
+  const springDetail=await snapshot(page,detailSelectors);parity(refDetail,springDetail,detailSelectors);
+  metrics.push({width,reference:{list:refList,detail:refDetail},spring:{list:springList,detail:springDetail}});
+  if(screenshotDir)await page.screenshot({path:screenshotDir+'/spring-detail-'+width+'.png',fullPage:true});
+  await page.locator('.quiz-nav-jump').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('written-choice')),true);
+  assert.equal(await page.locator('.written-choice[aria-pressed=true]').count(),0);
+  // Every registered question is reachable in sequence without leaking any answer or explanatory content.
   for(let i=0;i<41;i++){
-   await page.locator('#ncp-list button').nth(i).click();
-   assert.equal(await page.locator('#ncp-question h2').textContent(),springQuestions[i].stem);
-   assert.deepEqual(await page.locator('.ncp-choice span:last-child').allTextContents(),springQuestions[i].options);
-   assert.equal(await page.locator('.ncp-choice').count(),4);
-   assert.equal(await page.locator('.ncp-choice.is-answer, #major-feedback').count(),0);
-   assert.equal(await page.locator('.major-confirm').isDisabled(),true);
-   assert.ok(!/힌트|해설/.test(await page.locator('#ncp-question').innerText()));
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow at '+width+' px question '+(i+1));
+   assert.equal(await page.locator('.solve-question').textContent(),springQuestions[i].stem);
+   assert.deepEqual(await page.locator('.written-choice span:last-child').allTextContents(),springQuestions[i].options);
+   assert.equal(await page.locator('.written-choice').count(),4);
+   assert.equal(await page.locator('.written-choice.is-answer,#result-heading').count(),0);
+   assert.equal(await page.locator('#submit-answer').isDisabled(),true);
+   assert.ok(!/힌트|해설/.test(await page.locator('.bank-solve').innerText()));
+   assert.ok(await noOverflow(page),'detail overflow '+width+' / '+i);
+   if(i<40)await page.locator('[data-action=next]').click();
   }
-  assert.equal(await page.locator('#ncp-next').isDisabled(),true);
-  await page.locator('#ncp-list button').first().click();
-  if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/spring-'+width+'.png',fullPage:true});
-  await page.locator('.ncp-choice').nth(springQuestions[0].correct_index).click();
-  assert.equal(await page.locator('#major-feedback').count(),0);
-  await page.locator('.major-confirm').click();
-  assert.match(await page.locator('#major-feedback').innerText(),/정답: ②/);
-  assert.equal(await page.locator('.ncp-choice.is-answer').count(),1);
-  await page.locator('#ncp-next').click();
-  await page.locator('.ncp-choice').nth((springQuestions[1].correct_index+1)%4).click();
-  await page.locator('.major-confirm').click();
-  assert.match(await page.locator('#major-feedback').innerText(),/오답/);
-  assert.equal(await page.locator('#ncp-summary').textContent(),'풀이 2문항 · 정답 1문항');
-  assert.equal(await page.locator('#ncp-progress').getAttribute('value'),'2');
-  await page.locator('#ncp-prev').click();
-  assert.match(await page.locator('#major-feedback').innerText(),/정답/);
-  page.once('dialog',dialog=>dialog.accept());
-  await page.locator('#ncp-reset').click();
-  assert.equal(await page.locator('#ncp-summary').textContent(),'풀이 0문항 · 정답 0문항');
-  assert.equal(await page.locator('#major-feedback').count(),0);
+  await page.locator('[data-action=next]').click();
+  await page.locator('.qb-list li button').first().waitFor({state:'visible'});
+  await page.locator('.qb-list li button').first().click();
+  // A choice is never graded until confirmed or the user navigates to another question.
+  await page.locator('.written-choice').nth(springQuestions[0].correct_index).click();
+  assert.equal(await page.locator('#result-heading').count(),0);
+  await page.locator('#submit-answer').click();
+  assert.match(await page.locator('.quiz-feedback').innerText(),/정답입니다/);
+  assert.equal(await page.locator('.written-choice.is-answer').count(),1);
+  assert.ok(await page.locator('.answer-pair pre').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1&&getComputedStyle(el).whiteSpace==='pre-wrap')),'answer text must wrap at '+width);
+  if(screenshotDir)await page.screenshot({path:screenshotDir+'/spring-result-'+width+'.png',fullPage:true});
+  await page.locator('[data-action=next]').click();
+  await page.locator('.written-choice').nth((springQuestions[1].correct_index+1)%4).click();
+  await page.locator('#submit-answer').click();
+  assert.match(await page.locator('.quiz-feedback').innerText(),/오답입니다/);
+  assert.equal(await page.locator('.written-choice.is-mismatch').count(),1);
+  if(width===1280){
+   await page.goBack();await page.locator('.qb-list li button').first().waitFor({state:'visible'});
+   await page.goForward();await page.locator('.bank-solve').waitFor({state:'visible'});
+   assert.equal(await page.locator('.solve-question').textContent(),springQuestions[1].stem);
+  }
+  await page.locator('#spring-quiz-nav [data-view=progress]').click();
+  assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'2 / 41');
+  await page.locator('#spring-quiz-nav [data-view=wrong]').click();
+  assert.equal(await page.locator('.bank-card h2').textContent(),springQuestions[1].stem);
+  await page.locator('[data-action=review-wrong]').click();
+  await page.locator('.written-choice').nth(springQuestions[1].correct_index).click();
+  await page.locator('#submit-answer').click();
+  assert.match(await page.locator('.quiz-feedback').innerText(),/정답입니다/);
+  await page.locator('#spring-quiz-nav [data-view=wrong]').click();
+  assert.match(await page.locator('#bank-content').innerText(),/오답 문제가 없습니다/);
+  await page.locator('#spring-quiz-nav [data-view=random]').click();
+  await page.locator('#practice-count').selectOption('5');
+  await page.locator('[data-action=start-random]').click();
+  const seen=new Set();
+  for(let i=0;i<5;i++){seen.add(await page.locator('.solve-question').textContent());if(i<4)await page.locator('[data-action=next]').click();}
+  assert.equal(seen.size,5);
+  await page.locator('#spring-quiz-nav [data-view=mock-lobby]').click();
+  await page.locator('#practice-count').selectOption('5');await page.locator('[data-action=start-mock]').click();
+  assert.equal(await page.locator('.written-question-numbers button').count(),5);
+  await page.locator('.written-choice').first().click();
+  assert.equal(await page.locator('.is-answer,.quiz-feedback').count(),0);
+  await page.locator('[data-action=mock-next]').click();
+  await page.locator('.written-choice').nth(1).click();
+  page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=mock-submit]').click();
+  assert.equal(await page.locator('.mock-review-item').count(),5);
+  assert.ok(!/힌트|해설/.test(await page.locator('#bank-content').innerText()));
+  assert.ok(await noOverflow(page),'mock result overflow '+width);
+  await page.locator('#spring-quiz-nav [data-view=progress]').click();
+  page.once('dialog',dialog=>dialog.accept());await page.locator('[data-action=reset]').click();
+  assert.equal(await page.locator('.written-kpis article strong').first().textContent(),'0 / 41');
   assert.deepEqual(errors,[]);
   await context.close();
  }
-}finally{await browser.close();}
-console.log('PASS: 41 questions, correct/incorrect submission, navigation, reset, no hints/explanations, five responsive widths.');
+}finally{await browser.close();if(screenshotDir)writeFileSync(screenshotDir+'/computed-parity.json',JSON.stringify(metrics,null,2));}
+console.log('PASS: same written list and detail computed styles, 41 questions, pagination, filters, navigation, grading, random, mock, wrong review, progress, no hints/solutions at five widths.');
