@@ -1,0 +1,35 @@
+name: Competition weekly report reminders
+on:
+  # Reminder offsets are configured in the portal; Korea date and hour are evaluated by the database.
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: competition-weekly-reminders
+  cancel-in-progress: false
+jobs:
+  reminders:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Invoke authenticated reminder job
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FUNCTION_URL: https://zjsindkakjfzmjgrkaou.supabase.co/functions/v1/competition-report-reminder
+        shell: bash
+        run: |
+          set -euo pipefail
+          dry=true
+          if [[ "$EVENT_NAME" == "schedule" ]]; then dry=false; fi
+          for _ in $(seq 1 8); do
+            response=$(curl --fail --silent --show-error --max-time 12 -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=kbigdata-competition-report-reminder")
+            token=$(printf '%s' "$response" | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])')
+            result=$(curl --fail-with-body --silent --show-error --max-time 100 -X POST "$FUNCTION_URL" -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data "{\"dry_run\":$dry}")
+            printf '%s\n' "$result"
+            remaining=$(printf '%s' "$result" | python3 -c 'import json,sys; x=json.load(sys.stdin); assert x["ok"]; print(x.get("remaining",0))')
+            if [[ "$dry" == "true" || "$remaining" == "0" ]]; then exit 0; fi
+          done
+          exit 1
