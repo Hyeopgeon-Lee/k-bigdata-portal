@@ -124,7 +124,7 @@ try{
       await page.locator("#cert-admin-status").selectOption("");
       assert.equal(await page.locator("#cert-admin-list .cert-item").count(),2);
       await page.locator("[data-admin-grade='1']").click();
-      await page.getByText("테스트 학생 · 1학년 · 2026000001",{exact:true}).waitFor();
+      await page.getByText("테스트 학생 · 1학년 · 9000000001",{exact:true}).waitFor();
       assert.equal(await page.locator("#cert-admin-list .cert-item").count(),1);
       await page.locator("[data-admin-grade='2']").click();
       await page.locator("#cert-tab-students").click();

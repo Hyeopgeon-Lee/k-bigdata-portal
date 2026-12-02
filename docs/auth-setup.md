@@ -26,35 +26,12 @@ Supabase 프로젝트: \`k-bigdata-portal\` (\`zjsindkakjfzmjgrkaou\`)
 6. 승인된 재학생은 학습 데이터 읽기/쓰기, 승인된 휴학생은 읽기만 허용.
 7. 자퇴/졸업/미승인 계정에는 학습 Data API 권한 없음.
 
-## 교수 슈퍼 관리자 최초 부여
+## 관리자 등록 및 최고 관리자 보호
 
-교수 계정 \`owner@example.test\`은 학번 없이 가입할 수 있지만, 이메일 인증만으로 자동으로 관리자 역할이 되지 않습니다.
-이메일 인증 및 최초 로그인으로 \`public.profiles\` 레코드가 생긴 후, **Supabase SQL Editor에서 신뢰할 수 있는 운영자만** 아래 블록을 실행하십시오.
-
-\`\`\`sql
-do $$
-declare v_user_id uuid;
-begin
-  select id into v_user_id from auth.users
-  where lower(email) = 'owner@example.test'
-    and email_confirmed_at is not null;
-  if v_user_id is null then
-    raise exception 'PROFESSOR_EMAIL_NOT_CONFIRMED';
-  end if;
-  if not exists(select 1 from public.profiles where user_id=v_user_id
-    and lower(email)='owner@example.test') then
-    raise exception 'PROFESSOR_PROFILE_NOT_FOUND';
-  end if;
-  update public.profiles
-     set approval_status='approved',enrollment_status='enrolled',updated_at=now()
-   where user_id=v_user_id;
-  insert into public.account_roles(user_id,role)
-  values(v_user_id,'super_admin')
-  on conflict(user_id) do update set role='super_admin';
-end $$;
-\`\`\`
-
-적용 후 교수 계정으로 새로 로그인하여 \`내 계정 → 학생 계정 관리\`를 확인합니다.
+기존 최고 관리자는 인증된 계정 및 비공개 관리자 레지스트리로 식별합니다.
+신규 관리자는 관리자 관리 화면에서 사전 등록하고, 이메일 확인 및 인증된 계정 연결을 완료해야 합니다.
+실제 이메일은 소스, 마이그레이션, 테스트, 운영 문서에 저장하지 않습니다.
+최초 관리자 설정·복구는 신뢰할 수 있는 DB 운영자만 비공개 관리 절차로 수행하며 기존 권한과 인증 상태를 확인합니다.
 
 ## 보안 경계
 

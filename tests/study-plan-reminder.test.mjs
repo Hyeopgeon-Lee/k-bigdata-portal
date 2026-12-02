@@ -27,7 +27,7 @@ assert.match(code,/study_plan_admin_reports/);
 assert.match(code,/no_plan_reason/);
 assert.match(code,/facultyRecipients\(db,"study"\)/);
 assert.match(code,/recipient_email/);
-assert.doesNotMatch(code,/owner@example.test/);
+assert.doesNotMatch(code,/[a-z0-9._+-]+@kopo[.]ac[.]kr/i);
 assert.match(code,/admin\/learning.html/);
 assert.match(code,/actions:\[\{href:portalLink,label:"이번 주 학습계획 등록하기"\}\]/);
 const link=code.match(/const portalLink="([^"]+)"/)?.[1];

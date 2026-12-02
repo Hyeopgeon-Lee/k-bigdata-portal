@@ -4,3 +4,27 @@ test-results/
 
 # Written exam source files belong in authenticated Supabase, never in public GitHub Pages.
 /data/industrial-written/
+
+# Never commit operating credentials, personal exports or database snapshots.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.csv
+*.xls
+*.xlsx
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+*.log
+/exports/
+/backups/
+/private-data/
+/student-rosters/
+__pycache__/
+*.pyc

@@ -17,9 +17,9 @@ assert.match(source,/signUp\(/);
 assert.match(source,/isRestrictedSignupEmail\(email\)/,"signup validates forbidden email domains");
 assert.match(source,/signupEmailInput\.setCustomValidity/,"input shows a native validation error");
 assert.match(source,/isRestrictedSignupEmail\(user\.email\)/,"unregistered existing school accounts cannot complete signup");
-for(const email of ["student@kopo.ac.kr","teacher@kangseo.kopo.ac.kr","a@deep.campus.kopo.ac.kr","STUDENT@KOPO.AC.KR"])
+for(const email of ["privacy-fixture-student@kopo.ac.kr","privacy-fixture-teacher@kangseo.kopo.ac.kr","privacy-fixture-a@deep.campus.kopo.ac.kr","PRIVACY-FIXTURE-STUDENT@KOPO.AC.KR"])
  assert.equal(isRestrictedSignupEmail(email),true,email+" should be blocked");
-for(const email of ["student@gmail.com","person@naver.com","person@notkopo.ac.kr","person@kopo.ac.kr.evil.test","bad-email"])
+for(const email of ["privacy-fixture-student@external.example.test","privacy-fixture-person@external.example.test","privacy-fixture-person@another.example.test","person@kopo.ac.kr.evil.test","bad-email"])
  assert.equal(isRestrictedSignupEmail(email),false,email+" should not be incorrectly blocked");
 const migration=read("supabase/migrations/20261112113500_block_kopo_domain_new_signups.sql");
 assert.match(migration,/before insert or update of email on auth\.users/,"direct Auth API registration is protected");

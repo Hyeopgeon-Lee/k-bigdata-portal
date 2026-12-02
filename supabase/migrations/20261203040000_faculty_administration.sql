@@ -33,9 +33,10 @@ insert into private.portal_faculty(name,email,user_id,role,mail_verified,mail_si
  select p.full_name,lower(u.email),u.id,'owner',true,'-infinity'::timestamptz
  from auth.users u join public.profiles p on p.user_id=u.id
  join public.account_roles r on r.user_id=u.id
- where lower(u.email)='owner@example.test' and lower(p.email)=lower(u.email)
+ where lower(p.email)=lower(u.email)
    and u.email_confirmed_at is not null and p.approval_status='approved'
-   and p.signup_type='staff' and r.role='super_admin';
+   and p.signup_type='staff' and r.role='super_admin' and p.enrollment_status='enrolled'
+   and (u.banned_until is null or u.banned_until<=now());
 do $$ begin
  if (select count(*) from private.portal_faculty where role='owner')<>1 then
   raise exception 'EXISTING_OWNER_NOT_VERIFIED';
@@ -202,13 +203,21 @@ $$;
 revoke all on function public.faculty_mail_recipients(text,timestamptz) from public,anon,authenticated;
 grant execute on function public.faculty_mail_recipients(text,timestamptz) to service_role;
 
+-- Legacy delivery defaults resolve from the protected owner registry, not a literal address.
+create or replace function private.portal_faculty_owner_email()
+returns text language sql stable security definer set search_path='' as $$
+ select email from private.portal_faculty where role='owner' and enabled and private.faculty_identity_valid(user_id)
+$$;
+revoke all on function private.portal_faculty_owner_email() from public,anon,authenticated;
+grant execute on function private.portal_faculty_owner_email() to service_role;
+
 -- Keep existing delivery histories, now with one claim per event AND recipient.
 alter table public.signup_admin_notification_deliveries drop constraint signup_admin_notification_deliveries_pkey;
 alter table public.signup_admin_notification_deliveries add primary key(user_id,recipient_email);
-alter table public.study_plan_admin_reports add column recipient_email text not null default 'owner@example.test';
+alter table public.study_plan_admin_reports add column recipient_email text not null default private.portal_faculty_owner_email();
 alter table public.study_plan_admin_reports drop constraint study_plan_admin_reports_pkey;
 alter table public.study_plan_admin_reports add primary key(week_start,report_type,recipient_email);
-alter table public.ready_report_deliveries add column recipient_email text not null default 'owner@example.test';
+alter table public.ready_report_deliveries add column recipient_email text not null default private.portal_faculty_owner_email();
 alter table public.ready_report_deliveries drop constraint ready_report_deliveries_pkey;
 alter table public.ready_report_deliveries add primary key(week_start,recipient_email);
 -- Historical default exists for backwards compatibility with old edge deployments during rollout.
