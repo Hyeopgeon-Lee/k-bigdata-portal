@@ -1,3 +1,4 @@
+import {mayRegisterApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? "").replace(/[&<>'"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
 
@@ -200,7 +201,7 @@ function renderJobs(){
       (!job.title && !job.position ? '<p>'+(isUnverified(job) ? '기업명·모집요건·마감일을 채용공고 원문에서 확인하세요.' : '지원직무와 상세 모집요건은 실제 채용공고에서 확인하세요.')+'</p>' : '')+
       '<div class="recruit-actions">'+
         '<a class="button button-secondary" href="'+esc(job.url)+'" target="_blank" rel="noopener noreferrer">채용공고 보기 ↗</a>'+
-        '<a class="button button-primary" href="'+esc(isUnverified(job) ? "apply.html?mode=register" : applyUrl)+'">'+(isUnverified(job) ? "공고 확인 후 등록 →" : "지원현황 등록 →")+'</a>'+
+        (mayRegisterApplication()?'<a class="button button-primary" href="'+esc(isUnverified(job) ? "apply.html?mode=register" : applyUrl)+'">'+(isUnverified(job) ? "공고 확인 후 등록 →" : "지원현황 등록 →")+'</a>':'')+
         '<button type="button" class="button button-secondary recruit-share-button" data-share-job="'+esc(job.id)+'" aria-label="'+esc(job.company+' '+(job.title || job.position || '채용공고')+' 공유하기')+'">↗ 공고 공유하기</button>'+
         '<span class="recruit-share-status" role="status" aria-live="polite"></span>'+
       '</div>'+
@@ -219,3 +220,5 @@ function deadlineText(job){
   }
   return "마감일 확인 필요";
 }
+
+window.addEventListener("portal-learning-ready",renderJobs);

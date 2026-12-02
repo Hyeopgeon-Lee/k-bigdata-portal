@@ -1,0 +1,38 @@
+name: Portal seasonal applications, approval and major quiz QA
+on:
+  pull_request:
+    paths:
+      - 'js/apply*'
+      - 'js/major-quiz*'
+      - 'js/portal-auth.mjs'
+      - 'admin/js/accounts.js'
+      - 'admin/js/apply.js'
+      - 'admin/js/learning.js'
+      - 'supabase/migrations/*job_apply_season.sql'
+      - 'supabase/migrations/*major_quiz_learning.sql'
+      - 'supabase/functions/notify-signup-admin/**'
+      - 'tests/portal-ops-*'
+      - '.github/workflows/portal-ops-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/setup-portal-browser
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 @electric-sql/pglite@0.6.1
+      - run: node tests/portal-ops-sql.test.mjs
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          node tests/portal-ops-browser.mjs
+          QA_SCREENSHOT_DIR=ui-screenshots/portal-ops/spring node tests/major-quiz-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-ops-ui
+          path: ui-screenshots/portal-ops/

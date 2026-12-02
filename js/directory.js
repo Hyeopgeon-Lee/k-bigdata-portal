@@ -1,3 +1,4 @@
+import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Service-directory controls reuse the canonical service registry and existing browser-only favorites.
 import "./app.js?v=20261128-service-copy-1";
 import {services} from "./services.js?v=20261202-spring-quiz-2";
@@ -18,8 +19,8 @@ const extern=url=>/^https:\/\//.test(url);
 let onlyFavorites=false;
 
 function renderFavorites(){
- const ids=getFavorites(),items=ids.map(id=>byId.get(id)).filter(Boolean);
- favoritesCount.textContent=ids.length+"개";
+ const ids=getFavorites(),items=ids.map(id=>byId.get(id)).filter(s=>s&&(s.id!=="apply"||mayShowApplication()));
+ favoritesCount.textContent=items.length+"개";
  favoritesList.innerHTML=items.length
   ? '<ul>'+items.map(service=>'<li><a href="'+esc(service.url)+'"'+(extern(service.url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+esc(service.name)+(extern(service.url)?' ↗':' →')+'</a></li>').join("")+'</ul>'
   : '<p>각 서비스 카드의 ☆ 버튼으로 자주 쓰는 메뉴를 등록하세요.</p>';
@@ -31,7 +32,7 @@ function render(){
  for(const card of document.querySelectorAll(".directory-catalog .service-card")){
   const service=serviceByUrl(card.getAttribute("href"));
   if(!service)continue;
-  const matches=(!query||text(service).includes(query))&&(!category.value||service.category===category.value)&&(!onlyFavorites||favorites.has(service.id));
+  const matches=(service.id!=="apply"||mayShowApplication())&&(!query||text(service).includes(query))&&(!category.value||service.category===category.value)&&(!onlyFavorites||favorites.has(service.id));
   card.parentElement.hidden=!matches;
   if(matches)visible++;
   const button=card.parentElement.querySelector(".directory-favorite-button");
@@ -76,4 +77,5 @@ document.getElementById("service-groups")?.addEventListener("click",event=>{
  render();
 });
 window.addEventListener("portal-personal-updated",render);
+window.addEventListener("portal-learning-ready",render);
 render();

@@ -36,10 +36,10 @@ function mailContent(member:PendingMember){
   const link="https://portal.k-bigdata.kr/admin/accounts.html?view=approvals&approve="+encodeURIComponent(member.user_id);
   const html=renderPortalMail({kind:"approval",title:"새로운 회원가입 요청이 있습니다.",category:"관리자 가입 승인 요청",
    bodyHtml:mailParagraph("이메일 인증을 완료한 회원의 가입을 검토해 주세요.")+mailDetails([["가입 유형",type],["이름",member.full_name],["가입 정보",detail],["이메일",member.email],["인증 여부","이메일 인증 완료"],["신청일시",requested]],"approval"),
-   actions:[{href:link,label:"가입 승인하기"}],footerNote:"보안을 위해 관리자 로그인 후 해당 회원의 승인 버튼을 직접 눌러 확정해야 합니다. 링크를 열기만 해서는 승인되지 않습니다."});
+   actions:[{href:link,label:"가입 승인 확인"}],footerNote:"관리자 로그인 후 전용 확인 화면에서 가입 승인을 확정해 주세요. 링크를 열기만 해서는 승인되지 않습니다."});
   const text=type+" "+member.full_name+"님의 가입 요청이 접수되었습니다.\n"+detail.replaceAll(" · "," / ")+
     "\n이메일: "+member.email+"\n이메일 인증 완료\n신청일시: "+requested+
-    "\n\n관리자 로그인 후 가입 승인하기: "+link;
+    "\n\n관리자 로그인 후 가입 승인 확인: "+link;
   return {html,text};
 }
 Deno.serve(async(req:Request)=>{
