@@ -3,13 +3,14 @@ window.AlumniAdminOnReady=callback=>{
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",callback,{once:true});
  else callback();
 };
+let alumniCreateRevision=0;
 (function(){'use strict';const U=AlumniUI;let view='overview',data=[],page=1,total=0,sequence=0,debounce,directoryStats=null,directoryGroups=null,directoryCriteria=null,overviewResults=null;const st=()=>U.qs('#admin-status'),badge=v=>`<span class="admin-badge admin-badge--${U.esc(String(v||'').toLowerCase())}">${U.esc(stateLabel(v))}</span>`;
 const stateLabel=v=>({PENDING:'승인 대기',APPROVED:'승인·공개',HIDDEN:'숨김',REJECTED:'반려',EXPIRED:'마감',WAITING:'발송 대기',NOT_REQUESTED:'미요청',SENT:'발송 완료',PARTIAL_FAILED:'일부 실패',FAILED:'실패',QUOTA_BLOCKED:'한도 초과'})[v]||v||'-';
 const groupLabel=v=>({alumni:'졸업생',grade1:'1학년',grade2:'2학년'})[v]||v;
 const consent=v=>v===null||v===undefined||String(v).trim()===''?'미설정':/^(true|1|yes|on)$/i.test(String(v))?'동의':'거부';
 const paged=()=>['alumni','requests'].includes(view);
 async function rpc(name,args){const {data,error}=await window.portalSupabaseClient.rpc(name,args);if(error)throw Error(error.message||'관리자 조회 실패');return data;}
-const directoryMode=()=>view==='overview'||view==='alumni';
+const directoryMode=()=>view==='alumni';
 const filterSelectors=['#admin-query','#admin-status-filter','#admin-year','#admin-consent','#admin-employment','#admin-mail-kind','#admin-mail-from','#admin-mail-to'];
 const clearFilters=()=>filterSelectors.forEach(selector=>U.qs(selector).value='');
 const sortContent=rows=>[...rows].sort((a,b)=>(b.status==='PENDING')-(a.status==='PENDING')||String(b.created_at||'').localeCompare(String(a.created_at||'')));
@@ -27,6 +28,14 @@ function setStatusOptions(){
 }
 function syncView(){
  U.qs('#admin-overview').hidden=view!=='overview';
+ U.qs('#admin-filter-panel').hidden=view==='overview';
+ U.qs('.admin-create-actions').hidden=!['news','jobs'].includes(view);
+ U.qs('#show-admin-job-form').hidden=view!=='jobs';
+ U.qs('#show-admin-news-form').hidden=view!=='news';
+ U.qs('.admin-utilities').hidden=!['overview','alumni'].includes(view);
+ U.qs('#send-consent-invites').hidden=view!=='alumni';
+ U.qs('#send-news-consent-invites').hidden=view!=='alumni';
+ U.qs('#run-job-digest').hidden=view!=='overview';
  if(view!=='overview'){U.qs('#admin-overview-counts').replaceChildren();U.qs('#admin-overview-content').replaceChildren();}
  U.qs('#admin-alumni-filters').hidden=!directoryMode();
  const mailLogs=view==='mail_logs';
@@ -46,13 +55,14 @@ function showSearchPrompt(){
 }
 function switchView(next,{keepFilters=false}={}){
  if(view===next&&!keepFilters){if(view!=='alumni')return load();return;}
+ alumniCreateRevision++;U.qsa('.admin-create-panel').forEach(p=>p.hidden=true);
  clearTimeout(debounce);sequence++;directoryCriteria=null;overviewResults=null;clearResults();
  view=next;if(!keepFilters)clearFilters();syncView();
  if(view==='alumni'){showSearchPrompt();st().hidden=true;return;}
  return load();
 }
 function searchDirectory(){
- if(view==='overview')switchView('alumni',{keepFilters:true});
+ if(!directoryMode())return;
  clearTimeout(debounce);sequence++;clearResults();
  const q=U.qs('#admin-query').value.trim(),status=U.qs('#admin-status-filter').value,year=U.qs('#admin-year').value;
  directoryCriteria={p_search:q,p_year:year,p_visibility:status,p_consent:U.qs('#admin-consent').value,p_employment:U.qs('#admin-employment').value};
@@ -376,7 +386,7 @@ window.AlumniAdminOnReady(()=>{
   Promise.resolve(window.alumniPortalReady).then(()=>load()).catch(err=>{
     U.status(st(),String(err?.message||"포털 관리자 로그인이 필요합니다."),"error");
   });
-  U.qs('#admin-search-form').onsubmit=e=>{e.preventDefault();if(directoryMode())searchDirectory();else{page=1;load();}};
+  U.qs('#admin-search-form').onsubmit=e=>{e.preventDefault();if(view==='overview')return;if(directoryMode())searchDirectory();else{page=1;load();}};
   U.qs('#admin-reset-search').onclick=()=>{clearFilters();filterChanged();};
   U.qs('#admin-overview-refresh').onclick=()=>load();
   U.qs('#admin-prev').onclick=()=>{if(page>1){page--;load();}};
@@ -394,6 +404,6 @@ window.AlumniAdminOnReady(()=>{
 (function(){'use strict';const U=AlumniUI,st=()=>U.qs('#admin-status');let alumniLoaded=false;
 function payload(form){const out=Object.fromEntries(new FormData(form).entries());form.querySelectorAll('input[type="checkbox"]').forEach(x=>out[x.name]=x.checked);return out}
 async function loadAlumniOptions(){if(alumniLoaded)return;const rows=(await AlumniAPI.request('adminList',{method:'POST',data:{view:'alumni'}})).data||[];const approved=rows.filter(x=>x.status==='APPROVED').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));const html='<option value="">졸업생 선택</option>'+approved.map(x=>`<option value="${U.esc(x.alumni_id)}">${U.esc(x.name)} · ${U.esc(x.graduation_year)}년 졸업${x.company?' · '+U.esc(x.company):''}</option>`).join('');U.qsa('[data-admin-alumni]').forEach(x=>x.innerHTML=html);alumniLoaded=true}
-async function openPanel(selector){try{await loadAlumniOptions();U.qsa('.admin-create-panel').forEach(x=>x.hidden=true);const panel=U.qs(selector);panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){U.status(st(),e.message,'error')}}
+async function openPanel(selector){const ticket=++alumniCreateRevision;try{await loadAlumniOptions();if(ticket!==alumniCreateRevision)return;U.qsa('.admin-create-panel').forEach(x=>x.hidden=true);const panel=U.qs(selector);panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){if(ticket===alumniCreateRevision)U.status(st(),e.message,'error')}}
 async function submit(form,action,confirmText){if(!confirm(confirmText))return;const button=form.querySelector('button[type="submit"]');U.busy(button,true,'게시 중…');try{const r=await AlumniAPI.request(action,{method:'POST',data:payload(form)});U.status(st(),r.message,'success');form.reset();form.closest('.admin-create-panel').hidden=true;document.dispatchEvent(new CustomEvent('alumni-admin-content-created',{detail:action==='adminCreateJob'?'jobs':'news'}))}catch(e){U.status(st(),e.message,'error')}finally{U.busy(button,false)}}
 window.AlumniAdminOnReady(()=>{U.qs('#show-admin-job-form').onclick=()=>openPanel('#admin-job-create');U.qs('#show-admin-news-form').onclick=()=>openPanel('#admin-news-create');U.qsa('[data-close-create]').forEach(x=>x.onclick=()=>x.closest('.admin-create-panel').hidden=true);U.qs('#admin-job-form').onsubmit=e=>{e.preventDefault();submit(e.currentTarget,'adminCreateJob','입력한 채용공고를 승인 상태로 바로 게시할까요?')};U.qs('#admin-news-form').onsubmit=e=>{e.preventDefault();submit(e.currentTarget,'adminCreateNews','동문소식을 게시할까요? 메일 발송은 별도로 진행됩니다.')};const type=U.qs('#admin-news-type'),rel=U.qs('#admin-news-relationship'),relField=U.qs('#admin-news-relationship-field');type.onchange=()=>{const obituary=type.value==='OBITUARY';relField.hidden=!obituary;rel.required=obituary;if(!obituary)rel.value=''};const always=U.qs('#admin-job-form').elements.always_open,deadline=U.qs('#admin-job-deadline');always.onchange=()=>{deadline.disabled=always.checked;deadline.required=!always.checked;if(always.checked)deadline.value=''};deadline.required=true})})();

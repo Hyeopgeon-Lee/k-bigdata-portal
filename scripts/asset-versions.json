@@ -1,6 +1,6 @@
 {
   "admin/css/admin-mobile.css": "20261201-cleanup-2",
-  "admin/css/alumni.css": "20261201-cleanup-2",
+  "admin/css/alumni.css": "20261203-menu-isolation-1",
   "alumni/css/jobs.css": "20261201-cleanup-2",
   "alumni/css/news.css": "20261201-cleanup-2",
   "alumni/css/style.css": "20261201-cleanup-2",
@@ -75,7 +75,7 @@
   "data/spring-quiz.js": "20261202-spring-quiz-2",
   "css/major-quiz.css": "20261202-spring-menu-1",
   "js/recruit.js": "20261203-portal-ops-1",
-  "admin/js/unified-users.mjs": "20261203-member-list-1",
+  "admin/js/unified-users.mjs": "20261203-menu-isolation-1",
   "js/apply.js": "20261203-portal-ops-1",
   "js/apply-common.mjs": "20261202-apply-1",
   "admin/js/apply.js": "20261203-member-list-1",
@@ -93,6 +93,6 @@
   "js/app.js": "20261203-competition-1",
   "js/portal-personal.js": "20261203-competition-1",
   "js/my-page.js": "20261203-member-list-1",
-  "alumni/js/admin.js": "20261203-member-list-1",
+  "alumni/js/admin.js": "20261203-menu-isolation-1",
   "admin/css/member-list.css": "20261203-member-list-1"
 }
