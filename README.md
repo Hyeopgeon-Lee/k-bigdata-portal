@@ -49,7 +49,7 @@ js/certifications.js        자격증 데이터
 js/jobs.js                  직무 데이터
 js/interview.js             문제 데이터 공개 API / 검색 / 균형 랜덤 선택
 js/interview-ui.js          문제은행 전용 필터·답변·모의면접 UI
-data/interview-questions.js 기술면접 150문제 데이터
+data/interview-questions.js 기술면접 핵심 150문제 및 보충문제 데이터
 data/interview-sources.js   질문별 공식 기술문서
 js/docs.js                  공식문서 데이터
 js/search.js                통합검색 인덱스와 동의어
@@ -104,19 +104,19 @@ certifications는 자격증 데이터의 id 배열입니다. 삭제한 자격증
 
 ## 기술면접 문제 추가
 
-`data/interview-questions.js`의 해당 addGroup 안에 q(id, subCategory, difficulty, question, shortAnswer, detailedAnswer, keywords, followUps, overrides)를 추가합니다. 파일 상단의 작성 안내를 확인하세요.
-고유 id는 영구 링크이므로 기존 q1~q28을 포함해 변경하지 않습니다. code는 분야별 표시 번호입니다. group은 10개 탐색 분야, category는 기존 jobs/docs의 연결 이름을 유지하는 호환 필드입니다.
-jobTags와 sourceIds는 그룹 기본값을 사용하며 필요한 문제만 overrides에서 재정의합니다. 직무 태그는 공통/백엔드/Java/데이터엔지니어/AI개발/클라우드/DevOps 중 선택합니다.
-shortAnswer는 말로 설명할 2~4문장, detailedAnswer는 전제·예외를 포함한 3~7문장, keywords는 3~6개, followUps는 1~3개를 권장합니다. 난이도는 기초/기본/심화이며 학습 안내이지 공식 평가가 아닙니다.
+`data/interview-questions.js`의 문항 배열에 고유 ID와 코드, 분야, 난이도, 질문, 짧은 답변, 답변 시간, 직무 태그, 공식문서 ID, 학습 구분을 등록합니다. 기존 ID와 코드는 다른 질문에 재사용하지 않습니다. 활성 문항은 150개를 유지하고 이전 문항은 삭제하지 말고 보충문항으로 전환합니다. 관련 용어는 `data/interview-glossary.js`, 공식문서는 `data/interview-sources.js`에서 관리합니다.
+고유 id와 code는 기존 링크·학습 이력 호환을 위해 유지합니다. displayCode는 분야별 표시 번호이며 group은 10개 탐색 분야입니다. 기존 category 링크는 호환 매핑으로 유지합니다.
+jobTags와 sourceIds는 문항별로 명시합니다. 직무 태그는 공통/백엔드/Java/데이터엔지니어/AI개발/클라우드/DevOps 중 선택합니다.
+shortAnswer는 말로 설명할 2~4문장으로 전제와 예외를 포함하고, 필요한 경우 followUps에 한 개의 꼬리질문을 등록합니다. 핵심 기술 용어는 별도 용어집에 둡니다. 난이도는 기초/기본/심화이며 학습 안내이지 공식 평가가 아닙니다.
 `data/interview-sources.js`에 공식 문서 출처를 등록하고 개념·예외를 대조하세요. 면접 정리 저장소와 기업 글은 주제 선정 참고이며 답변을 복사하지 않습니다.
-답변은 처음에 닫힌 native details/summary로 표시합니다. 분야·직무·검색을 함께 적용하며 랜덤 10문제는 중복 없이 분야를 골고루 선택해 한 문제씩 진행합니다. 대상이 적으면 실제 개수만 연습합니다. 완료·재시작을 제공하지만 점수·학습 이력은 저장하지 않습니다.
-직접 링크는 `interview.html?id=고유id`, 기존 분야 링크는 `interview.html?category=Kubernetes`처럼 유지합니다. 직무 필터는 `?job=DevOps`, 검색은 `?q=JWT`를 지원합니다.
-`node tests/interview-bank.test.mjs`로 데이터·검색·500회 랜덤 선택·기존 연결·답변 초기 숨김을 검사합니다. 문제 수를 변경하면 테스트의 목표 개수도 의도에 맞게 갱신하세요. 브라우저 검수 기록은 `tests/interview-bank-qa.md`에 있습니다.
+답변은 처음에 닫힌 native details/summary로 표시합니다. 분야·직무·난이도·학습 구분·검색을 함께 적용하며 랜덤 10문제는 필수 7개와 나머지 3개를 중복 없이 선택합니다(선택 조건에 따라 가능한 문항으로 채움). 대상이 적으면 실제 개수만 연습합니다. 답변 확인과 직접 연습 완료를 구분하며 승인된 재학생의 명시적 직접 연습만 주간 리포트에 기록합니다.
+직접 링크는 `interview.html?id=고유id`, 기존 분야 링크는 `interview.html?category=Kubernetes`처럼 유지합니다. 직무 필터는 `?job=DevOps`, 검색은 `?q=JWT`, 학습 구분은 `?priority=필수` 등을 지원합니다.
+`node tests/interview-bank.test.mjs`로 데이터·검색·300회 랜덤 선택·기존 연결·답변 초기 숨김을 검사합니다. 문제 수를 변경하면 테스트의 목표 개수도 의도에 맞게 갱신하세요. 브라우저 검수 기록은 `tests/interview-bank-qa.md`에 있습니다.
 
 ## 실기 코딩·SQL 문제은행
 ## 기술면접 모바일 학습
 
-`interview.html` 기본 화면은 전체 문제를 렌더링하지 않고 바로 1문제 시작, 10문제 모의면접, 문제 찾아보기를 제공합니다. 탐색은 20개씩 추가 표시하며 분야·직무·난이도와 검색을 함께 적용합니다. 답변 확인 시 핵심 답변·키워드를 먼저 표시하고 상세 설명·꼬리질문·공식문서는 각각 접습니다. 기존 id/category/job URL과 데이터는 유지하며 difficulty 파라미터를 지원합니다. 점수·진도·개인정보·LocalStorage 기록은 추가하지 않습니다.
+`interview.html` 기본 화면은 전체 문제를 렌더링하지 않고 바로 1문제 시작, 10문제 모의면접, 문제 찾아보기를 제공합니다. 탐색은 20개씩 추가 표시하며 분야·직무·난이도·학습 구분과 검색을 함께 적용합니다. 답변 확인 시 핵심 답변이 표시되며 꼬리질문·공식문서는 접혀 있습니다. 핵심 기술 용어는 독립적으로 확인할 수 있습니다. 기존 id/category/job URL과 데이터는 유지하며 difficulty/priority 파라미터를 지원합니다. 기존 인증과 연습 기록 정책은 변경하지 않습니다.
 
 전용 스타일은 `css/interview.css`에서 페이지 scope로 관리합니다. 테스트는 `tests/interview-mobile.test.mjs`, 실제 브라우저 검수 기록은 `tests/interview-mobile-qa.md`입니다. noindex, nofollow를 유지합니다. Service Worker는 공통 모듈/데이터의 캐시 갱신 전략을 별도 검증한 후 도입할 후속 개선사항입니다. 현재 오프라인 사용은 보장하지 않습니다.
 

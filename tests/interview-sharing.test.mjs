@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {questions} from "../js/interview.js";
+import {allInterviewQuestions} from "../js/interview.js";
 import {renderInterviewQuestion,interviewShareText} from "../js/interview-ui.js";
 import {learningReportUrl} from "../js/learning-report.js";
 globalThis.location={origin:"https://portal.k-bigdata.kr"};
 const root=new URL("../",import.meta.url);
 const ui=readFileSync(new URL("js/interview-ui.js",root),"utf8"),css=readFileSync(new URL("css/interview.css",root),"utf8"),html=readFileSync(new URL("interview.html",root),"utf8");
-for(const q of questions){
+for(const q of allInterviewQuestions){
  const card=interviewShareText(q);
  assert.ok(card.includes(q.question)&&card.includes(q.group)&&card.includes(q.difficulty),q.id);
  assert.ok(!card.includes(q.shortAnswer),q.id);
@@ -43,4 +43,4 @@ const sample=new URL(learningReportUrl("practical",{id:"R-IND-JAVA-0006",questio
 assert.equal(sample.searchParams.get("source"),"practical");
 assert.deepEqual([...sample.searchParams.keys()],["source","id"]);
 assert.equal(learningReportUrl("unknown",{id:"DS-001"}),"");
-console.log("PASS: 150 interview and practical report links preserve IDs without exposing model answers.");
+console.log("PASS: 186 interview and practical report links preserve IDs without exposing model answers.");

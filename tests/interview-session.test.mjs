@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {questions} from "../js/interview.js";
+import {questions,allInterviewQuestions,supplementaryQuestions} from "../js/interview.js";
 import {createInterviewSession,interviewSessionStats,serializeInterviewState,restoreInterviewState,INTERVIEW_HISTORY_KEY} from "../js/interview-session.js";
 import {filterInterviewQuestions,renderInterviewQuestion} from "../js/interview-ui.js";
 import {readFileSync} from "node:fs";
@@ -39,6 +39,16 @@ assert.deepEqual(restored.session.practiceMarks.get(sample[1].id),{id:"11111111-
 assert.equal(restored.session.glossaryOpened.size,1);
 assert.equal(restored.filters.job,"백엔드");
 assert.equal(restored.filters.query,"MSA");
+assert.equal(restored.filters.priority,"전체");
+const archived=supplementaryQuestions[0];
+const historicSession=createInterviewSession([archived],"one");
+historicSession.practiced.add(archived.id);
+const archivedState=serializeInterviewState({mode:"PRACTICE_ONE",direct:archived,session:historicSession,filters:{...filters,priority:"보충문항"},limit:20,lastRandom:archived.id});
+const archivedRestore=restoreInterviewState(archivedState,allInterviewQuestions);
+assert.equal(archivedRestore.direct.id,archived.id);
+assert.equal(archivedRestore.filters.priority,"보충문항");
+assert.ok(archivedRestore.session.practiced.has(archived.id));
+
 assert.equal(restored.lastRandom,sample[0].id);
 assert.equal(restoreInterviewState({...snapshot,version:0},questions),null,"unknown state versions ignored");
 assert.equal(restoreInterviewState({...snapshot,session:{...snapshot.session,ids:["unknown"]}},questions),null,"invalid question ID rejected");
