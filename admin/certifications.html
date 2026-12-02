@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko" data-admin-access="pending"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>학생 자격증 관리 | 포털 관리자</title><style id="learning-lock">body>:not(#portal-auth-layer):not(#learning-notice){display:none!important}#learning-notice{position:fixed;inset:0;display:grid;place-items:center;background:#f7f9fc;color:transparent;font-size:0;z-index:1}#learning-notice::after{content:"";width:32px;height:32px;border:3px solid #dce6f3;border-top-color:#245791;border-radius:50%;animation:admin-spin .8s linear infinite}@keyframes admin-spin{to{transform:rotate(360deg)}}</style>
-<link rel="stylesheet" href="../css/style.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/my-page.css?v=20261201-cleanup-2"><link rel="stylesheet" href="../css/my-certifications.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/admin.css?v=20261128-ui-1"><link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/certifications-admin.css?v=20261128-cert-dashboard-1"></head>
-<body data-admin-module="certifications.js" data-admin-module-version="20261128-cert-dashboard-1" data-admin-page="certifications"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
+<link rel="stylesheet" href="../css/style.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2"><link rel="stylesheet" href="../css/my-page.css?v=20261201-cleanup-2"><link rel="stylesheet" href="../css/my-certifications.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/admin.css?v=20261128-ui-1"><link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/certifications-admin.css?v=20261128-cert-dashboard-1"><link rel="stylesheet" href="css/member-list.css?v=20261203-member-list-1"></head>
+<body data-admin-module="certifications.js" data-admin-module-version="20261203-member-list-1" data-admin-page="certifications"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
 <header class="admin-header site-header">
   <div class="admin-header-inner header-inner">
     <a class="admin-brand brand" href="index.html" aria-label="학과 관리자 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="admin-brand-copy brand-copy"><strong>빅데이터SW학과</strong><small>관리자 포털</small></span></a>
@@ -11,7 +11,7 @@
 <section id="admin-denied" class="admin-message" hidden><p id="admin-gate-status" role="alert"></p><a href="../index.html">포털 홈으로 돌아가기</a></section>
 <div id="admin-secure" hidden><nav class="admin-menu" aria-label="관리자 업무 메뉴"><a class="admin-menu-home" href="index.html">관리자 홈</a><a href="accounts.html?view=approvals">가입 승인 요청</a><a href="accounts.html?view=students">통합 사용자 관리</a><a href="learning.html">학급 학습통계</a><a href="ready.html">취업 준비 관리</a><a href="apply.html">입사지원 관리</a><a href="competition.html">공모전 관리</a><a href="certifications.html">학생 자격증 관리</a><a href="mock-exam.html">실전 모의고사 생성</a><a href="rooms.html">프로젝트실 관리</a><a href="help.html">학과 요청 관리</a><a href="alumni.html">졸업생 네트워크 관리</a></nav>
  <section id="cert-admin-panel" class="cert-admin-dashboard" aria-labelledby="cert-admin-heading">
-   <div class="cert-dashboard-head"><div><h2 id="cert-admin-heading">자격증 대시보드</h2><p id="cert-scope">재학생 기준 · 조기취업, 졸업, 휴학, 자퇴 제외</p></div><button type="button" id="cert-refresh" class="cert-secondary">새로고침</button></div>
+   <div class="cert-dashboard-head"><div><h2 id="cert-admin-heading">자격증 대시보드</h2><p id="cert-scope">재학생 기준 · 조기취업, 졸업, 휴학, 자퇴 제외</p></div><button type="button" id="cert-refresh" class="cert-secondary">조회</button></div>
    <p class="cert-disclaimer">취득 통계는 관리자 확인완료된 최종합격 기록 기준입니다. 학생의 자기신고 내용이며 자격증 발급기관의 진위 확인을 의미하지 않습니다.</p>
    <div class="cert-tabs" role="tablist" aria-label="자격증 관리 메뉴">
      <button type="button" id="cert-tab-overview" role="tab" data-cert-tab="overview" aria-controls="cert-panel-overview" aria-selected="true">취득 현황</button>
@@ -48,7 +48,7 @@
            <label>취득·등록 상태<select id="cert-student-state"><option value="">전체 상태</option><option value="no-verified">확인된 자격증 없음</option><option value="acquired">취득 확인완료</option><option value="written">필기합격·최종 미등록</option><option value="pending">확인대기 있음</option><option value="unregistered">미등록</option><option value="rejected">반려만 있음</option></select></label>
            <label>정렬<select id="cert-student-sort"><option value="name">이름 가나다순</option><option value="high">취득 개수 많은 순</option><option value="low">취득 개수 적은 순</option></select></label>
          </div>
-         <p id="cert-student-count" class="cert-list-count" aria-live="polite"></p>
+         <button type="button" id="cert-student-query" class="cert-secondary">조회</button><p id="cert-student-count" class="cert-list-count" aria-live="polite"></p>
          <div id="cert-student-list" class="cert-student-list"></div>
          <div id="cert-student-pagination" class="cert-pagination"></div>
        </section>

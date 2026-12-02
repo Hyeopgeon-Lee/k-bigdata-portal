@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {approvedStudent} from './fixtures/approved-student.mjs';
 
 mkdirSync('ui-screenshots/admin',{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try{
  const url='http://127.0.0.1:8765/admin/certifications.html';
  const deniedContext=await browser.newContext({viewport:{width:390,height:850}});
@@ -20,6 +20,7 @@ try{
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ await page.locator('#cert-refresh').click();
  await page.locator('#cert-grade-chart .admin-chart').waitFor({state:'visible'});
  const kpi=n=>page.locator('#cert-admin-stats .admin-kpi-value').nth(n);
  assert.equal(await kpi(0).textContent(),'3명');
@@ -61,13 +62,16 @@ try{
  await page.getByRole('button',{name:'확인대기로',exact:true}).click();
  await page.getByText('확인 상태를 저장했습니다.',{exact:true}).waitFor();
  await page.locator('#cert-tab-students').click();
+ await page.locator('#cert-student-query').click();await page.locator('.cert-student-card').first().waitFor();
  assert.equal(await page.locator('.cert-student-card').count(),2);
  await page.locator('#cert-student-state').selectOption('no-verified');
+ await page.locator('#cert-student-query').click();await page.locator('.cert-student-card').first().waitFor();
  assert.equal(await page.locator('.cert-student-card').count(),1);
  await page.locator('.cert-student-head').click();
  await page.locator('.cert-student-record').waitFor();
  await page.locator('#cert-student-state').selectOption('');
  await page.locator('#cert-student-search').fill('학생 B');
+ await page.locator('#cert-student-query').click();await page.locator('.cert-student-card').first().waitFor();
  assert.equal(await page.locator('.cert-student-card').count(),1);
  await page.locator('#cert-student-search').fill('');
  await page.locator('#cert-tab-overview').click();
@@ -76,6 +80,7 @@ try{
   await page.setViewportSize({width,height:900});
   for(const tab of ['overview','review','students']){
    await page.locator('#cert-tab-'+tab).click();
+   if(tab==='students'){await page.locator('#cert-student-query').click();await page.locator('.cert-student-card').first().waitFor();}
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
    assert.equal(overflow,false,'certificate '+tab+' '+width+'px horizontal overflow');
    if(width===390||width===1280)await page.screenshot({path:'ui-screenshots/admin/certifications-'+tab+'-'+width+'.png',fullPage:true});

@@ -8,7 +8,7 @@ function period(mode,offset){const kst=new Date(Date.now()+9*3600000),y=kst.getU
  else{const mon=d-(kst.getUTCDay()+6)%7+offset*7;a=Date.UTC(y,m,mon);b=a+7*86400000;}
  return [new Date(a-9*3600000).toISOString(),new Date(b-9*3600000).toISOString(),new Date(a).toISOString().slice(0,10)+" ~ "+new Date(b-1).toISOString().slice(0,10)];
 }
-if(root){root.innerHTML='<h2>정보처리 필기 · 학생별 합격 준비</h2><p>선택 기간 학습량 및 기간 종료 시점까지의 누적 학습 성적입니다. 현재 재학생 기준이며 실제 시험 성적이 아닙니다.</p><div class="written-actions"><label>시험 <select id="iw-exam"><option value="industrial">산업기사</option><option value="engineer">기사</option></select></label><label>학년 <select id="iw-grade"><option value="">전체</option><option value="1">1학년</option><option value="2">2학년</option></select></label><label>기간 <select id="iw-period"><option value="week">주간</option><option value="month">월간</option></select></label><label>이전 기간 <select id="iw-offset">'+Array.from({length:13},(_,i)=>'<option value="'+(-i)+'">'+(i===0?"현재":i+"기간 전")+'</option>').join("")+'</select></label><button id="iw-refresh" type="button">새로고침</button></div><p id="iw-status" role="status"></p><div id="iw-results"></div>';
+if(root){root.innerHTML='<h2>정보처리 필기 · 학생별 합격 준비</h2><p>선택 기간 학습량 및 기간 종료 시점까지의 누적 학습 성적입니다. 현재 재학생 기준이며 실제 시험 성적이 아닙니다.</p><div class="written-actions"><label>시험 <select id="iw-exam"><option value="industrial">산업기사</option><option value="engineer">기사</option></select></label><label>학년 <select id="iw-grade"><option value="">전체</option><option value="1">1학년</option><option value="2">2학년</option></select></label><label>기간 <select id="iw-period"><option value="week">주간</option><option value="month">월간</option></select></label><label>이전 기간 <select id="iw-offset">'+Array.from({length:13},(_,i)=>'<option value="'+(-i)+'">'+(i===0?"현재":i+"기간 전")+'</option>').join("")+'</select></label><button id="iw-refresh" type="button">조회</button></div><p id="iw-status" role="status"></p><div id="iw-results"></div>';
  const get=id=>document.getElementById(id);
  const ui=window.portalAdminUI;
  if(ui)get("iw-grade").value=ui.getGrade();
@@ -21,6 +21,7 @@ if(root){root.innerHTML='<h2>정보처리 필기 · 학생별 합격 준비</h2>
  }
  function offsets(){const select=get("iw-offset"),old=Number(select.value),count=get("iw-period").value==="week"?53:25;select.replaceChildren();for(let i=0;i<count;i++)select.add(new Option(i===0?"현재":i+"기간 전",String(-i)));select.value=String(Math.max(1-count,old));}
  if(tabbed)offsets();
+ function reset(){seq++;get("iw-status").textContent="조회 조건을 선택하고 조회 버튼을 눌러주세요.";get("iw-results").replaceChildren();document.getElementById("iw-admin-chart")?.replaceChildren();}
  async function load(){const request=++seq;get("iw-status").textContent="집계 중…";get("iw-results").replaceChildren();document.getElementById("iw-admin-chart")?.replaceChildren();const [start,end,label]=period(get("iw-period").value,Number(get("iw-offset").value));const grade=Number(get("iw-grade").value)||null,exam=get("iw-exam").value,total=exam==="engineer"?100:60;
  try{const {data,error}=await db.rpc("portal_written_summary",{p_exam_type:exam,p_start:start,p_end:end,p_grade:grade});if(error)throw error;if(request!==seq)return;
  const list=Array.isArray(data)?data:[];get("iw-status").textContent=(grade?grade+"학년":"1·2학년 구분")+" · "+label+(tabbed?"":" · "+list.length+"명 · 학습 참여 "+list.filter(s=>s.attempts>0).length+"명");
@@ -52,8 +53,8 @@ if(root){root.innerHTML='<h2>정보처리 필기 · 학생별 합격 준비</h2>
    if(tabbed){const weak=new Map();for(const student of active){for(const p of student.recent?.subjects||[]){const x=weak.get(p.subject)||{total:0,weak:0};x.total++;if(p.correct<8)x.weak++;weak.set(p.subject,x);}}if(weak.size){const w=document.createElement("div");gradeChart.append(w);ui.renderBars(w,"과목별 과락 학생",Array.from(weak,([name,x])=>[sub(name)+" · "+x.weak+"/"+x.total+"명",Math.round(x.weak/x.total*100)]),{unit:"%",max:100,caption:"기간 참여 학생의 최근 완료 회차 기준 · 과락 학생/판정 학생"});}}
  }
  }catch{if(request===seq)get("iw-status").textContent="통계를 조회하지 못했습니다. 관리자 권한과 네트워크를 확인하세요.";}}
- for(const id of ["iw-exam","iw-period","iw-offset"])get(id).addEventListener("change",()=>{if(tabbed&&id==="iw-period")offsets();void load();});
+ for(const id of ["iw-exam","iw-period","iw-offset"])get(id).addEventListener("change",()=>{if(tabbed&&id==="iw-period")offsets();if(tabbed)reset();else void load();});
  get("iw-grade").addEventListener("change",()=>ui?ui.setGrade(get("iw-grade").value):load());
- ui?.onGrade(value=>{get("iw-grade").value=value;if(!tabbed||window.portalLearningTabs?.isActive("written"))void load();});get("iw-refresh").addEventListener("click",load);
- activate=options=>{if(ui)get("iw-grade").value=ui.getGrade();if(options.exam)get("iw-exam").value=options.exam;if(options.period){get("iw-period").value=options.period;if(tabbed)offsets();}if(options.offset!=null)get("iw-offset").value=String(options.offset);return load();};if(!tabbed)void activate();
+ ui?.onGrade(value=>{get("iw-grade").value=value;if(!tabbed)void load();else if(window.portalLearningTabs?.isActive("written"))reset();});get("iw-refresh").addEventListener("click",load);
+ activate=options=>{if(ui)get("iw-grade").value=ui.getGrade();if(options.exam)get("iw-exam").value=options.exam;if(options.period){get("iw-period").value=options.period;if(tabbed)offsets();}if(options.offset!=null)get("iw-offset").value=String(options.offset);if(tabbed){reset();return;}return load();};if(!tabbed)void activate();
 }

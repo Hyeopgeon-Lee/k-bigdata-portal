@@ -2,7 +2,7 @@ import {api,esc,fmt,url,table,panel,status,details,history,readyErrorMessage} fr
 import {READY_STATES,effectiveStatus,githubCategory,notionLabel,percentage,cohort,filterStudents,summarize,checkTargets,gradeComparison,documentCounts,snapshotRows,labelCheck} from './ready-metrics.mjs?v=20261128-ready-enrolled-1';
 const root=document.querySelector('#ready-root'),$=s=>root.querySelector(s),ui=window.portalAdminUI;
 const pageSize=10;
-let d=null,grade=ui.getGrade(),search='',state='all',page=1,busy=false,view='list',refreshNeeded=false;
+let d=null,grade=ui.getGrade(),search='',state='all',page=1,busy=false,view='list',refreshNeeded=false,queried=false;
 const gradeName=()=>ui.gradeLabel(grade);
 const gradeRows=()=>cohort(d?.rows||[],grade);
 const filtered=()=>filterStudents(gradeRows(),state,search);
@@ -29,19 +29,35 @@ function readyHeader(title,description,extra=''){
 }
 function setUnavailable(button,value){button.dataset.unavailable=String(value);button.disabled=busy||value}
 async function fetchOverview(){const result=await api('admin');if(!Array.isArray(result.rows))throw Error('학생 현황을 조회하지 못했습니다.');d={...result,rows:cohort(result.rows)};refreshNeeded=false;}
-function renderOverview(){
- view='list';
- root.innerHTML='<section class="admin-grade-panel ready-grade-panel" aria-label="공통 학년 필터"><div class="admin-grade-heading"><strong>학년별 조회</strong><span>다른 관리자 화면에서도 선택 유지</span></div><div class="admin-grade-group" role="group" aria-label="학년 선택">'+[['','전체'],['1','1학년'],['2','2학년']].map(([g,l])=>'<button type="button" class="admin-grade-choice" data-admin-grade="'+g+'" data-ready-action aria-pressed="'+(grade===g)+'">'+l+'</button>').join('')+'</div></section>'+
- '<div class="ready-admin-jump"><a href="#ready-students">학생 목록 ↓</a><a href="#ready-operations">정기 운영 ↓</a>'+action('refresh','새로고침',{secondary:true})+'</div>'+
- '<section class="ready-admin-overview" aria-labelledby="ready-overview-title"><div class="ready-admin-section-head"><div><h2 id="ready-overview-title">취업 준비 현황</h2><p id="ready-scope"></p></div><span class="ready-admin-scope" id="ready-scope-label"></span></div><div id="ready-kpis"></div><div class="admin-chart-grid ready-admin-charts"><div id="ready-state-chart"></div><div id="ready-github-chart"></div><div id="ready-notion-chart"></div><div id="ready-compare-chart"></div></div></section>'+
- '<section class="ready-admin-panel" id="ready-students">'+readyHeader('학생별 준비 현황','선택 학년 내에서 상태 또는 이름·학번·직무로 찾아보세요.')+'<div class="ready-admin-filters"><label>준비 상태<select id="state" data-ready-action><option value="all">전체 상태</option>'+READY_STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('')+'</select></label><label>학생 검색<input id="search" type="search" data-ready-action maxlength="80" placeholder="이름 · 학번 · 희망 직무"></label>'+action('clear-filter','검색 초기화',{secondary:true})+'</div><div class="ready-admin-list-toolbar"><p id="list-count" aria-live="polite"></p>'+action('batch','일괄 점검')+'</div><p class="ready-admin-note">일괄 점검은 현재 학년·검색·상태 조건에 맞는 READY 등록 재학생(조기취업·휴학 제외)을 대상으로 합니다.</p><div id="students" class="ready-student-grid"></div><div id="ready-pager" class="ready-admin-pagination" aria-label="학생 목록 페이지"></div></section>'+
- '<section id="ready-operations" class="ready-admin-panel">'+operationsMarkup()+'</section>';
+function queryControls(){
+ return '<section class="admin-grade-panel ready-grade-panel" aria-label="공통 학년 필터"><div class="admin-grade-heading"><strong>학년별 조회</strong><span>다른 관리자 화면에서도 선택 유지</span></div><div class="admin-grade-group" role="group" aria-label="학년 선택">'+[['','전체'],['1','1학년'],['2','2학년']].map(([g,l])=>'<button type="button" class="admin-grade-choice" data-admin-grade="'+g+'" data-ready-action aria-pressed="'+(grade===g)+'">'+l+'</button>').join('')+'</div></section>';
+}
+function filterControls(){
+ return '<div class="ready-admin-filters"><label>준비 상태<select id="state" data-ready-action><option value="all">전체 상태</option>'+READY_STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('')+'</select></label><label>학생 검색<input id="search" type="search" data-ready-action maxlength="80" placeholder="이름 · 학번 · 희망 직무"></label>'+action('query','조회')+action('clear-filter','검색 초기화',{secondary:true})+'</div>';
+}
+function bindQuery(){
  $('#state').value=state;$('#search').value=search;
  root.querySelectorAll('[data-admin-grade]').forEach(el=>el.onclick=()=>{if(!busy)ui.setGrade(el.dataset.adminGrade)});
- $('#state').onchange=e=>{state=e.target.value;page=1;renderList()};
- $('#search').oninput=e=>{search=e.target.value;page=1;renderList()};
- $('#clear-filter').onclick=()=>{state='all';search='';page=1;$('#state').value=state;$('#search').value=search;renderList()};
- $('#refresh').onclick=()=>guarded(async()=>{setStatus('최신 학생 현황을 불러오는 중입니다.');await fetchOverview();renderOverview();setStatus('최신 현황을 불러왔습니다.')});
+ const changed=()=>{queried=false;page=1;if(d&&$('#students'))renderList();};
+ $('#state').onchange=e=>{state=e.target.value;changed()};
+ $('#search').oninput=e=>{search=e.target.value;changed()};
+ $('#clear-filter').onclick=()=>{state='all';search='';$('#state').value=state;$('#search').value=search;changed()};
+ $('#query').onclick=init;
+ $('#search').onkeydown=e=>{if(e.key==='Enter')void init()};
+}
+function renderLanding(){
+ root.innerHTML=queryControls()+'<section class="ready-admin-panel" id="ready-students">'+readyHeader('학생별 준비 현황','학년과 검색 조건을 선택하고 조회 버튼을 눌러주세요.')+filterControls()+'<p id="list-count" role="status">조회 전입니다.</p><div id="students" class="admin-member-list"></div></section>';
+ bindQuery();syncControls();
+}
+function renderOverview(){
+ view='list';
+ root.innerHTML=queryControls()+
+ '<div class="ready-admin-jump"><a href="#ready-students">학생 목록 ↓</a><a href="#ready-operations">정기 운영 ↓</a>'+action('refresh','새로고침',{secondary:true})+'</div>'+
+ '<section class="ready-admin-overview" aria-labelledby="ready-overview-title"><div class="ready-admin-section-head"><div><h2 id="ready-overview-title">취업 준비 현황</h2><p id="ready-scope"></p></div><span class="ready-admin-scope" id="ready-scope-label"></span></div><div id="ready-kpis"></div><div class="admin-chart-grid ready-admin-charts"><div id="ready-state-chart"></div><div id="ready-github-chart"></div><div id="ready-notion-chart"></div><div id="ready-compare-chart"></div></div></section>'+
+ '<section class="ready-admin-panel" id="ready-students">'+readyHeader('학생별 준비 현황','선택 학년 내에서 상태 또는 이름·학번·직무로 찾아보세요.')+filterControls()+'<div class="ready-admin-list-toolbar"><p id="list-count" aria-live="polite"></p>'+action('batch','일괄 점검')+'</div><p class="ready-admin-note">일괄 점검은 현재 학년·검색·상태 조건에 맞는 READY 등록 재학생(조기취업·휴학 제외)을 대상으로 합니다.</p><div id="students" class="ready-student-grid admin-member-list"></div><div id="ready-pager" class="ready-admin-pagination" aria-label="학생 목록 페이지"></div></section>'+
+ '<section id="ready-operations" class="ready-admin-panel">'+operationsMarkup()+'</section>';
+ bindQuery();
+ $('#refresh').onclick=()=>guarded(async()=>{setStatus('최신 학생 현황을 불러오는 중입니다.');await fetchOverview();queried=true;renderOverview();setStatus('최신 현황을 불러왔습니다.')});
  $('#batch').onclick=batchCheck;
  $('#snapshot').onclick=()=>guarded(async()=>{setStatus('이번 주 집계를 생성하는 중입니다.');await api('admin_snapshot');await fetchOverview();renderOverview();setStatus('이번 주 집계를 생성했습니다. 메일은 발송하지 않았습니다.')});
  $('#send-weekly').onclick=()=>{if(busy||!d.settings?.weekly_mail_enabled||!confirm('이번 주 교수용 READY 리포트를 등록된 학과 관리자 이메일로 발송할까요? (주 1회)'))return;void guarded(async()=>{setStatus('주간 리포트 발송을 요청했습니다.');const response=await api('admin_send_weekly');const messages={sent:'주간 리포트 발송 완료(이미 발송된 주에는 재발송하지 않습니다).',pending:'이번 주 발송 요청이 처리 중입니다.',already_requested:'이번 주에는 이미 발송 요청이 있습니다.',failed:'이번 주 발송 기록에 실패가 있습니다.'};await fetchOverview();renderOverview();setStatus(messages[response?.mail]||'발송 상태를 확인해 주세요.',response?.mail==='failed')})};
@@ -70,12 +86,11 @@ function renderDashboard(){
  }else{compare.hidden=true;compare.replaceChildren()}
 }
 function studentCard(r){
- const member=r.member||{},e=r.evaluation||{},s=effectiveStatus(r),notion=notionLabel(r),github=githubCategory(r),enroll=enrollment(r),issues=Array.isArray(e.priorityIssues)?e.priorityIssues:[];
- const active=e.github_fresh&&['SUCCESS','PARTIAL'].includes(e.github?.check_status)&&e.github?.active_days_7d!=null&&String(e.github.active_days_7d).trim()!==''&&Number.isFinite(Number(e.github.active_days_7d))?e.github.active_days_7d+'일':'미점검';
- const issueText=r.registered?(issues.length?issues.slice(0,3).map(x=>esc(x.label)).join(' · '):'우선 보완 사항 없음'):'READY 정보 등록 필요';
- return '<article class="ready-student-card" data-student-state="'+esc(s)+'"><header><div class="ready-student-identity"><h3>'+esc(member.full_name||'이름 미등록')+'</h3><p>'+esc(academic(r))+' · '+esc(member.student_no||'학번 미등록')+(enroll?' · '+esc(enroll):'')+'</p></div>'+badge(s)+'</header><p class="ready-student-career"><span>희망 직무</span><strong>'+esc(r.student?.career_target||'미등록')+'</strong></p><dl class="ready-student-facts"><div><dt>GitHub 7일 활동</dt><dd>'+esc(active)+' <small>'+esc(github)+'</small></dd></div><div><dt>Notion 연동</dt><dd>'+badge(notion)+'</dd></div><div><dt>README</dt><dd>'+esc(r.registered?e.readme?.status||'미점검':'미등록')+'</dd></div><div><dt>자격증 최종합격</dt><dd>'+num(r.certificate_count)+'건</dd></div></dl><div class="ready-student-priority"><span>우선 확인</span><p>'+issueText+'</p></div><button type="button" class="ready-admin-secondary ready-student-detail" data-ready-action data-detail="'+esc(member.user_id)+'" aria-label="'+esc((member.full_name||'학생')+' 상세 보기')+'">학생 상세 보기 →</button></article>';
+ const member=r.member||{},s=effectiveStatus(r),enroll=enrollment(r);
+ return '<article class="ready-student-card admin-member-row" data-student-state="'+esc(s)+'"><div class="admin-member-identity"><h3>'+esc(member.full_name||'이름 미등록')+'</h3><p>'+esc(academic(r))+' · '+esc(member.student_no||'학번 미등록')+(enroll?' · '+esc(enroll):'')+'</p></div><div class="admin-member-metrics">'+badge(s)+'</div><button type="button" class="ready-admin-secondary ready-student-detail admin-member-action" data-ready-action data-detail="'+esc(member.user_id)+'" aria-label="'+esc((member.full_name||'학생')+' 상세 보기')+'">상세</button></article>';
 }
 function renderList(){
+ if(!queried){$('#list-count').textContent='조회 조건을 선택하고 조회 버튼을 눌러주세요.';$('#students').replaceChildren();$('#ready-pager').replaceChildren();setUnavailable($('#batch'),true);return;}
  const rows=filtered(),all=gradeRows(),targets=checkTargets(rows),pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.max(1,Math.min(page,pages));
  $('#list-count').textContent='조회 '+rows.length+'명 / '+gradeName()+' '+all.length+'명';
  const batch=$('#batch');batch.textContent='일괄 점검 · '+targets.length+'명';setUnavailable(batch,!targets.length);
@@ -120,6 +135,6 @@ function loadFailure(message){
  root.innerHTML='<section class="ready-admin-panel"><h2>학생 현황을 불러오지 못했습니다.</h2><p>'+esc(readyErrorMessage(message))+'</p>'+action('retry','다시 불러오기')+'</section>';
  $('#retry').onclick=init;syncControls();
 }
-ui.onGrade(value=>{grade=value;page=1;if(view==='list'&&d&&!busy){renderDashboard();renderList();}});
-async function init(){await guarded(async()=>{setStatus('학생 현황 확인 중…');try{await fetchOverview();renderOverview();setStatus('최신 취업 준비 현황을 확인하세요.')}catch(e){loadFailure(e.message);setStatus(e.message,true)}})}
-void init();
+ui.onGrade(value=>{grade=value;page=1;queried=false;if(view==='list'&&d&&!busy){renderDashboard();renderList();}});
+async function init(){await guarded(async()=>{setStatus('학생 현황 확인 중…');try{await fetchOverview();queried=true;renderOverview();setStatus('최신 취업 준비 현황을 확인하세요.')}catch(e){loadFailure(e.message);setStatus(e.message,true)}})}
+renderLanding();

@@ -179,6 +179,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        data.study_sessions=rows;save(data);return {data:row,error:null};
       }
       if(adminFixtures&&superAdmin){
+       (window.__memberReadCalls??=[]).push({name,args});
        if(["study_admin_dashboard","study_admin_diagnostics","portal_written_summary","admin_learning_answers"].includes(name))(window.__learningRequests??=[]).push(name);
        if(name==="admin_learning_answers")return {data:[],error:null};
        if(name==="admin_list_students")return {data:adminStudents,error:null};
@@ -194,6 +195,11 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
         if(args?.p_attention==="academic")rows=[];
         if(args?.p_attention==="inactive"||args?.p_attention==="no_plan"||args?.p_attention==="no_cert")rows=rows.filter(x=>x.academic_year===2);
         return {data:{rows:rows.slice(0,args?.p_size||25),total:rows.length,counts:{all:3,grade1:1,grade2:2,enrolled:3,leave:0,withdrawn:0,graduated:0,early_employment:0,pending:2,requests:0,mail_failed:0}},error:null};
+       }
+       if(name==="admin_university_transfers"){
+        const candidates=[...adminStudents.filter(x=>x.academic_year===2),{...fixtureMember,user_id:"44444444-4444-4444-8444-444444444444",full_name:"졸업생 테스트",academic_year:null,graduation_year:2025,enrollment_status:"graduated"}];
+        const rows=candidates.filter(x=>args?.p_user_id?x.user_id===args.p_user_id:args?.p_cohort==="second"?x.academic_year===2:args?.p_cohort==="graduated"?x.enrollment_status==="graduated":true).map(x=>({...x,transfer_status:"unregistered"}));
+        return {data:{rows,total:rows.length,years:[2025],counts:{unregistered:rows.length},schools:[],majors:[]},error:null};
        }
        if(name==="admin_user_detail")return {data:args?.p_tab==="learning"?{summary:[],recent:[],mocks:[]}:{profile:adminStudents.find(x=>x.user_id===args?.p_user_id)||fixtureMember,weekly_opt_in:false},error:null};
        if(name==="study_admin_dashboard"){
