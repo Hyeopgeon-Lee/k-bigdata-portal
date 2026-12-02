@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { jobs, jobComparisons,jobGroups,jobMetadata,jobIdentity } from '../js/jobs.js';
 import { certifications } from '../js/certifications.js';
-import { questions } from '../js/interview.js';
+import { questions,matchesInterviewCategory } from '../js/interview.js';
 import { services } from '../js/services.js';
 import { matches, jobSearchText, searchIndex } from '../js/search.js';
 
@@ -20,7 +20,7 @@ for (const job of jobs) {
   assert.ok(job.interviewTopics.length >= 5 && job.interviewTopics.length <= 8);
   for (const project of job.projectIdeas) assert.ok(project.title && project.description);
   for (const id of job.certifications) assert.ok(certifications.some(c => c.id === id), `${job.id}: certificate ${id}`);
-  for (const category of job.interviewCategories) assert.ok(questions.some(q => q.category === category || q.group === category));
+  for (const category of job.interviewCategories) assert.ok(questions.some(q => matchesInterviewCategory(q,category)));
   for (const role of job.relatedRoles) if (role.id) assert.ok(jobs.some(j => j.id === role.id));
 }
 assert.equal(jobComparisons.length, 7);

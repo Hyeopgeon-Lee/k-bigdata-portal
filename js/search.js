@@ -2,7 +2,7 @@ import {services,serviceKind} from "./services.js?v=20261203-competition-1";
 import {certifications} from "./certifications.js";
 import {jobs} from "./jobs.js?v=20261201-cleanup-2";
 import {docs} from "./docs.js?v=20261129-cleanup-1";
-import {questions,questionSearchText} from "./interview.js?v=20261129-cleanup-1";
+import {questions,questionSearchText} from "./interview.js?v=20261203-interview-1";
 import {normalize,matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 export {normalize,matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 export const searchIndex=[
@@ -10,7 +10,7 @@ export const searchIndex=[
 ...certifications.map(c=>({title:c.name,type:"IT 자격증",url:"certifications.html?id="+c.id,text:certificationSearchText(c,jobs)})),
 ...jobs.map(j=>({title:j.name,type:"IT 직무",url:"jobs.html?id="+j.id,text:jobSearchText(j)})),
 ...docs.map(d=>({title:d.name+" 공식문서",type:"개발 공식문서",url:"docs.html?id="+d.id,text:docSearchText(d)})),
-...[...new Set(questions.map(q=>q.category))].map(category=>({title:category+" 기술면접 문제",type:"기술면접",url:"interview.html?category="+encodeURIComponent(category),text:questions.filter(q=>q.category===category).map(questionSearchText).join(" ")})),
+...[...new Set(questions.map(q=>q.group))].map(category=>({title:category+" 기술면접 문제",type:"기술면접",url:"interview.html?category="+encodeURIComponent(category),text:questions.filter(q=>q.group===category).map(questionSearchText).join(" ")})),
 ...questions.map(q=>({title:q.question,type:"기술면접 문제",url:"interview.html?id="+encodeURIComponent(q.id),text:questionSearchText(q)})),
 {title:"문제 발견부터 포트폴리오까지",type:"프로젝트 가이드",url:"project-guide.html#process",text:"프로젝트 문제 발견 사용자 데이터 API 기능 기술 스택 MVP GitHub README 테스트 배포 시연 포트폴리오"}
 ];

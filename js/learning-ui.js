@@ -1,4 +1,4 @@
-import {initPortalShell} from "./portal-shell.js?v=20261203-competition-1";
+import {initPortalShell} from "./portal-shell.js?v=20261203-interview-1";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 import {services} from "./services.js?v=20261203-competition-1";
 
@@ -58,7 +58,7 @@ const page=document.body.dataset.page;
 async function loadPageModules(){
  const id=new URLSearchParams(location.search).get("id");
  if(page==="interview"){
-  ({initInterview}=await import("./interview-ui.js?v=20261201-cleanup-2"));
+  ({initInterview}=await import("./interview-ui.js?v=20261203-interview-1"));
   return;
  }
  if(page==="certifications"){
