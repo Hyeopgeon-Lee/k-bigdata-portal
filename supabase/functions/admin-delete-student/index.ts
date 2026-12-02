@@ -10,8 +10,8 @@ async function isAdministrator(request:Request){
   const token=auth.substring(7);
   const caller=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:identity,error:identityError}=await caller.auth.getUser(token);
-  if(identityError||identity.user?.email?.toLowerCase()!=="owner@example.test"||!identity.user.email_confirmed_at)return false;
-  const {data:allowed,error}=await caller.rpc("portal_super_admin_allowed");
+  if(identityError||!identity.user?.email_confirmed_at)return false;
+  const {data:allowed,error}=await caller.rpc("portal_owner_allowed");
   return !error&&allowed===true ? identity.user.id : null;
 }
 async function getStudent(userId:string){
@@ -19,7 +19,7 @@ async function getStudent(userId:string){
     .eq("user_id",userId).maybeSingle();
   if(error)throw Error("PROFILE_READ_FAILED");
   if(!data)throw Error("NOT_FOUND");
-  if(data.enrollment_status!=="withdrawn"||data.signup_type==="alumni"||data.email?.toLowerCase()==="owner@example.test")
+  if(data.enrollment_status!=="withdrawn"||data.signup_type!=="student")
     throw Error("NOT_WITHDRAWN");
   const {data:roles,error:roleError}=await admin.from("account_roles").select("role").eq("user_id",userId);
   if(roleError)throw Error("ROLE_CHECK_FAILED");

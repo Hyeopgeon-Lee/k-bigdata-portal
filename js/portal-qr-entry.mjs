@@ -21,7 +21,7 @@ if(!service){
   });
   document.title=service.name+" | 빅데이터소프트웨어공학과 통합 포털";
   try{
-    await import("./portal-auth.mjs?v=20261203-portal-ops-1");
+    await import("./portal-auth.mjs?v=20261203-faculty-1");
   }catch{
     showFallback("로그인 서비스를 연결하지 못했습니다. 새로고침하거나 아래 서비스를 선택해 주세요.");
   }

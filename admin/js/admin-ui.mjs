@@ -81,16 +81,22 @@ export function groupCounts(rows,key){
 }
 export function setupAdminUI(){
  const panel=document.getElementById("admin-secure"),page=document.body.dataset.adminPage;
+ for(const node of panel.querySelectorAll("[data-owner-only]"))node.hidden=window.portalVerifiedContext?.isOwner!==true;
  const query=new URLSearchParams(location.search);
  if(query.has("grade"))setGrade(query.get("grade"));
  // Keep the existing task destinations; mobile menu is a compact disclosure, not a sideways strip.
  let nav=panel.querySelector('.admin-menu[aria-label="관리자 업무 메뉴"]');
  if(!nav&&page==="index"){
   nav=element("nav","admin-menu");nav.setAttribute("aria-label","관리자 업무 메뉴");
-  for(const tile of panel.querySelectorAll("a.admin-tile")){
+  for(const tile of panel.querySelectorAll("a.admin-tile:not([hidden])")){
    const a=element("a","",tile.querySelector("strong")?.textContent||tile.textContent);a.href=tile.getAttribute("href");nav.append(a);
   }
   panel.prepend(nav);
+ }
+ if(nav&&window.portalVerifiedContext?.isOwner===true){
+  const link=element("a","","교수 관리");link.href="faculty.html";
+  if(page==="faculty")link.setAttribute("aria-current","page");
+  if(!nav.querySelector('a[href="faculty.html"]'))nav.append(link);
  }
  if(nav){
   const names={"관리자 홈":"관리자 홈","가입 승인 요청":"가입 승인","통합 사용자 관리":"사용자 관리","학급 학습통계":"학습통계","학생 자격증 관리":"자격증 관리","실전 모의고사 생성":"모의고사","프로젝트실 관리":"프로젝트실","학과 요청 관리":"학과 요청","졸업생 네트워크 관리":"졸업생 관리"};

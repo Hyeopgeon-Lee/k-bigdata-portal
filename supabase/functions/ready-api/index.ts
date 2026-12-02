@@ -1,4 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.10";
+import {facultyRecipients,sendFacultyMail,facultyIdempotency} from "../_shared/faculty-mail.mjs";
 import { renderPortalMail, mailParagraph, mailSectionTitle } from "../_shared/portal-mail.mjs";
 import {evaluateStudentReadiness,readinessGuide} from "./rules.mjs";
 import {checkStudent,repoParts} from "./checks.mjs";
@@ -131,16 +132,31 @@ async function weekly(send:boolean){
  const comparable=previous?.data?.cohort==="enrolled_only"?previous.data:null;
  await write(db.from("ready_weekly_snapshots").upsert({snapshot_date:today,data:{...cur,cohort:"enrolled_only"},source:"portal"}));
  if(!send)return {current:cur,previous:comparable,mail:"disabled"};
- const existing=await read(db.from("ready_report_deliveries").select("status").eq("week_start",monday).maybeSingle());if(existing)return {mail:existing.status};
  const mailKey=Deno.env.get("RESEND_API_KEY");if(!mailKey)throw Error("메일 연동 설정 필요");
- const {error}=await db.from("ready_report_deliveries").insert({week_start:monday,status:"pending"});if(error)return {mail:"already_requested"};
  const names:Record<string,string>={total_students:"재학생",registered:"등록",excellent:"준비 우수",good:"준비 양호",preparing:"준비 중",attention_count:"관심 필요",github_active_7d:"GitHub 7일 활동 충족",github_inactive_14d:"14일 이상 미활동",readme_missing:"README 미작성",readme_needs_work:"README 보완",portfolio_missing:"포트폴리오 미등록",grade2_resume_incomplete:"2학년 이력서 미완성",grade2_cover_incomplete:"2학년 자기소개서 미완성",certificate_holders:"자격증 취득"};
  const html=renderPortalMail({kind:"career",title:"취업 준비 주간 리포트",category:"관리자 취업지도",date:monday,
   bodyHtml:mailParagraph("재학생 기준 (조기취업·휴학 제외). 이전 집계 기준이 다르면 전주 대비를 표시하지 않습니다.")+
   '<table width="100%" cellpadding="9" cellspacing="0" style="border-collapse:collapse;font-size:14px;color:#334155;"><tr style="background:#eaf7f0;color:#14654c;"><th align="left">항목</th><th>이번 주</th><th>전주 대비</th></tr>'+Object.entries(cur).map(([k,v])=>'<tr><td style="border-bottom:1px solid #dce7e0;">'+esc(names[k]||k)+'</td><td align="center" style="border-bottom:1px solid #dce7e0;font-weight:bold;">'+esc(v)+'</td><td align="center" style="border-bottom:1px solid #dce7e0;">'+esc(comparable?.[k]!=null?v-Number(comparable[k]):"-")+'</td></tr>').join("")+'</table>'+mailSectionTitle("우선 확인 학생")+'<ul style="padding-left:20px;line-height:1.75;color:#334155;">'+rows.filter(b=>b.evaluation.priorityIssues.length).sort((a,b)=>["관심 필요","준비 중","준비 양호","준비 우수"].indexOf(a.evaluation.status)-["관심 필요","준비 중","준비 양호","준비 우수"].indexOf(b.evaluation.status)).slice(0,20).map(b=>'<li>'+esc(b.member.full_name)+' · '+esc(b.student.grade)+'학년 · '+esc(b.evaluation.priorityIssues.map((x:any)=>x.label).join(" / "))+'</li>').join("")+'</ul>',
   actions:[{href:origin+"/admin/ready.html",label:"포털 취업지도"}],footerNote:"관리자 전용 취업 준비 점검 보고서입니다."});
- try{const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+mailKey,"Content-Type":"application/json","Idempotency-Key":"ready-week-"+monday},body:JSON.stringify({from:Deno.env.get("REPORT_FROM_EMAIL")||"noreply@noreply.k-bigdata.kr",to:["owner@example.test"],subject:"[READY] "+monday+" 학생 취업 준비 주간 점검",html}),signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error("메일 발송 실패");const body=await res.json();await write(db.from("ready_report_deliveries").update({status:"sent",sent_at:stamp(),provider_id:body.id}).eq("week_start",monday));return {mail:"sent"}}
- catch(e){await write(db.from("ready_report_deliveries").update({status:"failed",updated_at:stamp()}).eq("week_start",monday));throw e}
+ const targets=await facultyRecipients(db,"career");
+ const results=[];
+ for(const target of targets){
+  try{results.push(await sendFacultyMail(db,mailKey,"career",target,async()=>{
+   const recipient=target.email;
+   const table=db.from("ready_report_deliveries");
+   const existing=await read(table.select("status").eq("week_start",monday).eq("recipient_email",recipient).maybeSingle());
+   if(existing)return existing.status==="sent"?"duplicate":existing.status;
+   const {error}=await table.insert({week_start:monday,recipient_email:recipient,status:"pending"});
+   if(error?.code==="23505")return "duplicate";if(error)throw error;
+   try{
+    const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+mailKey,"Content-Type":"application/json","Idempotency-Key":await facultyIdempotency("ready-week-"+monday,recipient,target.is_owner)},body:JSON.stringify({from:Deno.env.get("REPORT_FROM_EMAIL")||"noreply@noreply.k-bigdata.kr",to:[recipient],subject:"[READY] "+monday+" 학생 취업 준비 주간 점검",html}),signal:AbortSignal.timeout(10000)});
+    const body=await res.json();if(!res.ok||!body.id)throw Error("메일 발송 실패");
+    await write(table.update({status:"sent",sent_at:stamp(),provider_id:body.id}).eq("week_start",monday).eq("recipient_email",recipient));return "sent";
+   }catch{await write(table.update({status:"failed",updated_at:stamp()}).eq("week_start",monday).eq("recipient_email",recipient));return "failed";}
+  }));}catch{results.push("failed");}
+ }
+ return {mail:results.includes("failed")?"failed":results.includes("sent")?"sent":results.includes("pending")?"pending":results.includes("duplicate")?"duplicate":"disabled"};
+
 }
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers});

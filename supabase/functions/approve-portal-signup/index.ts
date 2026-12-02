@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
  const actor=createClient(url,anonKey,{global:{headers:{Authorization:"Bearer "+jwt}},
    auth:{persistSession:false,autoRefreshToken:false}});
  const {data:who,error:userError}=await actor.auth.getUser(jwt);
- if(userError||!who.user||who.user.email?.toLowerCase()!=="owner@example.test")
+ if(userError||!who.user||!who.user.email_confirmed_at)
    return respond({error:"ADMIN_NOT_AUTHORIZED"},403);
  const {data:allowed,error:adminError}=await actor.rpc("portal_super_admin_allowed");
  if(adminError||allowed!==true)return respond({error:"ADMIN_NOT_AUTHORIZED"},403);
@@ -56,7 +56,7 @@ Deno.serve(async(req:Request)=>{
     .eq("user_id",input.userId).maybeSingle();
   if(lookupError||!member)return respond({error:"STUDENT_NOT_FOUND"},404);
   const {data:role}=await server.from("account_roles").select("role").eq("user_id",input.userId).maybeSingle();
-  if(role?.role==="super_admin")return respond({error:"CANNOT_APPROVE_ADMIN"},403);
+  if(member.signup_type==="staff"||role?.role==="super_admin")return respond({error:"CANNOT_APPROVE_ADMIN"},403);
   const {data:authInfo,error:authError}=await server.auth.admin.getUserById(input.userId);
   if(authError||!authInfo?.user?.email_confirmed_at||
      authInfo.user.email?.toLowerCase()!==member.email?.toLowerCase())

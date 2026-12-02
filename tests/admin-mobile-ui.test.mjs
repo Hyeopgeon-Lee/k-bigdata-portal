@@ -5,8 +5,8 @@ const read=file=>readFileSync(new URL("../"+file,import.meta.url),"utf8");
 for(const page of ["index","accounts","learning","certifications","rooms","help","alumni","mock-exam"]){
  const html=read("admin/"+page+".html");
  assert.match(html,/admin-mobile\.css\?v=20261201-cleanup-2/);
- assert.match(html,/guard\.mjs\?v=20261128-ui-1/);
- assert.match(html,["accounts","alumni"].includes(page)?/data-admin-module-version="20261203-menu-isolation-1"/:["learning","certifications"].includes(page)?/data-admin-module-version="20261203-member-list-1"/:page==="help"?/data-admin-module-version="20261128-help-filter-1"/:/data-admin-module-version="20261128-ui-1"/);
+ assert.match(html,/guard\.mjs\?v=20261203-faculty-1/);
+ assert.match(html,page==="index"?/data-admin-module-version="20261203-faculty-1"/:page==="accounts"?/data-admin-module-version="20261203-faculty-2"/:page==="alumni"?/data-admin-module-version="20261203-menu-isolation-1"/:["learning","certifications"].includes(page)?/data-admin-module-version="20261203-member-list-1"/:page==="help"?/data-admin-module-version="20261128-help-filter-1"/:/data-admin-module-version="20261128-ui-1"/);
 }
 assert.match(read("admin/js/guard.mjs"),/await import\("\.\/admin-ui\.mjs/);
 assert.ok(read("admin/js/guard.mjs").indexOf("context.isAdmin!==true")<read("admin/js/guard.mjs").indexOf("setupAdminUI"));

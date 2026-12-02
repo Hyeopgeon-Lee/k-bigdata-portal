@@ -1,10 +1,11 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.10";
+import {facultyRecipients,sendFacultyMail,facultyIdempotency} from "../_shared/faculty-mail.mjs";
 import { renderPortalMail, mailParagraph, mailCallout, portalMailHeader, portalMailFooter, portalMailDocument } from "../_shared/portal-mail.mjs";
 const url=Deno.env.get("SUPABASE_URL")!;
 const key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const mailKey=Deno.env.get("RESEND_API_KEY")||"";
 const from=Deno.env.get("REPORT_FROM_EMAIL")||"noreply@noreply.k-bigdata.kr";
-const adminMail="owner@example.test";
+
 const repo="Hyeopgeon-Lee/k-bigdata-portal";
 const workflow=repo+"/.github/workflows/study-plan-reminder.yml@refs/heads/main";
 const audience="kbigdata-study-plan-reminder";
@@ -191,19 +192,28 @@ function adminTemplate(week:string,report:ReturnType<typeof aggregate>){
   '</td></tr>'+portalMailFooter("수신 전용 관리자 종합 보고서 · 학생의 개인정보 및 사유는 지도 목적에만 활용해 주세요."),"자율학습 계획 등록 현황",week+" 시작 주간");
 }
 async function sendAdminReport(week:string,report:ReturnType<typeof aggregate>){
+ const targets=await facultyRecipients(db,"study");
+ const results=[];
+ for(const target of targets){
+  try{results.push(await sendFacultyMail(db,mailKey,"study",target,()=>deliverAdminReport(week,report,target.email,target.is_owner)));}
+  catch{results.push("failed");}
+ }
+ return results.includes("failed")?"failed":results.includes("sent")?"sent":results.includes("duplicate")?"duplicate":"disabled";
+}
+async function deliverAdminReport(week:string,report:ReturnType<typeof aggregate>,adminMail:string,legacy:boolean){
  const q=db.from("study_plan_admin_reports"),type="weekly_status";
  const {data:previous,error:readError}=await q.select("week_start,status,created_at")
-  .eq("week_start",week).eq("report_type",type).maybeSingle();
+  .eq("week_start",week).eq("report_type",type).eq("recipient_email",adminMail).maybeSingle();
  if(readError)throw readError;
  if(previous&&(previous.status==="sent"||
   (previous.status==="pending"&&Date.now()-Date.parse(previous.created_at)<30*60000)))return "duplicate";
  if(previous){
   const {data:claim,error}=await q.update({status:"pending",created_at:new Date().toISOString(),error_message:null})
-    .eq("week_start",week).eq("report_type",type).eq("status",previous.status).select("week_start").maybeSingle();
+    .eq("week_start",week).eq("report_type",type).eq("recipient_email",adminMail).eq("status",previous.status).select("week_start").maybeSingle();
   if(error)throw error;
   if(!claim)return "duplicate";
  }else{
-  const {error}=await q.insert({week_start:week,report_type:type,status:"pending"});
+  const {error}=await q.insert({week_start:week,report_type:type,recipient_email:adminMail,status:"pending"});
   if(error?.code==="23505")return "duplicate";
   if(error)throw error;
  }
@@ -211,7 +221,7 @@ async function sendAdminReport(week:string,report:ReturnType<typeof aggregate>){
   const res=await fetch("https://api.resend.com/emails",{
    method:"POST",
    headers:{"Authorization":"Bearer "+mailKey,"Content-Type":"application/json",
-     "Idempotency-Key":"study-plan-admin-weekly-"+week},
+     "Idempotency-Key":await facultyIdempotency("study-plan-admin-weekly-"+week,adminMail,legacy)},
    body:JSON.stringify({from:"빅데이터소프트웨어공학과 포털 <"+from+">",
     to:[adminMail],subject:"[학과 포털] 자율학습 계획 종합 현황 · "+week,
     html:adminTemplate(week,report),
@@ -223,12 +233,12 @@ async function sendAdminReport(week:string,report:ReturnType<typeof aggregate>){
   const body=await res.json().catch(()=>({}));
   if(!res.ok||!body.id)throw Error("RESEND_HTTP_"+res.status);
   const {error:saveError}=await q.update({status:"sent",sent_at:new Date().toISOString(),provider_id:body.id,error_message:null})
-   .eq("week_start",week).eq("report_type",type);
+   .eq("week_start",week).eq("report_type",type).eq("recipient_email",adminMail);
   if(saveError)throw saveError;
   return "sent";
  }catch(err){
   await q.update({status:"failed",error_message:String(err).slice(0,300)})
-   .eq("week_start",week).eq("report_type",type);
+   .eq("week_start",week).eq("report_type",type).eq("recipient_email",adminMail);
   return "failed";
  }
 }

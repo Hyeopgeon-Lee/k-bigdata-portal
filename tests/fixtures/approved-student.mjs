@@ -1,6 +1,6 @@
 import {springQuestions} from "../../data/spring-quiz.js";
 // Isolated Supabase fixture for browser QA. Account state persists across local pages.
-export async function approvedStudent(context, profileOverride={}, registeredAlumni=false, superAdmin=false, adminFixtures=false,layoutFixtures=false){
+export async function approvedStudent(context, profileOverride={}, registeredAlumni=false, superAdmin=false, adminFixtures=false,layoutFixtures=false,owner=superAdmin){
  await context.route("https://esm.sh/@supabase/supabase-js@*",route=>route.fulfill({
   contentType:"application/javascript",
   headers:{"Access-Control-Allow-Origin":"*"},
@@ -14,6 +14,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
    const springKeys=${JSON.stringify(Object.fromEntries(springQuestions.map(q=>[q.id,q.correct_index])))};
    const registeredAlumni=${JSON.stringify(registeredAlumni)};
    const superAdmin=${JSON.stringify(superAdmin)};
+   const owner=${JSON.stringify(owner)};
    const adminFixtures=${JSON.stringify(adminFixtures)};
    const layoutFixtures=${JSON.stringify(layoutFixtures)};
    const fixtureMember={user_id:"11111111-1111-4111-8111-111111111111",full_name:"테스트 학생",student_no:"2026000001",academic_year:1,signup_type:"student",approval_status:"approved",enrollment_status:"enrolled",email:"test@example.test",email_mask:"te***@example.test"};
@@ -217,9 +218,12 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        if(name==="portal_written_summary")return {data:adminStudents.filter(x=>!args?.p_grade||x.academic_year===args.p_grade).map(x=>({...x,attempts:1,completed:0,passed:0,solved:1,unique_count:1,mocks:0,rounds:[]})),error:null};
        if(name==="portal_admin_health_summary")return {data:{observedAt:new Date().toISOString(),dbConnections:3,dbMaxConnections:20},error:null};
       }
+      if(name==="faculty_admin_list"){if(!owner)return {data:null,error:{message:"OWNER_NOT_AUTHORIZED"}};const d=database();return {data:d.faculty||[{id:"owner",name:"기존 교수",email:"owner@example.test",role:"owner",enabled:true,registered:true,identity_valid:true,mail_verified:true,mail_types:["signup","study","learning","career","alumni"]}],error:null};}
+      if(name==="faculty_admin_save"){if(!owner)return {data:null,error:{message:"OWNER_NOT_AUTHORIZED"}};const d=database(),rows=d.faculty||[{id:"owner",name:"기존 교수",email:"owner@example.test",role:"owner",enabled:true,registered:true,identity_valid:true,mail_verified:true,mail_types:["signup","study","learning","career","alumni"]}];const old=rows.find(x=>x.id===args.p_id);const row={id:args.p_id||"faculty-"+rows.length,name:args.p_name,email:args.p_email,enabled:args.p_enabled,role:old?.role||"faculty",registered:old?.registered||false,identity_valid:old?.identity_valid||false,mail_verified:args.p_mail_verified,mail_types:args.p_mail_types};d.faculty=[...rows.filter(x=>x.id!==row.id),row];save(d);return {data:row.id,error:null};}
+      if(name==="faculty_admin_mail_history")return {data:[],error:null};
       if(name==="admin_user_list")return {data:{rows:[fixtureMember],total:1,counts:{all:1,grade1:1,enrolled:1}},error:null}; if(name==="admin_user_detail")return {data:args?.p_tab==="learning"?{summary:[],recent:[],mocks:[]}:{profile:fixtureMember,weekly_opt_in:false},error:null};if(name==="admin_alumni_directory")return {data:{rows:[{alumni_id:"22222222-2222-4222-8222-222222222222",name:"졸업생 테스트",graduation_year:2025,company:"테스트 회사",approval_status:"approved",career_mail_enabled:true,alumni_news_mail_enabled:false,status:"APPROVED"}],total:1,employment_values:[],companies:1,mentor_count:0},error:null}; if(name==="admin_alumni_requests")return {data:{rows:[],total:0},error:null};return {data:({portal_bootstrap:{profile:{user_id:user.id,full_name:"Student",approval_status:"approved",enrollment_status:"enrolled",signup_type:"student",...profileOverride},expires:new Date(Date.now()+90*86400000).toISOString(),access:{read:true,write:true},admin:superAdmin},
      start_portal_session:new Date(Date.now()+90*86400000).toISOString(),
-     portal_learning_access:{read:true,write:true},portal_my_learning_overview:{period:[fixtureLearningAttempt],progress:[fixtureLearningAttempt],review:[],recent:[fixtureLearningAttempt],count:1,recovered:0},portal_super_admin_allowed:superAdmin,admin_list_students:[],admin_pending_signup_requests:[],my_alumni_profile_registered:registeredAlumni})[name]};}
+     portal_learning_access:{read:true,write:true},portal_my_learning_overview:{period:[fixtureLearningAttempt],progress:[fixtureLearningAttempt],review:[],recent:[fixtureLearningAttempt],count:1,recovered:0},portal_super_admin_allowed:superAdmin,portal_owner_allowed:owner,admin_list_students:[],admin_pending_signup_requests:[],my_alumni_profile_registered:registeredAlumni})[name]};}
    };
   };`
  }));
