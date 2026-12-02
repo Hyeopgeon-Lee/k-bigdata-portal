@@ -12,7 +12,7 @@ for(const q of allInterviewQuestions){
  assert.ok(!card.includes(q.shortAnswer),q.id);
  const practice=renderInterviewQuestion(q,true),browse=renderInterviewQuestion(q,false);
  assert.ok(practice.includes("문제 공유")&&practice.includes("링크 복사"),q.id);
- assert.ok(!browse.includes('interview-share-row'),q.id);
+ assert.ok(!browse.includes('quiz-actions'),q.id);
  const report=new URL(learningReportUrl("interview",q,q.group));
  assert.equal(report.origin,"https://portal.k-bigdata.kr");
  assert.equal(report.pathname,"/help.html");
@@ -30,11 +30,11 @@ assert.ok(ui.includes('learningReportUrl("interview"'));
 assert.match(ui,/navigator\.share/);
 assert.match(ui,/navigator\.clipboard\?\.writeText/);
 assert.match(ui,/url\.searchParams\.set\("id",q\.id\)/);
-assert.ok(css.includes(".interview-share-row"));
+assert.ok(ui.includes("quizHeading({")&&html.includes("css/quiz-unified.css?v="));
 assert.ok(ui.includes('class="interview-list-actions"'),"browse card has a grouped action row");
-assert.ok(ui.includes('class="button button-primary" data-action="select"'),"practice is the primary button");
-assert.ok(ui.includes('class="button button-secondary question-permalink"'),"problem URL is a styled link, not plain text");
-assert.ok(ui.includes("const report='<a"),"report navigation uses href");
+assert.ok(ui.includes('class="button button-primary quiz-action quiz-action--open" data-action="select"'),"practice is the primary button");
+assert.ok(ui.includes('class="button button-secondary question-permalink quiz-action"'),"problem URL is a styled link, not plain text");
+assert.ok(ui.includes("const report='<a class=\"button button-secondary quiz-action quiz-action--report\""),"report navigation uses href");
 assert.ok(css.includes('grid-template-columns:repeat(3,minmax(0,1fr))'),"three columns prevent uneven mobile action alignment");
 assert.ok(css.includes('.interview-action-compact'),"mobile text fits inside its button");
 

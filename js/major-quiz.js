@@ -1,7 +1,7 @@
 import {springQuestions} from "../data/spring-quiz.js?v=20261202-spring-quiz-2";
 import {initPortalShell} from "./portal-shell.js?v=20261203-interview-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
-import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
+import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

@@ -1,6 +1,6 @@
 import {normalizeSubject,summarizeWritten,writtenDashboard,writtenConfig,writtenPeriodChart} from "./written-dashboard.mjs?v=20261127-written-parity-v3";
 import {createMockExam} from "./written-mock.mjs?v=20261128-performance-1";
-import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261112-answer-focus-1";
+import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
 import {reviewControls} from "./study-review.js?v=20261201-cleanup-2";
 import {loadWrittenExamQuestions,loadWrittenDetails} from "./written-exam-data.mjs?v=20261128-performance-1";
