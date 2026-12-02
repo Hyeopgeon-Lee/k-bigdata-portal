@@ -18,7 +18,7 @@ try{
  quotaUsed=100;await assert.rejects(()=>sendFacultyMail(db,'test-key','signup',owner,async()=>{throw Error('quota blocked')}),/무료 발송 한도/);assert.equal(locked,false);
  assert.equal(await facultyIdempotency('event',owner.email,true),'event');assert.notEqual(await facultyIdempotency('event',owner.email),await facultyIdempotency('event',professor.email));assert.equal(await facultyIdempotency('event',professor.email),await facultyIdempotency('event',professor.email));
  for(const [file,kind] of [['notify-signup-admin','signup'],['study-plan-reminder','study'],['weekly-learning-report','learning'],['ready-api','career'],['alumni-network-api','alumni']]){
-  const s=get('supabase/functions/'+file+'/index.ts');assert.ok(s.includes('facultyRecipients'));assert.ok(s.includes('sendFacultyMail'));assert.ok(s.includes('"'+kind+'"'));assert.doesNotMatch(s,/hglee67@kopo.ac.kr/);
+  const s=get('supabase/functions/'+file+'/index.ts');assert.ok(s.includes('facultyRecipients'));assert.ok(s.includes('sendFacultyMail'));assert.ok(s.includes('"'+kind+'"'));assert.doesNotMatch(s,/[a-z0-9._+-]+@kopo[.]ac[.]kr/i);
  }
  assert.ok(get('supabase/functions/notify-signup-admin/index.ts').includes('.eq("user_id",member.user_id).eq("recipient_email",recipient)'));
  assert.ok(get('supabase/functions/study-plan-reminder/index.ts').includes('.eq("recipient_email",adminMail)'));

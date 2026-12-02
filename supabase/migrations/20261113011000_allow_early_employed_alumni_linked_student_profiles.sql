@@ -9,7 +9,7 @@ alter table public.profiles add constraint profiles_signup_identity check (
         and graduation_year between 2000 and extract(year from current_date)::integer+5)
   ))
   or (signup_type='staff' and graduation_year is null
-      and lower(email)='hglee67@kopo.ac.kr')
+      and coalesce(lower(email)=private.portal_legacy_owner_email(),false))
   or (signup_type='alumni' and student_no is null and graduation_year is not null
       and graduation_year between 1900 and extract(year from current_date))
 );

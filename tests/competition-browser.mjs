@@ -7,7 +7,7 @@ const base=process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765';
 const out='ui-screenshots/competition';mkdirSync(out,{recursive:true});
 const cycle={id:'00000000-0000-4000-8000-000000000001',name:'한이음 드림업',academic_year:2027,starts_on:'2027-03-01',ends_on:'2027-11-30',status:'active',due_weekday:5,due_time:'23:59:00',reminder_enabled:false,reminder_first_hours:10,reminder_second_hours:58};
 const team={id:'team-a',name:'A팀',project_name:'학과 프로젝트 통합 관리 서비스',result:''};
-const roster=Array.from({length:9},(_,i)=>({user_id:i===0?'fixture':'user'+i,full_name:['테스트 학생','김학생','박학생','이학생','최학생','정학생','한학생','류학생','장학생'][i],student_no:'20270000'+i,grade:i===3||i===4||i===7?2:1}));
+const roster=Array.from({length:9},(_,i)=>({user_id:i===0?'fixture':'user'+i,full_name:['테스트 학생','김학생','박학생','이학생','최학생','정학생','한학생','류학생','장학생'][i],student_no:'90001000'+i,grade:i===3||i===4||i===7?2:1}));
 const members=roster.slice(0,5).map((r,i)=>({...r,id:'member'+i,team_id:team.id,role:i===0?'백엔드 개발':'개발',leader:i===0,joined_on:'2027-03-01',left_on:null,eligible:true}));
 const week='2027-03-08',due='2027-03-12T14:59:00Z';
 const report={id:'report-1',user_id:'user1',week_start:week,submitted_at:'2027-03-10T01:00:00Z',due_at:due,work:'서비스 API 설계',outcome:'테스트 완료',next_plan:'기능 구현',blockers:'인증 도움 요청',evidence_url:'https://example.test/test',feedback:''};

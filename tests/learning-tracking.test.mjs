@@ -86,7 +86,7 @@ if(typeof globalThis.CustomEvent==='undefined')globalThis.CustomEvent=class{cons
 globalThis.portalLearning={read:true,write:true,expires:Date.now()+86400000};
 let unavailable=true;
 globalThis.portalSupabaseClient={
- auth:{async getUser(){return {data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'student@test.edu'}},error:null};}},
+ auth:{async getUser(){return {data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'privacy-fixture-student@external.example.test'}},error:null};}},
  from(table){
   assert.equal(table,'learning_attempts');
   return {async upsert(payload,options){

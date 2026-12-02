@@ -7,7 +7,7 @@ const base=process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.PORTAL_BROWSER_PATH?{executablePath:process.env.PORTAL_BROWSER_PATH}:{})});
 const student={career_target:'백엔드 개발자',grade:'1',github_url:'https://github.com/fixture',notion_url:'https://www.notion.so/portfolio-12345678123456789876abcdef012345',resume_status:'작성중',cover_letter_status:'작성중'};
 const repository={repo_id:'repo-fixture',repo_url:'https://github.com/fixture/'+('portfolio-project-with-long-repository-name-'.repeat(4)),is_primary:true,display_order:1};
-const bundle={member:{full_name:'테스트 학생',student_no:'2026000001',academic_year:1},student,registered:true,write:true,consent:false,updated_at:new Date().toISOString(),evaluation:evaluateStudentReadiness(student,{repositoryCount:1}),checks:{},primary:{},repositories:[repository],repoChecks:[],certificates:[],plans:[],guide:readinessGuide(),notion_connection:{status:'AUTH_REQUIRED',configured:true}};
+const bundle={member:{full_name:'테스트 학생',student_no:'9000000001',academic_year:1},student,registered:true,write:true,consent:false,updated_at:new Date().toISOString(),evaluation:evaluateStudentReadiness(student,{repositoryCount:1}),checks:{},primary:{},repositories:[repository],repoChecks:[],certificates:[],plans:[],guide:readinessGuide(),notion_connection:{status:'AUTH_REQUIRED',configured:true}};
 const source=readFileSync(new URL('../js/ready.js',import.meta.url),'utf8');
 const output='ui-screenshots/ready';mkdirSync(output,{recursive:true});
 async function fixture(width,role='student',fail=false){

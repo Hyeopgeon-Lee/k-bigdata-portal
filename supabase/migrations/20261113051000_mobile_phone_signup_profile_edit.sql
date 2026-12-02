@@ -19,7 +19,7 @@ begin
  if v_user.id is null or v_user.email_confirmed_at is null then
   raise exception 'EMAIL_NOT_VERIFIED';
  end if;
- v_is_professor_email := lower(v_user.email)='hglee67@kopo.ac.kr';
+ v_is_professor_email := coalesce(lower(v_user.email)=private.portal_legacy_owner_email(),false);
  if char_length(btrim(coalesce(p_name,''))) not between 2 and 80 then
   raise exception 'INVALID_NAME';
  end if;
