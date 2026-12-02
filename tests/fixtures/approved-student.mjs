@@ -113,6 +113,24 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(name.startsWith("competition_")&&window.__competitionFixture){
+       const f=window.__competitionFixture, a=args?.p_action, p=args?.p;
+       if(name==="competition_home")return {data:f.home,error:null};
+       if(name==="competition_admin_snapshot")return {data:f.admin,error:null};
+       if(name==="competition_student_snapshot")return {data:f.student,error:null};
+       if(name==="competition_admin_mutate"&&superAdmin){
+        window.__competitionCalls.push({a,p});
+        if(a==="feedback"){const r=f.admin.reports.find(x=>x.id===p.id);r.feedback=p.feedback;r.reviewed_at=new Date().toISOString();}
+        return {data:{id:f.admin.selected.id},error:null};
+       }
+       if(name==="competition_student_mutate"){
+        window.__competitionCalls.push({a,p});
+        if(a==="report"){const r={...p,id:"new-report",user_id:user.id,submitted_at:p.submit?new Date().toISOString():null,due_at:f.student.due_at};f.student.reports=f.student.reports.filter(x=>x.week_start!==p.week_start).concat(r);}
+        if(a==="milestone"){f.student.milestones.find(x=>x.id===p.id).completed_at=p.completed?new Date().toISOString():null;}
+        return {data:{ok:true},error:null};
+       }
+      }
+
       if(name==="portal_major_quiz_progress"){const rows=database().major_quiz_attempts||[];const m=new Map();for(const a of rows)m.set(a.question_id,a);return {data:[...m.values()],error:null};}
       if(name==="portal_major_quiz_submit"){
        const d=database(),rows=d.major_quiz_attempts||[],correct_index=springKeys[args.p_question_id];

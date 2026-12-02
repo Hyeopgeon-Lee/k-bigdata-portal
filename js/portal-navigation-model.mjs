@@ -1,4 +1,4 @@
-import {categories, services, portalNavLinks} from './services.js?v=20261202-spring-quiz-2';
+import {categories, services, portalNavLinks} from './services.js?v=20261203-competition-1';
 
 export const shellVersion = '20261112-page-intro-2';
 export const portalPages = {
@@ -26,6 +26,7 @@ export const portalPages = {
   jobs: {title:'IT 직무 가이드', group:'career', eyebrow:'IT CAREERS', description:'직무별 핵심 역량을 확인하세요.'},
   resume: {title:'자기소개서 작성 가이드', group:'career', eyebrow:'COVER LETTER GUIDE', description:'실제 경험과 행동을 근거로 지원 직무에 적합한 이유를 보여주는 자기소개서를 작성하세요.'},
   recruit: {title:'추천 채용공고', group:'career', eyebrow:'JOB OPENINGS', description:'학과 추천 채용공고'},
+  competition: {title:"공모전 관리",group:"project",eyebrow:"PROJECT & GROWTH",description:"팀 구성, 주간보고 및 공모전 일정을 확인하세요.",locked:true},
   'project-guide': {title:'기술보다 문제에서 시작하세요', group:'project', eyebrow:'PROJECT GUIDE', description:'실제 사용자의 문제를 발견하고 소프트웨어 서비스로 해결하는 프로젝트를 설계하세요.'},
   schedule: {title:'학과 주요 일정', group:'campus', eyebrow:'DEPARTMENT SCHEDULE', description:'학과 일정을 확인하세요.', headingId:'schedule-title'},
   room: {title:'프로젝트실 예약', group:'campus', eyebrow:'PROJECT ROOM · STUDENT BOOKING', description:'8318호·8319호 예약', locked:true},

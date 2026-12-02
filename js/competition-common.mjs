@@ -1,0 +1,33 @@
+import {esc,table,cards,panel,tag,url} from './ready-common.mjs?v=20261201-cleanup-2';
+export {esc,table,cards,panel,tag,url};
+export const today=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
+export const shift=(d,n)=>{const date=new Date(d+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+n);return date.toISOString().slice(0,10)};
+export const monday=d=>shift(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
+export const year=()=>Number(today().slice(0,4))-(today().slice(5,7)<'03'?1:0);
+export const weekList=(c,end=c.ends_on,start=c.starts_on)=>{const w=[];for(let d=monday(start);d<=monday(end)&&w.length<55;d=shift(d,7))w.push(d);return w.reverse()};
+export const weekLabel=w=>w+' ~ '+shift(w,6);
+export const dateTime=v=>v?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+export const check=(v)=>v?'checked':'';
+export const selected=(a,b)=>String(a)===String(b)?'selected':'';
+export const opt=(a,b,v)=>'<option value="'+esc(a)+'" '+selected(a,v)+'>'+esc(b)+'</option>';
+export const options=(rows,value)=>rows.map(([a,b])=>opt(a,b,value)).join('');
+export const competitionSelect=(d)=>'<label>공모전<select id="competition-select">'+options((d.competitions||[]).map(c=>[c.id,c.academic_year+'학년도 · '+c.name]),d.selected?.id)+'</select></label>';
+export const field=(label,name,value='',type='text',attrs='')=>'<label>'+esc(label)+'<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" '+attrs+'></label>';
+export const area=(label,name,value='',max=3000)=>'<label class="competition-wide">'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" rows="3">'+esc(value)+'</textarea></label>';
+export const button=(label,attrs='',secondary=false)=>'<button type="button" '+(secondary?'class="ready-secondary" ':'')+attrs+'>'+esc(label)+'</button>';
+export const badge=(label,kind='normal')=>'<span class="competition-badge" data-kind="'+kind+'">'+esc(label)+'</span>';
+export const reportState=r=>!r?.submitted_at?(r?'임시저장':'미제출'):r.reviewed_at?'검토 완료':Date.parse(r.submitted_at)>Date.parse(r.due_at)?'지각 제출':'제출 완료';
+export const reportBadge=r=>badge(reportState(r),r?.submitted_at?'good':'warn');
+export const rate=(a,b)=>b?Math.round(100*a/b):0;
+export const bar=(n,label,kind='')=>'<div class="competition-meter '+kind+'" role="progressbar" aria-label="'+esc(label)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+n+'"><i style="width:'+Math.min(100,Math.max(0,n))+'%"></i></div>';
+export const safeLink=v=>url(v);
+export const cycleStatus={draft:'준비 중',active:'운영 중',closed:'종료'};
+export const mailStatus={sending:'확인 대기',sent:'발송 성공',failed:'실패',uncertain:'결과 불명',skipped:'발송 제외'};
+export const reportBody=r=>[['이번 주 수행 내용',r.work],['개발 결과 및 성과',r.outcome],['문제점 및 지원 요청',r.blockers],['다음 주 수행 계획',r.next_plan],['교수자 피드백',r.feedback]].map(([label,v])=>'<div class="competition-report-text"><strong>'+label+'</strong><p>'+esc(v||'—')+'</p></div>').join('')+(r.evidence_url?'<p>작업 증빙: '+safeLink(r.evidence_url)+'</p>':'');
+export async function rpc(name,payload={}){const {data,error}=await window.portalSupabaseClient.rpc(name,payload);if(error)throw error;return data}
+const errors={ADMIN_NOT_AUTHORIZED:'관리자 권한이 필요합니다.',LOGIN_REQUIRED:'로그인 정보가 만료되었습니다.',READ_ONLY:'현재 조회만 가능합니다.',TEAM_COMPOSITION:'1학년 3~4명, 2학년 1~2명, 전체 4~5명과 팀장 1명을 지정해 주세요.',STUDENT_NOT_ELIGIBLE:'승인된 재학생만 배정할 수 있습니다.',ALREADY_ASSIGNED:'이미 다른 팀에 배정된 학생이 있습니다.',DATE_CONFLICT:'공모전 운영 기간과 일정을 확인해 주세요.',START_LOCKED:'팀원이 배정된 이후 시작일은 변경할 수 없습니다.',DEADLINE_LOCKED:'보고서가 등록된 운영 연도의 마감 기준은 변경할 수 없습니다.',INVALID_WEEK:'해당 주차는 이용할 수 없습니다.',REQUIRED_FIELDS:'수행 내용, 결과 및 다음 주 계획을 입력해 주세요.',ALREADY_SUBMITTED:'이미 제출 완료한 보고서입니다.',NOT_TEAM_MEMBER:'현재 공모전 팀원이 아닙니다.',NOT_FOUND:'요청한 항목을 찾을 수 없습니다.'};
+export const errorText=e=>errors[e?.message]||(e?.code==='23505'?'이미 등록된 항목입니다.':e?.code==='23514'||e?.code==='23502'?'입력값과 날짜 범위를 확인해 주세요.':'처리하지 못했습니다. 입력값과 네트워크 상태를 확인해 주세요.');
+export function setNotice(text='',error=false){const node=document.querySelector('#competition-status');if(node){node.textContent=text;node.hidden=!text;node.dataset.error=String(error)}}
+export const formActions=(label='저장')=>'<div class="competition-wide competition-actions"><button type="submit">'+esc(label)+'</button>'+button('취소','data-close-form',true)+'</div>';
+export const makeForm=(action,body,id='')=>'<form class="ready-form competition-form" data-action="'+action+'"><input type="hidden" name="id" value="'+esc(id)+'">'+body+formActions()+'</form>';
+export const empty=message=>'<p class="ready-muted competition-empty">'+esc(message)+'</p>';

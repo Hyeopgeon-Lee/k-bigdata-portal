@@ -1,4 +1,4 @@
-import {initPortalShell} from "./portal-shell.js?v=20261203-portal-ops-2";
+import {initPortalShell} from "./portal-shell.js?v=20261203-competition-1";
 
 initPortalShell().catch(error=>{
  console.error("Portal shell initialization failed",error);
