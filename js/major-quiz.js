@@ -12,7 +12,7 @@ const weeks=[...new Set(questions.map(q=>q.week))].sort((a,b)=>a-b);
 const root=$("#bank-content"),status=$("#bank-status");
 const records=new Map(),drafts=new Map(),retries=new Set();
 let current=null,queue=[],index=0,view="bank",active=false;
-const label=q=>q.number+"번 · "+q.week+"주차";
+const label=q=>q.number+"번";
 const isCorrect=(q,a)=>a===q.correct_index;
 const latest=q=>records.get(q.id);
 function grade(){
@@ -91,7 +91,7 @@ function renderChoices(q,selected,revealed=false){
 function renderQuestion(){
  const q=current,answer=latest(q),revealed=records.has(q.id)&&!retries.has(q.id),selected=revealed?answer:drafts.get(q.id);
  root.innerHTML='<article class="bank-solve">'+quizNavigation({count:(index+1)+" / "+queue.length,listAction:"back",jumpAction:"answer-jump"})+
- quizHeading({title:"스프링 "+q.number+"번",titleId:"solve-title",badges:["전공퀴즈","스프링",q.week+"주차"],actions:[
+ quizHeading({title:"스프링 "+q.number+"번",titleId:"solve-title",badges:["전공퀴즈","스프링"],actions:[
  {label:"문제 공유",tone:"share",action:"share-problem",ariaLabel:"현재 문제 공유"},
  {label:"링크 복사",tone:"copy",action:"copy-problem-link",ariaLabel:"현재 문제 링크 복사"},
  {label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 스프링 문제 오류 신고"}]})+
