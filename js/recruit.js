@@ -188,7 +188,7 @@ function renderJobs(){
     return;
   }
   root.innerHTML = filtered.map(job => {
-    const applyUrl = "https://apply.k-bigdata.kr/register.html?job=" + encodeURIComponent(job.id);
+    const applyUrl = "apply.html?mode=register&job=" + encodeURIComponent(job.id);
     return '<article class="recruit-card" id="recruit-'+esc(job.id)+'" tabindex="-1">'+
       '<div class="recruit-card-head"><div class="recruit-status-badges"><span class="badge ' + (isUnverified(job) ? 'recruit-pending">정보 확인 필요' : 'recruit-open">채용중') + '</span>'+(isSoon(job)?'<span class="badge recruit-soon">마감 임박</span>':'')+(isNew(job)?'<span class="badge recruit-new">NEW</span>':'')+'</div><span class="recruit-site">'+esc(job.site)+'</span></div>'+
       '<h2>'+esc(job.company)+'</h2>'+
@@ -200,7 +200,7 @@ function renderJobs(){
       (!job.title && !job.position ? '<p>'+(isUnverified(job) ? '기업명·모집요건·마감일을 채용공고 원문에서 확인하세요.' : '지원직무와 상세 모집요건은 실제 채용공고에서 확인하세요.')+'</p>' : '')+
       '<div class="recruit-actions">'+
         '<a class="button button-secondary" href="'+esc(job.url)+'" target="_blank" rel="noopener noreferrer">채용공고 보기 ↗</a>'+
-        '<a class="button button-primary" href="'+esc(isUnverified(job) ? "https://apply.k-bigdata.kr/register.html" : applyUrl)+'">'+(isUnverified(job) ? "공고 확인 후 등록 →" : "지원현황 등록 →")+'</a>'+
+        '<a class="button button-primary" href="'+esc(isUnverified(job) ? "apply.html?mode=register" : applyUrl)+'">'+(isUnverified(job) ? "공고 확인 후 등록 →" : "지원현황 등록 →")+'</a>'+
         '<button type="button" class="button button-secondary recruit-share-button" data-share-job="'+esc(job.id)+'" aria-label="'+esc(job.company+' '+(job.title || job.position || '채용공고')+' 공유하기')+'">↗ 공고 공유하기</button>'+
         '<span class="recruit-share-status" role="status" aria-live="polite"></span>'+
       '</div>'+
