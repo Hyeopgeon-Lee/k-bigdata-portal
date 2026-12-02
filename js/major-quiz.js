@@ -66,17 +66,19 @@ function landing(){
  hideBrowser();$("#spring").hidden=true;$("#major-subjects").hidden=false;$("#spring-subject").removeAttribute("aria-current");updateNav();
 }
 const browser=createQuestionBrowser({
- title:"전체 문제",questions,category:q=>String(q.week).padStart(2,"0"),categoryLabel:w=>Number(w)+"주차",
+ title:"전체 문제",questions,category:()=>"",categoryLabel:()=>"",initialCategory:"",preferInitialCategory:true,
  describe:q=>q.number+"번 · "+q.stem.slice(0,85),
- searchText:q=>[q.number+"번",q.id,q.week+"주차",q.stem,...q.options].join(" "),
+ searchText:q=>[q.number+"번",q.id,q.stem,...q.options].join(" "),
  metaText:q=>label(q)+" · 스프링",
  progressFor:q=>records.has(q.id)?{kind:"done",text:isCorrect(q,latest(q))?"풀이 완료 · 정답":"풀이 완료 · 오답"}:{kind:"unseen",text:"미풀이"},
  openQuestion(q,items){openQuestion(q,items);},
- navigation:{canNavigate:()=>view!=="mock",onReturn(){if(active)renderBank(true);},onForward(q,items){if(active)openQuestion(q,items);}}
+ navigation:{canNavigate:()=>view!=="mock",onRestore(state){if(state.selected)browser.selectCategory("");},onReturn(){if(active)renderBank(true);},onForward(q,items){if(active)openQuestion(q,items);}}
 });
 const browserSection=$(".question-browser");
 browserSection.querySelector(".qb-progress-hint").hidden=true;
-browserSection.querySelector(".qb-categories").setAttribute("aria-label","강의 주차");
+// The Spring bank has no category/week search. Keep the shared keyword and progress filters.
+const categoryControl=browserSection.querySelector(".qb-categories");
+categoryControl.replaceChildren();categoryControl.hidden=true;
 browserSection.before($("#spring-quiz-nav"));
 function openQuestion(q,items=queue){
  if(!q)return;
