@@ -5,14 +5,14 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {portalPages,groups,navigationItems,shellVersion} from '../js/portal-navigation-model.mjs';
 import {renderHeader,renderServiceNavigation,renderToolbar,renderPageIntro} from '../scripts/portal-shell-template.mjs';
+import {versions} from '../scripts/asset-versioning.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=file=>readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
 const discover=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.name.startsWith('.')||['node_modules','ui-screenshots','test-results','alumni','admin','supabase'].includes(entry.name)?[]:entry.isDirectory()?discover(path.join(dir,entry.name)):entry.name.endsWith('.html')?[path.relative(root,path.join(dir,entry.name)).replaceAll('\\','/')]:[]);
 const files=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html','qr.html'].includes(file)).sort();
-const matchNavigationVersion=/const navigationScriptVersion='([^']+)'/.exec(read('scripts/build-portal-shell.mjs'));
-assert.ok(matchNavigationVersion,'the generated shell declares a navigation script version');
-const navigationScriptVersion=matchNavigationVersion[1];
+const navigationScriptVersion=versions['js/portal-navigation.js'];
+assert.ok(navigationScriptVersion,'the version registry declares the navigation script version');
 assert.equal(files.length,Object.keys(portalPages).filter(id=>id!=='teacher-learning').length,'all discovered HTML pages must have an explicit page identity');
 assert.equal(new Set(navigationItems.map(item=>item.id)).size,navigationItems.length,'unique service IDs');
 assert.equal(groups.length,4,'preserve the four portal areas');
@@ -47,6 +47,8 @@ const generated=spawnSync(process.execPath,['scripts/build-portal-shell.mjs','--
 assert.equal(generated.status,0,generated.stderr||generated.stdout);
 const runtime=read('js/portal-navigation.js');
 assert.match(runtime,/portalNavigationReady/,'repeat initialization guard');
+assert.match(runtime,/explicitAuth/,'do not initialize auth twice on explicit module pages');
+assert.match(runtime,/!explicitAuth\)import\(/,'skip dynamic auth import when one is declared');
 assert.match(runtime,/Escape/,'keyboard menu exit');
 assert.match(runtime,/hashchange/,'home anchor current location stays accurate');
 console.log('PASS: '+files.length+' HTML pages use the current generated shell, unique shared assets, preserved menu groups and current-service identity.');
