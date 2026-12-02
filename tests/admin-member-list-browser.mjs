@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {approvedStudent} from './fixtures/approved-student.mjs';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
@@ -30,22 +30,52 @@ try{
   await list.first().getByRole('button',{name:'상세보기'}).click();await page.locator('#user-profile-form').waitFor();
   assert.ok(await page.locator('#user-profile-form input[name=email]').isVisible());
   await page.locator('#users-back').click();await list.first().waitFor();assert.equal((await calls('admin_user_list')).length,1);
-  await page.locator('#users-search').fill('');assert.equal(await list.count(),0);assert.equal((await calls('admin_user_list')).length,1);
+  // Reproduce the reported case: previously queried user rows are still visible.
+  assert.equal(await list.count(),1);
   await page.locator('#users-transfers').click();await transfer.first().waitFor();
+  assert.match(page.url(),/view=transfers/);
+  assert.equal(await page.locator('#users-query-form,#users-table,#users-kpis,#users-stats-panel,.admin-grade-panel').count(),0,'only transfer workspace exists');
+  assert.equal((await calls('admin_user_list')).length,0);
+  assert.equal(await page.locator('.admin-intro h1').innerText(),'대학교 편입 현황');
   assert.equal((await calls('admin_university_transfers')).length,1);
   assert.equal((await calls('admin_university_transfers'))[0].args.p_cohort,'second');
   assert.equal(await page.locator('#transfer-report-filter select[name=cohort]').inputValue(),'second');
   assert.equal(await transfer.count(),2);
   const tg=await geometry('#transfer-report-table .admin-member-table tbody tr');assert.ok(tg.body<=tg.width+1);await page.locator('#users-transfer-panel').screenshot({path:out+'/transfer-'+width+'.png'});assert.ok(tg.rows.every(h=>h<=116),JSON.stringify(tg));assert.ok(tg.buttons);
-  if([390,1280].includes(width))await page.locator('#users-transfer-panel').screenshot({path:out+'/transfer-'+width+'.png'});
+  await page.locator('#admin-accounts-workspace').screenshot({path:out+'/transfer-workspace-'+width+'.png'});
+  const styles=await page.evaluate(()=>{
+   const capture=selector=>{const el=document.querySelector(selector),s=getComputedStyle(el),r=el.getBoundingClientRect();return {font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,lineHeight:s.lineHeight,color:s.color,background:s.backgroundColor,border:s.borderRadius,padding:s.padding,width:r.width,height:r.height};};
+   return {viewport:innerWidth,body:document.documentElement.scrollWidth,userSearch:!!document.querySelector('#users-query-form'),transfer:capture('#users-transfer-panel'),button:capture('#transfer-report-filter button'),heading:capture('#admin-accounts-workspace h2'),detail:capture('#transfer-report-table .users-detail-btn')};
+  });
+  writeFileSync(out+'/transfer-workspace-'+width+'.json',JSON.stringify(styles,null,2));
   await page.locator('#transfer-report-filter select[name=cohort]').selectOption('graduated');assert.equal(await transfer.count(),0);assert.equal((await calls('admin_university_transfers')).length,1);
   await page.locator('#transfer-report-filter button[type=submit]').click();await transfer.first().waitFor();
   assert.equal(await transfer.count(),1);assert.match(await transfer.first().innerText(),/졸업생 테스트/);
   await transfer.first().getByRole('button',{name:'상세보기'}).click();await page.getByRole('heading',{name:'대학교 편입 정보'}).waitFor();
+  assert.equal(await page.locator('.users-tabs,#users-query-form,#users-table').count(),0);
+  assert.match(page.url(),/view=transfers.*user=/);assert.equal((await calls('admin_user_detail')).length,0);
   await page.locator('#users-back').click();await transfer.first().waitFor();
   assert.equal(await page.locator('#transfer-report-filter select[name=cohort]').inputValue(),'graduated');
   assert.equal((await calls('admin_university_transfers')).length,3,'detail read only; no new report query on back');
-  assert.equal((await calls('admin_user_list')).length,1);
+  assert.equal((await calls('admin_user_list')).length,0);
+  assert.equal(await page.locator('#users-query-form,#users-table').count(),0);
+  await page.reload();await transfer.first().waitFor();
+  assert.equal((await calls('admin_university_transfers')).length,1);
+  assert.equal((await calls('admin_university_transfers'))[0].args.p_cohort,'second');
+  assert.equal(await page.locator('#users-query-form,#users-table').count(),0);
+  await page.getByRole('link',{name:'← 통합 사용자 관리'}).click();await page.locator('#users-query').waitFor();
+  assert.equal(await page.locator('#users-transfer-panel,#users-stats-panel').count(),0);
+  assert.equal((await calls('admin_user_list')).length,0);
+  await page.locator('#users-stats').click();
+  await page.locator('#users-stats-panel .admin-chart').waitFor();
+  assert.match(page.url(),/view=statistics/);
+  assert.equal(await page.locator('#users-query-form,#users-table,#users-transfer-panel').count(),0);
+  const statCalls=(await calls('admin_user_list')).length;
+  await page.locator('[data-admin-grade="2"]').click();
+  assert.equal((await calls('admin_user_list')).length,statCalls);
+  assert.equal(await page.locator('#users-stats-panel .admin-chart').count(),0);
+  await page.locator('#statistics-query').click();await page.locator('#users-stats-panel .admin-chart').waitFor();
+  await page.locator('#admin-accounts-workspace').screenshot({path:out+'/statistics-workspace-'+width+'.png'});
   assert.deepEqual(errors,[]);
   await page.goto(base+'/admin/accounts.html?view=approvals');await page.locator('#portal-approval-query').waitFor();
   assert.equal((await calls('admin_pending_signup_requests')).length,0);
@@ -56,8 +86,20 @@ try{
   assert.ok(await page.locator('.admin-member-row:visible').first().getByRole('button',{name:'승인 및 이메일 발송'}).isVisible());
   await page.locator('.admin-member-row:visible summary').first().click();
   if([390,1280].includes(width))await page.locator('#portal-approval-list').screenshot({path:out+'/approval-'+width+'.png'});
-  await page.locator('[data-admin-grade="2"]').click();assert.equal(await page.locator('.admin-member-row').count(),0);assert.equal((await calls('admin_pending_signup_requests')).length,1);
+  await page.locator('[data-admin-grade="1"]').click();assert.equal(await page.locator('.admin-member-row').count(),0);assert.equal((await calls('admin_pending_signup_requests')).length,1);
   console.log('PASS',width,JSON.stringify({accounts:g,transfer:tg}));
   await ctx.close();
  }
+ const denied=await browser.newContext({viewport:{width:390,height:900}});
+ await approvedStudent(denied,{academic_year:2},false,false,false);
+ const page=await denied.newPage();
+ for(const view of ['transfers','statistics']){
+  await page.goto(base+'/admin/accounts.html?view='+view);
+  await page.locator('#admin-denied').waitFor({state:'visible'});
+  assert.equal(await page.locator('#admin-secure').isVisible(),false);
+  assert.equal(await page.locator('#users-transfer-panel,#users-stats-panel').count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.__memberReadCalls||[]),[]);
+ }
+ await denied.close();
+ console.log('PASS non-admin directly accessing both new views denied');
 }finally{await browser.close()}

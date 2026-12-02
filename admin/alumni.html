@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../alumni/css/jobs.css?v=20261201-cleanup-2">
 <link rel="stylesheet" href="css/alumni.css?v=20261201-cleanup-2">
 <link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/member-list.css?v=20261203-member-list-1"></head>
-<body data-admin-module="alumni.js" data-admin-module-version="20261203-member-list-1" data-admin-page="alumni">
+<body data-admin-module="alumni.js" data-admin-module-version="20261203-menu-isolation-1" data-admin-page="alumni">
 <p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
 <header class="admin-header site-header">
   <div class="admin-header-inner header-inner">
@@ -30,7 +30,7 @@
       <div id="admin-overview-counts" class="alumni-overview-counts" aria-live="polite"></div>
       <div id="admin-overview-content" class="alumni-overview-grid" aria-live="polite"></div>
     </section>
-    <div class="admin-create-actions" aria-label="관리자 직접 등록"><button id="show-admin-job-form" type="button">채용공고 직접 등록</button><button id="show-admin-news-form" class="button--secondary" type="button">동문소식 직접 등록</button></div>
+    <div class="admin-create-actions" hidden aria-label="관리자 직접 등록"><button id="show-admin-job-form" type="button">채용공고 직접 등록</button><button id="show-admin-news-form" class="button--secondary" type="button">동문소식 직접 등록</button></div>
     <section id="admin-job-create" class="panel admin-create-panel" hidden>
       <div class="admin-create-heading"><div><h2>채용공고 직접 등록</h2></div><button type="button" class="button--ghost" data-close-create>닫기</button></div>
       <form id="admin-job-form"><div class="form-grid">
@@ -53,7 +53,7 @@
         <div class="field field--full"><label for="admin-news-url">외부 안내 URL</label><input id="admin-news-url" name="external_url" type="url" inputmode="url" placeholder="https://"></div><div class="field field--full"><label for="admin-news-content">내용 *</label><textarea id="admin-news-content" name="content" maxlength="2000" rows="7" required></textarea></div>
       </div><p class="hint">게시와 메일 발송은 별도입니다. 게시 후 발송 대상을 확인하고 발송하세요.</p><div class="actions"><button type="submit">동문소식 게시</button><button type="button" class="button--ghost" data-close-create>취소</button></div></form>
     </section>
-    <section class="panel" id="admin-filter-panel" aria-labelledby="admin-search-heading">
+    <section class="panel" id="admin-filter-panel" hidden aria-labelledby="admin-search-heading">
       <h2 id="admin-search-heading" class="alumni-section-title">졸업생 검색</h2>
       <p id="admin-search-hint" class="alumni-search-hint">검색 버튼을 누르면 졸업생 목록과 통계가 표시됩니다. 조건을 입력하지 않으면 전체 졸업생을 검색합니다.</p>
       <form id="admin-search-form">
@@ -74,7 +74,7 @@
         <div class="actions alumni-search-actions"><button id="admin-refresh" type="submit">졸업생 검색</button><button id="admin-reset-search" class="button--secondary" type="button">조건 초기화</button></div>
       </form>
     </section>
-    <div class="actions admin-utilities" aria-label="메일 관리"><button id="send-consent-invites" class="button--secondary" type="button">채용메일 수신 설정 안내</button><button id="send-news-consent-invites" class="button--secondary" type="button">동문소식 수신 설정 안내</button><button id="run-job-digest" class="button--secondary" type="button">채용정보 발송 관리</button></div>
+    <div class="actions admin-utilities" aria-label="메일 관리"><button id="send-consent-invites" hidden class="button--secondary" type="button">채용메일 수신 설정 안내</button><button id="send-news-consent-invites" hidden class="button--secondary" type="button">동문소식 수신 설정 안내</button><button id="run-job-digest" class="button--secondary" type="button">채용정보 발송 관리</button></div>
     <dialog id="admin-content-dialog" class="admin-work-dialog" aria-labelledby="admin-content-title">
       <div class="review-dialog-head"><div class="review-dialog-heading"><span>CONTENT REVIEW</span><h2 id="admin-content-title">등록 내용 확인</h2></div><button id="admin-close-content" type="button" class="button--ghost" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>닫기</button></div>
       <div id="admin-content-detail"></div>

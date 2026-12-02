@@ -61,6 +61,12 @@ assert.ok(overview.indexOf("승인 대기 소식")<overview.indexOf("최신 공�
 assert.ok(overview.includes("회사 &lt;테스트&gt;"));
 assert.match(node("#admin-overview-counts").innerHTML,/data-overview-count="news">1건/);
 assert.match(node("#admin-overview-counts").innerHTML,/data-overview-count="jobs">1건/);
+assert.equal(node("#admin-filter-panel").hidden,true);
+assert.equal(node(".admin-create-actions").hidden,true);
+assert.equal(node("#send-consent-invites").hidden,true);
+tab("alumni").onclick();await flush();
+assert.equal(node("#admin-filter-panel").hidden,false);
+assert.equal(node("#send-consent-invites").hidden,false);
 change("#admin-year","2025");change("#admin-query","테스트");
 await flush();assert.equal(rpcCalls.length,0);
 submit();await flush();
@@ -130,5 +136,6 @@ change("#admin-mail-to","2026-11-24");assert.match(node("#admin-summary").textCo
 node("#admin-reset-search").onclick();change("#admin-query","대학원");assert.match(history(),/대학원 합격/);assert.doesNotMatch(history(),/채용 공고/);
 node("#admin-reset-search").onclick();tab("news").onclick();await flush();
 assert.equal(node("#admin-mail-log-filters").hidden,true);assert.equal(node("#admin-year-field").hidden,false);
+assert.equal(node("#show-admin-job-form").hidden,true);assert.equal(node("#show-admin-news-form").hidden,false);assert.equal(node(".admin-utilities").hidden,true);
 assert.equal(apiCalls.filter(x=>x.action==="adminNewsSendMail"||x.action==="adminJobSendMail").length,0);
 console.log("PASS: mail history date groups, missing dates, KST boundary, default expansion, numeric totals, status/kind/date/title filters, reset, and no send side effect");
