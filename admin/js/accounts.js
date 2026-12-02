@@ -4,6 +4,7 @@ const client=window.portalSupabaseClient;
 if(window.portalAdminAllowed!==true||!client)throw Error("ADMIN_SESSION_REQUIRED");
 const root=document.getElementById("admin-accounts-workspace");
 const isAdmin=true;
+const isOwner=window.portalVerifiedContext?.isOwner===true;
 const $=selector=>root.querySelector(selector);
 const status=message=>{const node=$("#portal-auth-status");if(node)node.textContent=message;};
 function card(title,inner){
@@ -14,7 +15,7 @@ function card(title,inner){
 }
 function renderAccount(){location.href="index.html";}
 async function renderWithdrawnDeletion(member){
-  if(!isAdmin||member.enrollment_status!=="withdrawn"||member.signup_type==="alumni"){renderAdmin();return;}
+  if(!isOwner||member.enrollment_status!=="withdrawn"||member.signup_type==="alumni"){renderAdmin();return;}
   card("자퇴 학생 영구 삭제",
     '<p class="portal-auth-lead">삭제 대상과 연결된 학습·예약·요청 데이터를 확인합니다. 삭제한 계정은 복구할 수 없습니다.</p>'+
     '<p id="portal-delete-member" class="portal-delete-member"></p>'+
@@ -144,7 +145,7 @@ async function renderApprovalRequests(){
     '<section class="signup-admin-mail-settings" aria-labelledby="signup-admin-mail-title">'+
       '<div class="signup-admin-mail-copy"><strong id="signup-admin-mail-title">신규 가입 관리자 알림 메일</strong>'+
       '<p>이메일 인증 완료 후 승인 대기자가 등록되면 관리자에게 메일을 보냅니다.</p>'+
-      '<small>수신: hglee67@kopo.ac.kr</small><small id="signup-admin-mail-status" role="status">발송 설정 확인 중…</small></div>'+
+      '<small id="signup-admin-mail-recipients">수신 대상 확인 중</small><small id="signup-admin-mail-status" role="status">발송 설정 확인 중…</small></div>'+
       '<label class="signup-admin-mail-control" for="signup-admin-mail-toggle">'+
         '<input type="checkbox" id="signup-admin-mail-toggle" role="switch" disabled aria-label="신규 가입 관리자 알림 메일 발송">'+
         '<span class="signup-admin-mail-track" aria-hidden="true"></span>'+
@@ -172,9 +173,11 @@ async function renderApprovalRequests(){
     mailState.textContent="확인 실패";
   }else{
     displayMailSetting(mailSettings.enabled===true);
-    mailToggle.disabled=false;
+    mailToggle.disabled=!isOwner;
+    $("#signup-admin-mail-recipients").textContent="수신: "+(mailSettings.recipients?.join(", ")||"등록된 수신자 없음");
   }
   mailToggle.addEventListener("change",async()=>{
+    if(!isOwner)return;
     const desired=mailToggle.checked;
     mailToggle.disabled=true;mailState.textContent="저장 중";
     mailStatus.textContent="알림 설정을 저장하고 있습니다.";
@@ -293,7 +296,7 @@ async function renderApprovalRequests(){
 
 // The unified directory keeps the existing approval and explicit permanent-deletion flows.
 async function renderAdmin(){
-  await import("./unified-users.mjs?v=20261203-member-list-1").then(mod=>mod.renderUnifiedUsers({
+  await import("./unified-users.mjs?v=20261203-faculty-1").then(mod=>mod.renderUnifiedUsers({
     client,root,card,status,renderAccount,approvePortalMember,retryApprovalEmail,renderWithdrawnDeletion
   }));
 }
