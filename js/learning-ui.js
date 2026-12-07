@@ -1,6 +1,6 @@
 import {initPortalShell} from "./portal-shell.js?v=20261203-interview-1";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
-import {services} from "./services.js?v=20261207-quiz-direct-1";
+import {services} from "./services.js?v=20261207-quiz-filter-1";
 
 let certifications=[],certificationPaths=[],renderCertificateCard=null,renderCertificateDetail=null;
 let jobs=[],jobComparisons=[],jobGuidance={},jobGroups=[],jobLearningDocs=null;

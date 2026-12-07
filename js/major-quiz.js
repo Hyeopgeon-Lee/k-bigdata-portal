@@ -7,11 +7,17 @@ import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer} from "./quiz
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const button=(action,label,attrs="",cls="button button-secondary")=>'<button type="button" class="'+cls+'" data-action="'+action+'" '+attrs+'>'+esc(label)+'</button>';
-const subject=location.hash==="#spring"?"spring":(location.hash==="#bigdata"||new URLSearchParams(location.search).get("id")?.startsWith("BIGDATA-"))?"bigdata":"spring";
-const subjectLabel=subject==="bigdata"?"빅데이터 처리 기술":"스프링";
-const subjectHash="#"+subject;
-const questions=(subject==="bigdata"?bigdataQuestions:springQuestions).map((q,i)=>({...q,number:i+1}));
+const subjects=[{value:"spring",label:"스프링",questions:springQuestions},{value:"bigdata",label:"빅데이터 처리 기술",questions:bigdataQuestions}];
+const subjectNames=new Map(subjects.map(s=>[s.value,s.label]));
+const questions=subjects.flatMap(s=>s.questions.map((q,i)=>({...q,subject:s.value,subjectLabel:s.label,number:i+1})));
 const byId=new Map(questions.map(q=>[q.id,q]));
+const validSubject=value=>subjectNames.has(value)?value:"";
+const hashSubject=()=>validSubject(location.hash.slice(1));
+const directQuestion=byId.get(new URLSearchParams(location.search).get("id"));
+const savedSubject=history.state?.questionBrowser?.additional;
+let selectedSubject=hashSubject()||(savedSubject!==undefined?validSubject(savedSubject):directQuestion?.subject||"");
+if(directQuestion&&selectedSubject&&selectedSubject!==directQuestion.subject)selectedSubject=directQuestion.subject;
+const scopedQuestions=()=>selectedSubject?questions.filter(q=>q.subject===selectedSubject):questions;
 const root=$("#bank-content"),status=$("#bank-status");
 const records=new Map(),results=new Map(),drafts=new Map(),retries=new Set(),attemptIds=new Map();
 const db=window.portalSupabaseClient,profile=window.portalVerifiedContext?.profile;
@@ -21,10 +27,10 @@ const preview=window.portalVerifiedContext?.isAdmin===true&&window.portalLearnin
 const canSolve=()=>!loadFailed&&(writable||preview);
 let saving=null,openedAt=0,loadFailed=false;
 async function loadProgress(){
- const {data,error}=await db.rpc("portal_major_quiz_progress",{p_subject:subject});
- if(error||!Array.isArray(data))throw error||Error("INVALID_PROGRESS");
+ const responses=await Promise.all(subjects.map(async s=>({subject:s.value,...await db.rpc("portal_major_quiz_progress",{p_subject:s.value})})));
+ if(responses.some(r=>r.error||!Array.isArray(r.data)))throw Error("INVALID_PROGRESS");
  records.clear();results.clear();
- for(const r of data){if(byId.has(r.question_id)){records.set(r.question_id,r.selected_index);results.set(r.question_id,r.correct);}}
+ for(const response of responses)for(const r of response.data){if(byId.get(r.question_id)?.subject===response.subject){records.set(r.question_id,r.selected_index);results.set(r.question_id,r.correct);}}
 }
 
 let current=null,queue=[],index=0,view="bank",active=false;
@@ -46,7 +52,7 @@ async function grade(){
  const submit=$("#submit-answer");if(submit)submit.disabled=true;
  saving=(async()=>{
   try{
-   const {data,error}=await db.rpc("portal_major_quiz_submit",{p_subject:subject,p_question_id:q.id,p_selected:selected,p_elapsed:elapsed,p_attempt_id:token});
+   const {data,error}=await db.rpc("portal_major_quiz_submit",{p_subject:q.subject,p_question_id:q.id,p_selected:selected,p_elapsed:elapsed,p_attempt_id:token});
    if(error||data?.question_id!==q.id||typeof data.correct!=="boolean")throw error||Error("INVALID_RESULT");
    if(data.correct_index!==q.correct_index)throw Error("QUESTION_VERSION_MISMATCH");
    records.set(q.id,data.selected_index);results.set(q.id,data.correct);drafts.delete(q.id);retries.delete(q.id);attemptIds.delete(q.id);
@@ -60,7 +66,7 @@ async function grade(){
 }
 
 function pathname(id){
- const url=new URL(location.href);url.hash=subjectHash;
+ const url=new URL(location.href);url.hash=selectedSubject?"#"+selectedSubject:"";
  if(id)url.searchParams.set("id",id);else{url.searchParams.delete("id");url.searchParams.delete("share");}
  return url;
 }
@@ -82,7 +88,7 @@ async function resetDetail(){
 }
 async function renderBank(restore=false){
  if(!await grade())return;current=null;queue=[];index=0;view="bank";status.textContent="";root.innerHTML="";
- $("#spring").hidden=true;updateNav();browser.show(restore);
+ $("#spring").hidden=true;updateNav();history.replaceState(history.state,"",pathname(null));browser.show(restore);
 }
 async function renderView(next){
  if(!await resetDetail())return;hideBrowser();view=next;$("#spring").hidden=false;status.textContent="";updateNav();
@@ -92,34 +98,53 @@ async function renderView(next){
  window.scrollTo(0,0);
 }
 function activate(){
- active=true;if(location.hash!==subjectHash){const url=new URL(location.href);url.hash=subjectHash;history.replaceState(history.state,"",url);}
- const id=new URLSearchParams(location.search).get("id");
- if(id&&byId.has(id)){if(!browser.resume(id))openQuestion(byId.get(id),questions);}
+ active=true;history.replaceState(history.state,"",pathname(directQuestion?.id));
+ if(directQuestion){if(!browser.resume(directQuestion.id))openQuestion(directQuestion,scopedQuestions());}
  else renderBank();
 }
-$("#spring").setAttribute("aria-label",subjectLabel+" 문제풀이");
+$("#spring").setAttribute("aria-label","전공퀴즈 문제풀이");
 const browser=createQuestionBrowser({
  title:"전체 문제",questions,category:()=>"",categoryLabel:()=>"",initialCategory:"",preferInitialCategory:true,
+ additionalFilter:{label:"과목별 필터",options:subjects.map(s=>({value:s.value,label:s.label})),matches:(q,s)=>q.subject===s},
  describe:q=>q.number+"번 · "+q.stem.slice(0,85),
- searchText:q=>[q.number+"번",q.id,q.stem,...q.options].join(" "),
- metaText:q=>label(q)+" · "+subjectLabel,
- progressFor:q=>records.has(q.id)?{kind:"done",text:isCorrect(q,latest(q))?"풀이 완료 · 정답":"풀이 완료 · 오답"}:{kind:"unseen",text:"미풀이"},
+ searchText:q=>[q.number+"번",q.id,q.subjectLabel,q.stem,...q.options].join(" "),
+ metaText:q=>label(q)+" · "+q.subjectLabel,
+ progressFor:q=>loadFailed?{kind:"unknown",text:"기록 확인 불가"}:records.has(q.id)?{kind:"done",text:isCorrect(q,latest(q))?"풀이 완료 · 정답":"풀이 완료 · 오답"}:{kind:"unseen",text:"미풀이"},
  openQuestion(q,items){openQuestion(q,items);},
- navigation:{onRestore(state){if(state.selected)browser.selectCategory("");},onReturn(){if(active)renderBank(true);},onForward(q,items){if(active)openQuestion(q,items);}}
+ navigation:{onRestore(state){selectedSubject=validSubject(state.additional??hashSubject());if(state.selected)browser.selectCategory("");},onReturn(){if(active)renderBank(true);},onForward(q,items,kind){if(active){view=kind==="review"?"wrong":"bank";openQuestion(q,items);}}}
 });
 const browserSection=$(".question-browser");
 browserSection.querySelector(".qb-progress-hint").hidden=true;
-// The Spring bank has no category/week search. Keep the shared keyword and progress filters.
+// The one subject selector reuses the written exam's shared dropdown; no week/category chips.
 const categoryControl=browserSection.querySelector(".qb-categories");
 categoryControl.replaceChildren();categoryControl.hidden=true;
 browserSection.before($("#spring-quiz-nav"));
+const subjectSelect=browserSection.querySelector("#qb-additional-select");
+function syncSubject(next){
+ selectedSubject=validSubject(next);
+ if(active)history.replaceState(history.state,"",pathname(current?.id));
+ if(view==="wrong"&&!current)renderWrong();
+ if(view==="progress"&&!current)renderProgress();
+}
+subjectSelect.addEventListener("change",()=>syncSubject(subjectSelect.value));
+if(subjectSelect.value!==selectedSubject){subjectSelect.value=selectedSubject;subjectSelect.dispatchEvent(new Event("change",{bubbles:true}));}
+function viewSubjectFilter(){
+ return '<div class="qb-additional-filter"><label for="major-view-subject">과목별 필터</label><select id="major-view-subject">'+
+ [{value:"",label:"전체 과목"},...subjects].map(s=>'<option value="'+esc(s.value)+'" '+(s.value===selectedSubject?'selected':'')+'>'+esc(s.label)+'</option>').join("")+'</select></div>';
+}
+root.addEventListener("change",event=>{
+ if(event.target.id!=="major-view-subject"||saving)return;
+ subjectSelect.value=validSubject(event.target.value);
+ subjectSelect.dispatchEvent(new Event("change",{bubbles:true}));
+ $("#major-view-subject")?.focus({preventScroll:true});
+});
 async function openQuestion(q,items=queue){
- if(!q||!await grade())return;queue=items.length?items:questions;index=queue.findIndex(x=>x.id===q.id);
+ if(!q||!await grade())return;queue=items.length?items:scopedQuestions();index=queue.findIndex(x=>x.id===q.id);
  if(index<0){queue=[q];index=0;}
  current=q;openedAt=Date.now();browser.enterDetail(q.id,queue,view==="wrong"?"review":"bank");hideBrowser();$("#spring").hidden=false;
  updateNav();renderQuestion();$("#solve-title").focus({preventScroll:true});window.scrollTo(0,0);
 }
-function shareUrl(q){const url=pathname(q.id);url.searchParams.set("share","1");return url.href;}
+function shareUrl(q){const url=pathname(q.id);url.hash="#"+q.subject;url.searchParams.set("share","1");return url.href;}
 function reportUrl(q){const url=new URL("help.html",location.href);url.searchParams.set("source","major-quiz");url.searchParams.set("id",q.id);return url.href;}
 function renderChoices(q,selected,revealed=false){
  return q.options.map((choice,i)=>'<button type="button" class="ncp-choice written-choice'+(selected===i?" is-selected":"")+(revealed&&i===q.correct_index?" is-answer":"")+(revealed&&i===selected&&i!==q.correct_index?" is-mismatch":"")+'" data-answer-index="'+i+'" aria-pressed="'+(i===selected)+'" '+(revealed||!canSolve()?"disabled":"")+'><span class="written-choice-num">'+(i+1)+'</span><span>'+esc(choice)+'</span></button>').join("");
@@ -127,10 +152,10 @@ function renderChoices(q,selected,revealed=false){
 function renderQuestion(){
  const q=current,answer=latest(q),revealed=records.has(q.id)&&!retries.has(q.id),selected=revealed?answer:drafts.get(q.id);
  root.innerHTML='<article class="bank-solve">'+quizNavigation({count:(index+1)+" / "+queue.length,listAction:"back",jumpAction:"answer-jump"})+
- quizHeading({title:subjectLabel+" "+q.number+"번",titleId:"solve-title",badges:["전공퀴즈",subjectLabel],actions:[
+ quizHeading({title:q.subjectLabel+" "+q.number+"번",titleId:"solve-title",badges:["전공퀴즈",q.subjectLabel],actions:[
  {label:"문제 공유",tone:"share",action:"share-problem",ariaLabel:"현재 문제 공유"},
  {label:"링크 복사",tone:"copy",action:"copy-problem-link",ariaLabel:"현재 문제 링크 복사"},
- {label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 "+subjectLabel+" 문제 오류 신고"}]})+
+ {label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 "+q.subjectLabel+" 문제 오류 신고"}]})+
  '<p id="share-status" class="share-status" role="status" aria-live="polite"></p><p class="solve-question">'+esc(q.stem)+'</p>'+
  '<form id="answer-form" class="quiz-answer"><label>내가 생각한 정답</label><div class="ncp-options written-options" role="group" aria-label="정답 선택">'+renderChoices(q,selected,revealed)+'</div>'+
  '<div class="quiz-solve-actions" role="group" aria-label="정답 확인"><button type="submit" class="study-open quiz-solve-action quiz-solve-action--answer" id="submit-answer" '+(revealed||selected===undefined||!canSolve()?"disabled":"")+'>정답 확인</button></div></form>'+
@@ -140,24 +165,26 @@ function renderQuestion(){
  $("#answer-form").addEventListener("submit",async event=>{event.preventDefault();if(revealed||!drafts.has(q.id)||saving)return;if(await grade()){renderQuestion();$("#result-heading")?.focus();}});
 }
 function renderWrong(){
- const wrong=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));
- root.innerHTML='<section class="wrong-dashboard"><header class="wrong-heading"><div><h2>오답노트</h2><p>저장된 오답을 다시 풀 수 있습니다.</p></div></header>'+
+ if(loadFailed){root.innerHTML='<section class="wrong-dashboard"><h2>오답노트</h2>'+viewSubjectFilter()+'<p role="status">학습 기록을 확인할 수 없습니다.</p></section>';return;}
+ const wrong=scopedQuestions().filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));
+ root.innerHTML='<section class="wrong-dashboard"><header class="wrong-heading"><div><h2>오답노트</h2><p>저장된 오답을 다시 풀 수 있습니다.</p></div></header>'+viewSubjectFilter()+
  '<div class="written-kpis"><article><small>미해결 오답</small><strong>'+wrong.length+'문항</strong></article></div>'+
- (wrong.length?((canSolve()?button("review-wrong","오답 다시 풀기","","button button-primary"):""))+'<div class="bank-card-grid">'+wrong.map(q=>'<article class="bank-card"><div class="bank-badges"><span class="badge">'+label(q)+'</span></div><h2>'+esc(q.stem)+'</h2>'+button("wrong-open","문제 풀기",'data-id="'+q.id+'"')+'</article>').join("")+'</div>':'<div class="bank-empty"><h3>오답 문제가 없습니다.</h3></div>')+'</section>';
+ (wrong.length?((canSolve()?button("review-wrong","오답 다시 풀기","","button button-primary"):""))+'<div class="bank-card-grid">'+wrong.map(q=>'<article class="bank-card"><div class="bank-badges"><span class="badge">'+esc(q.subjectLabel)+' · '+label(q)+'</span></div><h2>'+esc(q.stem)+'</h2>'+button("wrong-open","문제 풀기",'data-id="'+q.id+'"')+'</article>').join("")+'</div>':'<div class="bank-empty"><h3>오답 문제가 없습니다.</h3></div>')+'</section>';
 }
 function renderProgress(){
- const solved=questions.filter(q=>records.has(q.id)),correct=solved.filter(q=>isCorrect(q,latest(q))).length;
+ if(loadFailed){root.innerHTML='<section class="written-dashboard"><h2>학습현황</h2>'+viewSubjectFilter()+'<p role="status">학습 기록을 확인할 수 없습니다.</p></section>';return;}
+ const scope=scopedQuestions(),solved=scope.filter(q=>records.has(q.id)),correct=solved.filter(q=>isCorrect(q,latest(q))).length;
  const kpi=(t,n)=>'<article><small>'+t+'</small><strong>'+n+'</strong></article>';
- root.innerHTML='<section class="written-dashboard"><h2>학습현황</h2><p>'+(preview?"현재 페이지에서만 유지되는 검토 기록입니다.":"계정에 저장된 전체 풀이 기록입니다.")+'</p>'+
- '<div class="written-kpis">'+kpi("풀이 문항",solved.length+" / "+questions.length)+kpi("정답",correct+"문항")+kpi("오답",solved.length-correct+"문항")+kpi("정답률",solved.length?Math.round(correct/solved.length*100)+"%":"—")+'</div>'+
- '<progress value="'+solved.length+'" max="'+questions.length+'" aria-label="전체 풀이 진도"></progress>'+
- (canSolve()?button("reset","전체 다시 풀기"):"")+'</section>';
+ root.innerHTML='<section class="written-dashboard"><h2>학습현황</h2><p>'+(preview?"현재 페이지에서만 유지되는 검토 기록입니다.":"계정에 저장된 풀이 기록입니다.")+'</p>'+viewSubjectFilter()+
+ '<div class="written-kpis">'+kpi("풀이 문항",solved.length+" / "+scope.length)+kpi("정답",correct+"문항")+kpi("오답",solved.length-correct+"문항")+kpi("정답률",solved.length?Math.round(correct/solved.length*100)+"%":"—")+'</div>'+
+ '<progress value="'+solved.length+'" max="'+scope.length+'" aria-label="전체 풀이 진도"></progress>'+
+ (canSolve()?button("reset",selectedSubject?"이 과목 다시 풀기":"전체 다시 풀기"):"")+'</section>';
 
 }
 async function copy(value){if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}const input=document.createElement("textarea");input.value=value;input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();const ok=document.execCommand("copy");input.remove();if(!ok)throw Error("copy");}
 async function share(shareProblem){
- const q=current,url=shareUrl(q),message=subjectLabel+" "+label(q)+"\n"+q.stem+"\n"+url;
- try{if(shareProblem&&navigator.share){try{await navigator.share({title:subjectLabel+" "+label(q),text:q.stem,url});return;}catch(e){if(e.name==="AbortError")return;}}await copy(shareProblem?message:url);if($("#share-status"))$("#share-status").textContent="복사했습니다.";}catch{if($("#share-status"))$("#share-status").textContent="복사에 실패했습니다.";}
+ const q=current,url=shareUrl(q),message=q.subjectLabel+" "+label(q)+"\n"+q.stem+"\n"+url;
+ try{if(shareProblem&&navigator.share){try{await navigator.share({title:q.subjectLabel+" "+label(q),text:q.stem,url});return;}catch(e){if(e.name==="AbortError")return;}}await copy(shareProblem?message:url);if($("#share-status"))$("#share-status").textContent="복사했습니다.";}catch{if($("#share-status"))$("#share-status").textContent="복사에 실패했습니다.";}
 }
 root.addEventListener("click",async event=>{
  const el=event.target.closest("[data-action],[data-answer-index]");if(!el||el.disabled||saving)return;
@@ -170,17 +197,22 @@ root.addEventListener("click",async event=>{
  if(name==="previous"||name==="next"){const target=index+(name==="next"?1:-1);if(queue[target])openQuestion(queue[target]);else if(name==="next"){if(await grade())browser.returnToList();}return;}
  if(name==="retry"&&canSolve()){retries.add(current.id);drafts.delete(current.id);attemptIds.delete(current.id);openedAt=Date.now();renderQuestion();$("#solve-title").focus();return;}
  if(name==="copy-problem-link"||name==="share-problem"){void share(name==="share-problem");return;}
- if((name==="review-wrong"||name==="wrong-open")&&canSolve()){const items=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));const q=name==="wrong-open"?byId.get(el.dataset.id):items[0];if(q){for(const item of items){retries.add(item.id);drafts.delete(item.id);}openQuestion(q,items);}return;}
- if(name==="reset"&&canSolve()&&confirm(preview?"전체 문제를 다시 검토할까요?":"기존 학습 기록을 보존하고 전체 문제를 다시 풀까요?")){drafts.clear();attemptIds.clear();for(const q of questions)retries.add(q.id);await renderBank();}
+ if((name==="review-wrong"||name==="wrong-open")&&canSolve()){const items=scopedQuestions().filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));const q=name==="wrong-open"?byId.get(el.dataset.id):items[0];if(q){for(const item of items){retries.add(item.id);drafts.delete(item.id);}openQuestion(q,items);}return;}
+ if(name==="reset"&&canSolve()&&confirm(preview?"선택한 과목의 문제를 다시 검토할까요?":"기존 학습 기록을 보존하고 선택 범위의 문제를 다시 풀까요?")){for(const q of scopedQuestions()){drafts.delete(q.id);attemptIds.delete(q.id);retries.add(q.id);}await renderBank();}
 });
 document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>b.addEventListener("click",async()=>{
  if(saving)return;
  if(b.dataset.view==="bank"&&current){if(await grade())browser.returnToList();}else await renderView(b.dataset.view);
 }));
-window.addEventListener("hashchange",()=>{if(["","#spring","#bigdata"].includes(location.hash)&&location.hash!==subjectHash)location.reload();});
-$("#major-quiz-title").textContent="전공퀴즈 · "+subjectLabel;
-document.title="전공퀴즈 · "+subjectLabel+" | K-BigData Service Portal";
-document.querySelectorAll(".portal-service-nav [data-nav-id=major-quiz],.portal-service-nav [data-nav-id=major-quiz-bigdata]").forEach(link=>{if(link.dataset.navId===(subject==="bigdata"?"major-quiz-bigdata":"major-quiz"))link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");});
+// Old subject links remain valid; browser Back/Forward restores the shared filter state.
+window.addEventListener("hashchange",async()=>{
+ const next=hashSubject();
+ if(!["","#spring","#bigdata"].includes(location.hash)||next===selectedSubject)return;
+ if(!await grade()){history.replaceState(history.state,"",pathname(current?.id));return;}
+ current=null;view="bank";browser.clearDetail();
+ subjectSelect.value=next;subjectSelect.dispatchEvent(new Event("change",{bubbles:true}));
+ await renderBank();
+});
 if(!preview){try{await loadProgress();}catch{loadFailed=true;}}
 if(preview||(!writable&&!loadFailed)){
  const notice=document.createElement("p");notice.className="container bank-status";notice.setAttribute("role","status");

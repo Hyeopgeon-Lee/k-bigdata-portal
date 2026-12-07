@@ -107,21 +107,21 @@ async function inspect(path,width,variant,role){
    await textarea.fill('테스트 입력');await textarea.fill('');await textarea.blur();
   }
   const comparisons={};
-  // The subject selection screen has been replaced by two direct menu links.
-  // Retain the actual screenshot/overflow check, then compare the unchanged
-  // components with only that intentional navigation change normalized.
-  const newQuizLink=page.locator('.portal-nav-other a[data-nav-id="major-quiz-bigdata"]');
-  const springQuizLink=page.locator('.portal-nav-other a[data-nav-id="major-quiz"]');
+  // Normalize only the intentional removal of the previous separate subject link.
+  // Preserve the real screenshots and overflow checks for both versions.
+  const oldQuizLink=page.locator('.portal-nav-other a[data-nav-id="major-quiz-bigdata"]');
+  const quizLink=page.locator('.portal-nav-other a[data-nav-id="major-quiz"]');
   let quizNavOriginal=null;
-  if(variant==='after'&&await newQuizLink.count()){
-   assert.equal(await newQuizLink.count(),1);
-   assert.equal(await springQuizLink.count(),1);
-   assert.equal(await springQuizLink.getAttribute('href'),'major-quiz.html#spring');
-   assert.equal(await newQuizLink.getAttribute('href'),'major-quiz.html#bigdata');
-   assert.ok(snapshot.scroll<=snapshot.viewport+1,'subject menu fits viewport');
-   quizNavOriginal=await springQuizLink.textContent();
-   await newQuizLink.evaluate(el=>el.style.setProperty('display','none','important'));
-   await springQuizLink.evaluate(el=>el.textContent='전공퀴즈');
+  if(variant==='after'&&await quizLink.count()){
+   assert.equal(await quizLink.count(),1);
+   assert.equal(await oldQuizLink.count(),0);
+   assert.equal(await quizLink.getAttribute('href'),'major-quiz.html');
+  }
+  if(variant==='before'&&await oldQuizLink.count()){
+   assert.equal(await oldQuizLink.count(),1);
+   quizNavOriginal=await quizLink.textContent();
+   await oldQuizLink.evaluate(el=>el.style.setProperty('display','none','important'));
+   await quizLink.evaluate(el=>el.textContent='전공퀴즈');
    comparisons.quizNav=await capture();
   }
   if(path==='my-learning.html'&&variant==='after'){
@@ -161,10 +161,10 @@ async function inspect(path,width,variant,role){
    }
   }
   if(quizNavOriginal!==null){
-   await newQuizLink.evaluate(el=>el.style.removeProperty('display'));
-   await springQuizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
+   await oldQuizLink.evaluate(el=>el.style.removeProperty('display'));
+   await quizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
   }
-  return {...snapshot,comparisons,errors,path:page.url().split('/').slice(3).join('/')};
+  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));

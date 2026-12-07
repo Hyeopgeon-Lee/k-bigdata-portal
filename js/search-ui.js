@@ -1,5 +1,5 @@
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
-import {isExternal} from "./services.js?v=20261207-quiz-direct-1";
+import {isExternal} from "./services.js?v=20261207-quiz-filter-1";
 
 const esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 

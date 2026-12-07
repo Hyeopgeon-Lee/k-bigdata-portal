@@ -15,11 +15,29 @@ try {
  for(const width of [360,390,768,1280,1440]){
  const c=await browser.newContext({viewport:{width,height:900}});await approvedStudent(c,{academic_year:2});
  const p=await c.newPage();await p.goto(base+'/services.html');
- await p.locator('.directory-catalog .service-card[href="major-quiz.html#bigdata"]').click();
+ await p.locator('.directory-catalog .service-card[href="major-quiz.html"]').waitFor();
+ assert.equal(await p.locator('.directory-catalog .service-card[href="major-quiz.html"]').count(),1);
+ await p.locator('.directory-catalog .service-card[href="major-quiz.html"]').click();
+ await p.locator('.qb-list li button').first().waitFor();
+ assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'101문제');
+ // The unfiltered queue crosses subjects without reloading or using the wrong grading bank.
+ if(width===1280){
+  await p.locator('.study-page-nav [data-page="4"]').last().click();
+  await p.locator('.qb-list li button').first().click();
+  assert.equal(await p.locator('.solve-question').textContent(),s[40].stem);
+  await p.locator('[data-action=next]').click();
+  assert.equal(await p.locator('.solve-question').textContent(),b[0].stem);
+  assert.deepEqual(await p.locator('.quiz-badges .quiz-badge').allTextContents(),['전공퀴즈','빅데이터 처리 기술']);
+  await p.locator('.quiz-nav-list').click();
+  await p.locator('.qb-list li button').first().waitFor();
+  assert.equal(await p.locator('#qb-additional-select').inputValue(),'');
+  assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'101문제');
+ }
+ await p.locator('#qb-additional-select').selectOption('bigdata');
  await p.locator('.qb-list li button').first().waitFor();
  assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'60문제');
  assert.equal(await p.locator('#major-subjects').count(),0);
- assert.equal(await p.locator('#major-quiz-title').textContent(),'전공퀴즈 · 빅데이터 처리 기술');
+ assert.equal(await p.locator('#major-quiz-title').textContent(),'전공퀴즈');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.qb-list li button').first().click();
  assert.equal(await p.locator('.solve-question').textContent(),b[0].stem);
@@ -31,6 +49,31 @@ try {
  await p.locator('.portal-nav-more summary').click();
  await p.locator('.portal-nav-other a[data-nav-id=major-quiz]').click();
  await p.locator('.qb-list li button').first().waitFor();
+ assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'101문제');
+ await p.locator('#qb-additional-select').selectOption('spring');
+ assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'41문제');
+ await p.locator('.qb-list li button').first().click();
+ await p.locator('.written-choice').nth((s[0].correct_index+1)%4).click();
+ await p.locator('#submit-answer').click();
+ await p.locator('#result-heading').waitFor();
+ // The same account's two subjects use their original RPC scope and aggregate correctly.
+ await p.locator('#spring-quiz-nav [data-view=progress]').click();
+ assert.equal(await p.locator('.written-kpis article strong').first().textContent(),'1 / 41');
+ await p.locator('#major-view-subject').selectOption('bigdata');
+ assert.equal(await p.locator('.written-kpis article strong').first().textContent(),'1 / 60');
+ await p.locator('#major-view-subject').selectOption('');
+ assert.equal(await p.locator('.written-kpis article strong').first().textContent(),'2 / 101');
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')).major_quiz_attempts.map(r=>[r.subject,r.question_id,r.correct])),[['bigdata',b[0].id,true],['spring',s[0].id,false]]);
+
+ await p.locator('#spring-quiz-nav [data-view=wrong]').click();
+ assert.equal(await p.locator('.bank-card').count(),1);
+ assert.equal(await p.locator('.bank-card h2').textContent(),s[0].stem);
+ await p.locator('#major-view-subject').selectOption('bigdata');
+ assert.equal(await p.locator('.bank-card').count(),0);
+ await p.locator('#major-view-subject').selectOption('spring');
+ assert.equal(await p.locator('.bank-card').count(),1);
+ await p.locator('#spring-quiz-nav [data-view=bank]').click();
+ assert.equal(await p.locator('#qb-additional-select').inputValue(),'spring');
  assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'41문제');
  // Direct link reproduces the reported problem, not just the first question.
  await p.goto(base+'/major-quiz.html?id=BIGDATA-012#bigdata');
@@ -43,6 +86,20 @@ try {
  assert.match(await p.locator('#answer-result').innerText(),/정답입니다/);
  assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')).major_quiz_attempts.some(r=>r.subject==='bigdata'&&r.question_id==='BIGDATA-012'&&r.correct)));
  await c.close();
+ if(width===1280){
+  const favorites=await browser.newContext({viewport:{width,height:900}});await approvedStudent(favorites,{academic_year:2});
+  const favoritePage=await favorites.newPage();await favoritePage.goto(base+'/services.html');
+  await favoritePage.locator('.directory-catalog .service-card[href="major-quiz.html"]').waitFor();
+  await favoritePage.evaluate(()=>{const key='__qa_supabase_storage_v2',db=JSON.parse(localStorage.getItem(key)||'{}');db.user_favorites=[{user_id:'fixture',service_id:'major-quiz-bigdata',created_at:new Date().toISOString()}];db.user_recent_services=[{user_id:'fixture',service_id:'major-quiz-bigdata',last_opened_at:new Date().toISOString()}];localStorage.setItem(key,JSON.stringify(db));});
+  await favoritePage.reload();
+  await favoritePage.waitForFunction(()=>document.querySelector('.directory-favorite-button[data-favorite="major-quiz"]')?.getAttribute('aria-pressed')==='true');
+  assert.equal(await favoritePage.locator('#directory-favorites-list a[href="major-quiz.html"]').count(),1);
+  await favoritePage.locator('.directory-favorite-button[data-favorite="major-quiz"]').click();
+  await favoritePage.waitForFunction(()=>!JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')).user_favorites.some(r=>r.service_id==='major-quiz-bigdata'||r.service_id==='major-quiz'));
+  await favoritePage.reload();
+  await favoritePage.waitForFunction(()=>document.querySelector('.directory-favorite-button[data-favorite="major-quiz"]')?.getAttribute('aria-pressed')==='false');
+  await favorites.close();
+ }
  const admin=await browser.newContext({viewport:{width,height:900}});
  await approvedStudent(admin,{signup_type:'staff',academic_year:null},false,true);
  const review=await admin.newPage();

@@ -39,8 +39,8 @@ try{
   assert.ok((await page.locator('#directory-status').innerText()).includes('개 서비스'));
   await page.locator('#directory-clear').click();
   assert.equal(await page.locator('.directory-service-tile:visible').count(),services.filter(s=>s.id!=='apply').length,'search reset preserves first-year application access policy '+width);
-  assert.equal(await page.locator('.directory-service-tile:visible a[href="major-quiz.html#spring"]').count(),1,'Spring direct link '+width);
-  assert.equal(await page.locator('.directory-service-tile:visible a[href="major-quiz.html#bigdata"]').count(),1,'Big Data direct link '+width);
+  assert.equal(await page.locator('.directory-service-tile:visible a[href="major-quiz.html"]').count(),1,'one subject-filtered quiz service '+width);
+  assert.equal(await page.locator('.directory-service-tile a[href^="major-quiz.html#"]').count(),0,'no split quiz services '+width);
   const directoryWidth=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
   assert.ok(directoryWidth<=2,'directory has no horizontal overflow at '+width+': '+directoryWidth);
   assert.deepEqual(errors,[], 'no page exceptions at '+width);

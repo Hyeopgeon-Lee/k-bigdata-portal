@@ -1,4 +1,4 @@
-import {services} from "./services.js?v=20261207-quiz-direct-1";
+import {services} from "./services.js?v=20261207-quiz-filter-1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));
 const state={favorites:[],recent:[]};
@@ -12,7 +12,8 @@ const authorized=()=>globalThis.portalLearning?.read===true&&Date.now()<globalTh
 const canWrite=()=>authorized()&&globalThis.portalLearning?.write===true;
 const client=()=>globalThis.portalSupabaseClient;
 const notify=()=>window.dispatchEvent(new Event("portal-personal-updated"));
-function validList(items,limit){return [...new Set((items||[]).filter(id=>validIds.has(id)))].slice(0,limit);}
+const canonicalServiceId=id=>id==="major-quiz-bigdata"?"major-quiz":id;
+function validList(items,limit){return [...new Set((items||[]).map(canonicalServiceId).filter(id=>validIds.has(id)))].slice(0,limit);}
 async function load(force=false){
  if(!authorized()||!client()||!identity())return;
  const owner=identity();useIdentity(owner);
@@ -20,8 +21,8 @@ async function load(force=false){
  if(loaded&&!force)return;
  const promise=(async()=>{
   const [favs,recent]=await Promise.all([
-   client().from("user_favorites").select("service_id").eq("user_id",owner).order("created_at",{ascending:false}).limit(12),
-   client().from("user_recent_services").select("service_id").eq("user_id",owner).order("last_opened_at",{ascending:false}).limit(8)
+   client().from("user_favorites").select("service_id").eq("user_id",owner).order("created_at",{ascending:false}).limit(13),
+   client().from("user_recent_services").select("service_id").eq("user_id",owner).order("last_opened_at",{ascending:false}).limit(9)
   ]);
   if(favs.error||recent.error)throw favs.error||recent.error;
   if(identity()!==owner||userId!==owner||!authorized())return;
@@ -47,7 +48,7 @@ export function toggleFavorite(id){
  writeQueue=writeQueue.then(async()=>{
   if(!canWrite()||identity()!==owner)return;
   const response=already
-   ? await client().from("user_favorites").delete().eq("user_id",owner).eq("service_id",id)
+   ? await client().from("user_favorites").delete().eq("user_id",owner).in("service_id",id==="major-quiz"?["major-quiz","major-quiz-bigdata"]:[id])
    : await client().from("user_favorites").upsert({user_id:owner,service_id:id,created_at:new Date().toISOString()},{onConflict:"user_id,service_id"});
   if(response.error)throw response.error;
  }).catch(async error=>{console.error("Favorite update failed",error);await load(true);window.dispatchEvent(new Event("portal-personal-error"));});
@@ -59,8 +60,7 @@ function matchService(raw){
   if(!["https:","http:"].includes(url.protocol))return null;
   return services.find(service=>{
    const dest=new URL(service.url,location.origin);
-   const hash=url.hash||(/\/major-quiz\.html$/.test(url.pathname)?(url.searchParams.get("id")?.startsWith("BIGDATA-")?"#bigdata":"#spring"):"");
-   return url.origin===dest.origin&&(!dest.hash||dest.hash===hash)&&(url.pathname===dest.pathname||(dest.origin!==location.origin&&url.pathname.startsWith(dest.pathname.endsWith("/")?dest.pathname:dest.pathname+"/")));
+   return url.origin===dest.origin&&(!dest.hash||dest.hash===url.hash)&&(url.pathname===dest.pathname||(dest.origin!==location.origin&&url.pathname.startsWith(dest.pathname.endsWith("/")?dest.pathname:dest.pathname+"/")));
   })||null;
  }catch{return null;}
 }
