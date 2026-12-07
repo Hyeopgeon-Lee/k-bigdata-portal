@@ -126,7 +126,7 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem("qaPasswordChanged")),"yes");
  await login();await destination("/help.html");
  await signed(false);await go("/qr.html?service=alumni");await waitLogin();
- await page.getByRole("button",{name:"회원가입"}).click();
+ await page.getByRole("button",{name:"회원가입",exact:true}).click();
  await page.locator('input[name=signup_type][value=alumni]').check();
  await page.locator('input[name=graduation_year]').fill("2025");
  await page.locator('input[name=full_name]').fill("테스트 졸업생");

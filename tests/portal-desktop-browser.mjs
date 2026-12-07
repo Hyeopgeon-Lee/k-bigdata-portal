@@ -107,6 +107,23 @@ async function inspect(path,width,variant,role){
    await textarea.fill('테스트 입력');await textarea.fill('');await textarea.blur();
   }
   const comparisons={};
+  // The subject selection screen has been replaced by two direct menu links.
+  // Retain the actual screenshot/overflow check, then compare the unchanged
+  // components with only that intentional navigation change normalized.
+  const newQuizLink=page.locator('.portal-nav-other a[data-nav-id="major-quiz-bigdata"]');
+  const springQuizLink=page.locator('.portal-nav-other a[data-nav-id="major-quiz"]');
+  let quizNavOriginal=null;
+  if(variant==='after'&&await newQuizLink.count()){
+   assert.equal(await newQuizLink.count(),1);
+   assert.equal(await springQuizLink.count(),1);
+   assert.equal(await springQuizLink.getAttribute('href'),'major-quiz.html#spring');
+   assert.equal(await newQuizLink.getAttribute('href'),'major-quiz.html#bigdata');
+   assert.ok(snapshot.scroll<=snapshot.viewport+1,'subject menu fits viewport');
+   quizNavOriginal=await springQuizLink.textContent();
+   await newQuizLink.evaluate(el=>el.style.setProperty('display','none','important'));
+   await springQuizLink.evaluate(el=>el.textContent='전공퀴즈');
+   comparisons.quizNav=await capture();
+  }
   if(path==='my-learning.html'&&variant==='after'){
    const panels=[['c',C_HEADING],['java',JAVA_HEADING],['sql',SQL_HEADING]];
    const sqlProgress=page.locator('#learn-subjects .learn-progress-item').filter({has:page.locator('progress[aria-label="SQL 진도"]')});
@@ -142,6 +159,10 @@ async function inspect(path,width,variant,role){
     await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
     if(keys.includes('sql'))await sqlProgress.evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
    }
+  }
+  if(quizNavOriginal!==null){
+   await newQuizLink.evaluate(el=>el.style.removeProperty('display'));
+   await springQuizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
   }
   return {...snapshot,comparisons,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
@@ -183,7 +204,7 @@ async function run(c){
     assert.ok(after.headings.includes(JAVA_HEADING),'Java summary present');
     assert.ok(after.headings.includes(SQL_HEADING),'new SQL summary present');
    }
-   const comparable=added.length?after.comparisons[added.join(',')]:after;
+   const comparable=added.length?after.comparisons[added.join(',')]:(after.comparisons.quizNav||after);
    assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional language summaries');
    assert.deepEqual(comparable.headings,before.headings,'original headings preserved');
    if(mobile){

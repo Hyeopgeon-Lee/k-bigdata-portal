@@ -92,14 +92,10 @@ async function renderView(next){
  window.scrollTo(0,0);
 }
 function activate(){
- active=true;if(location.hash!==subjectHash){const url=new URL(location.href);url.hash=subjectHash;history.replaceState(history.state,"",url);}$("#major-subjects").hidden=true;$("#"+subject+"-subject").setAttribute("aria-current","true");
+ active=true;if(location.hash!==subjectHash){const url=new URL(location.href);url.hash=subjectHash;history.replaceState(history.state,"",url);}
  const id=new URLSearchParams(location.search).get("id");
  if(id&&byId.has(id)){if(!browser.resume(id))openQuestion(byId.get(id),questions);}
  else renderBank();
-}
-async function landing(){
- if(!await grade())return;active=false;current=null;queue=[];index=0;view="bank";
- hideBrowser();$("#spring").hidden=true;$("#major-subjects").hidden=false;$("#"+subject+"-subject").removeAttribute("aria-current");updateNav();
 }
 $("#spring").setAttribute("aria-label",subjectLabel+" 문제풀이");
 const browser=createQuestionBrowser({
@@ -181,14 +177,16 @@ document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>b.addEventL
  if(saving)return;
  if(b.dataset.view==="bank"&&current){if(await grade())browser.returnToList();}else await renderView(b.dataset.view);
 }));
-$("#"+subject+"-subject").addEventListener("click",e=>{e.preventDefault();if(location.hash!==subjectHash){location.hash=subject;}else activate();});
-window.addEventListener("hashchange",()=>{if(["#spring","#bigdata"].includes(location.hash)&&location.hash!==subjectHash){location.reload();return;}if(location.hash===subjectHash){if(!active)activate();}else if(active)landing();});
+window.addEventListener("hashchange",()=>{if(["","#spring","#bigdata"].includes(location.hash)&&location.hash!==subjectHash)location.reload();});
+$("#major-quiz-title").textContent="전공퀴즈 · "+subjectLabel;
+document.title="전공퀴즈 · "+subjectLabel+" | K-BigData Service Portal";
+document.querySelectorAll(".portal-service-nav [data-nav-id=major-quiz],.portal-service-nav [data-nav-id=major-quiz-bigdata]").forEach(link=>{if(link.dataset.navId===(subject==="bigdata"?"major-quiz-bigdata":"major-quiz"))link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");});
 if(!preview){try{await loadProgress();}catch{loadFailed=true;}}
 if(preview||(!writable&&!loadFailed)){
  const notice=document.createElement("p");notice.className="container bank-status";notice.setAttribute("role","status");
  notice.textContent=preview?"관리자 검토 모드 · 보기 선택과 정답 확인이 가능하며 학생 학습 기록에 저장되지 않습니다.":"조회 전용 계정입니다. 재학생 계정에서 문제를 풀 수 있습니다.";
- $("#major-subjects").before(notice);
+ $("#spring-quiz-nav").before(notice);
 }
-if(location.hash===subjectHash||new URLSearchParams(location.search).has("id"))await activate();else await landing();
-if(loadFailed){const alert=document.createElement("p");alert.setAttribute("role","alert");alert.className="bank-status";alert.textContent="학습 기록을 불러오지 못했습니다. 새로고침하여 다시 연결해 주세요.";document.querySelector("#major-subjects").before(alert);}
+await activate();
+if(loadFailed){const alert=document.createElement("p");alert.setAttribute("role","alert");alert.className="bank-status";alert.textContent="학습 기록을 불러오지 못했습니다. 새로고침하여 다시 연결해 주세요.";$("#spring-quiz-nav").before(alert);}
 initPortalShell().catch(error=>console.error("Major quiz portal initialization failed",error));
