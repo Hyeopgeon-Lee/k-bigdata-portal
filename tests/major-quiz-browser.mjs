@@ -31,7 +31,7 @@ function parity(a,b,selectors){
   if(sel!=='.written-common-nav .button'&&!sel.includes('quiz-title')&&!sel.includes('quiz-badge'))assert.ok(Math.abs(a[sel].width-b[sel].width)<=2,"width parity "+sel+" "+a[sel].width+"/"+b[sel].width);
  }
 }
-const listSelectors=['.written-common-nav','.written-common-nav .button','.question-browser','.qb-controls','.qb-search input','.qb-list','.qb-list li button'];
+const listSelectors=['.written-common-nav','.written-common-nav .button','.question-browser','.qb-controls','.qb-search input','.qb-additional-filter select','.qb-list','.qb-list li button'];
 const detailSelectors=['.bank-solve','.quiz-navigation','.quiz-nav-list','.quiz-nav-jump','.quiz-heading','.quiz-title','.quiz-badge','.quiz-actions','.quiz-action--share','.quiz-answer','.written-choice','.written-choice-num'];
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 const noOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
@@ -54,6 +54,14 @@ try{
   await page.goto(base+'/major-quiz.html');
   await page.locator('.qb-list li button').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#major-subjects').count(),0);
+  assert.equal(new URL(page.url()).hash,'');
+  assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'101문제');
+  const subjectFilter=page.locator('#qb-additional-select');
+  assert.deepEqual(await subjectFilter.locator('option').allTextContents(),['전체 과목','스프링','빅데이터 처리 기술']);
+  assert.equal(await subjectFilter.inputValue(),'');
+  await subjectFilter.selectOption('bigdata');
+  assert.equal(await page.locator('.qb-list header [role=status]').textContent(),'60문제');
+  await subjectFilter.selectOption('spring');
   assert.equal(new URL(page.url()).hash,'#spring');
   const tabs=page.locator('#spring-quiz-nav [data-view]');
   assert.deepEqual(await tabs.allTextContents(),['전체 문제','오답노트','학습현황']);
@@ -135,7 +143,7 @@ try{
   assert.ok(!/주차/.test(await page.locator('#bank-content').innerText()));
   await page.locator('#spring-quiz-nav [data-view=wrong]').click();
   assert.equal(await page.locator('.bank-card h2').textContent(),springQuestions[1].stem);
-  assert.equal(await page.locator('.bank-card .bank-badges').innerText(),'2번');
+  assert.equal(await page.locator('.bank-card .bank-badges').innerText(),'스프링 · 2번');
   await page.locator('[data-action=review-wrong]').click();
   await page.locator('.written-choice').nth(springQuestions[1].correct_index).click();
   await page.locator('#submit-answer').click();
