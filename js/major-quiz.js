@@ -16,6 +16,9 @@ const root=$("#bank-content"),status=$("#bank-status");
 const records=new Map(),results=new Map(),drafts=new Map(),retries=new Set(),attemptIds=new Map();
 const db=window.portalSupabaseClient,profile=window.portalVerifiedContext?.profile;
 const writable=window.portalLearning?.write===true&&profile?.signup_type==="student"&&profile.approval_status==="approved"&&profile.enrollment_status==="enrolled"&&[1,2].includes(Number(profile.academic_year));
+// Administrators can review questions without creating student learning records.
+const preview=window.portalVerifiedContext?.isAdmin===true&&window.portalLearning?.read===true;
+const canSolve=()=>!loadFailed&&(writable||preview);
 let saving=null,openedAt=0,loadFailed=false;
 async function loadProgress(){
  const {data,error}=await db.rpc("portal_major_quiz_progress",{p_subject:subject});
@@ -31,8 +34,13 @@ const latest=q=>records.get(q.id);
 async function grade(){
  if(saving)return saving;
  if(!current||!drafts.has(current.id)||(records.has(current.id)&&!retries.has(current.id)))return true;
- if(!writable||loadFailed)return false;
- const q=current,selected=drafts.get(q.id),token=attemptIds.get(q.id)||crypto.randomUUID();
+ if(!canSolve())return false;
+ const q=current,selected=drafts.get(q.id);
+ if(preview){
+  records.set(q.id,selected);results.set(q.id,selected===q.correct_index);
+  drafts.delete(q.id);retries.delete(q.id);attemptIds.delete(q.id);status.textContent="";return true;
+ }
+ const token=attemptIds.get(q.id)||crypto.randomUUID();
  attemptIds.set(q.id,token);
  const elapsed=Math.min(86400,Math.max(0,Math.round((Date.now()-openedAt)/1000)));
  const submit=$("#submit-answer");if(submit)submit.disabled=true;
@@ -118,7 +126,7 @@ async function openQuestion(q,items=queue){
 function shareUrl(q){const url=pathname(q.id);url.searchParams.set("share","1");return url.href;}
 function reportUrl(q){const url=new URL("help.html",location.href);url.searchParams.set("source","major-quiz");url.searchParams.set("id",q.id);return url.href;}
 function renderChoices(q,selected,revealed=false){
- return q.options.map((choice,i)=>'<button type="button" class="ncp-choice written-choice'+(selected===i?" is-selected":"")+(revealed&&i===q.correct_index?" is-answer":"")+(revealed&&i===selected&&i!==q.correct_index?" is-mismatch":"")+'" data-answer-index="'+i+'" aria-pressed="'+(i===selected)+'" '+(revealed||!writable||loadFailed?"disabled":"")+'><span class="written-choice-num">'+(i+1)+'</span><span>'+esc(choice)+'</span></button>').join("");
+ return q.options.map((choice,i)=>'<button type="button" class="ncp-choice written-choice'+(selected===i?" is-selected":"")+(revealed&&i===q.correct_index?" is-answer":"")+(revealed&&i===selected&&i!==q.correct_index?" is-mismatch":"")+'" data-answer-index="'+i+'" aria-pressed="'+(i===selected)+'" '+(revealed||!canSolve()?"disabled":"")+'><span class="written-choice-num">'+(i+1)+'</span><span>'+esc(choice)+'</span></button>').join("");
 }
 function renderQuestion(){
  const q=current,answer=latest(q),revealed=records.has(q.id)&&!retries.has(q.id),selected=revealed?answer:drafts.get(q.id);
@@ -129,9 +137,9 @@ function renderQuestion(){
  {label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 "+subjectLabel+" 문제 오류 신고"}]})+
  '<p id="share-status" class="share-status" role="status" aria-live="polite"></p><p class="solve-question">'+esc(q.stem)+'</p>'+
  '<form id="answer-form" class="quiz-answer"><label>내가 생각한 정답</label><div class="ncp-options written-options" role="group" aria-label="정답 선택">'+renderChoices(q,selected,revealed)+'</div>'+
- '<div class="quiz-solve-actions" role="group" aria-label="정답 확인"><button type="submit" class="study-open quiz-solve-action quiz-solve-action--answer" id="submit-answer" '+(revealed||selected===undefined||!writable||loadFailed?"disabled":"")+'>정답 확인</button></div></form>'+
+ '<div class="quiz-solve-actions" role="group" aria-label="정답 확인"><button type="submit" class="study-open quiz-solve-action quiz-solve-action--answer" id="submit-answer" '+(revealed||selected===undefined||!canSolve()?"disabled":"")+'>정답 확인</button></div></form>'+
  '<div id="answer-result">'+(revealed?'<section class="bank-result quiz-results"><h3 tabindex="-1" id="result-heading">정답</h3>'+quizFeedback({label:isCorrect(q,answer)?"정답입니다":"오답입니다",kind:isCorrect(q,answer)?"correct":"incorrect"})+
- '<div class="answer-pair"><div><h4>내 답</h4><pre>'+(answer+1)+'번</pre></div><div><h4>정답</h4><pre>'+(q.correct_index+1)+'번 · '+esc(q.options[q.correct_index])+'</pre></div></div>'+(writable&&!loadFailed?button("retry","다시 풀기"):"")+'</section>':'')+'</div>'+
+ '<div class="answer-pair"><div><h4>내 답</h4><pre>'+(answer+1)+'번</pre></div><div><h4>정답</h4><pre>'+(q.correct_index+1)+'번 · '+esc(q.options[q.correct_index])+'</pre></div></div>'+(canSolve()?button("retry","다시 풀기"):"")+'</section>':'')+'</div>'+
  '<nav class="study-nav" aria-label="문제 이동">'+button("previous","이전 문제",index===0?"disabled":"")+button("next",index+1<queue.length?"다음 문제":"목록으로")+'</nav></article>';
  $("#answer-form").addEventListener("submit",async event=>{event.preventDefault();if(revealed||!drafts.has(q.id)||saving)return;if(await grade()){renderQuestion();$("#result-heading")?.focus();}});
 }
@@ -139,15 +147,15 @@ function renderWrong(){
  const wrong=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));
  root.innerHTML='<section class="wrong-dashboard"><header class="wrong-heading"><div><h2>오답노트</h2><p>저장된 오답을 다시 풀 수 있습니다.</p></div></header>'+
  '<div class="written-kpis"><article><small>미해결 오답</small><strong>'+wrong.length+'문항</strong></article></div>'+
- (wrong.length?((writable&&!loadFailed?button("review-wrong","오답 다시 풀기","","button button-primary"):""))+'<div class="bank-card-grid">'+wrong.map(q=>'<article class="bank-card"><div class="bank-badges"><span class="badge">'+label(q)+'</span></div><h2>'+esc(q.stem)+'</h2>'+button("wrong-open","문제 풀기",'data-id="'+q.id+'"')+'</article>').join("")+'</div>':'<div class="bank-empty"><h3>오답 문제가 없습니다.</h3></div>')+'</section>';
+ (wrong.length?((canSolve()?button("review-wrong","오답 다시 풀기","","button button-primary"):""))+'<div class="bank-card-grid">'+wrong.map(q=>'<article class="bank-card"><div class="bank-badges"><span class="badge">'+label(q)+'</span></div><h2>'+esc(q.stem)+'</h2>'+button("wrong-open","문제 풀기",'data-id="'+q.id+'"')+'</article>').join("")+'</div>':'<div class="bank-empty"><h3>오답 문제가 없습니다.</h3></div>')+'</section>';
 }
 function renderProgress(){
  const solved=questions.filter(q=>records.has(q.id)),correct=solved.filter(q=>isCorrect(q,latest(q))).length;
  const kpi=(t,n)=>'<article><small>'+t+'</small><strong>'+n+'</strong></article>';
- root.innerHTML='<section class="written-dashboard"><h2>학습현황</h2><p>계정에 저장된 전체 풀이 기록입니다.</p>'+
+ root.innerHTML='<section class="written-dashboard"><h2>학습현황</h2><p>'+(preview?"현재 페이지에서만 유지되는 검토 기록입니다.":"계정에 저장된 전체 풀이 기록입니다.")+'</p>'+
  '<div class="written-kpis">'+kpi("풀이 문항",solved.length+" / "+questions.length)+kpi("정답",correct+"문항")+kpi("오답",solved.length-correct+"문항")+kpi("정답률",solved.length?Math.round(correct/solved.length*100)+"%":"—")+'</div>'+
  '<progress value="'+solved.length+'" max="'+questions.length+'" aria-label="전체 풀이 진도"></progress>'+
- (writable&&!loadFailed?button("reset","전체 다시 풀기"):"")+'</section>';
+ (canSolve()?button("reset","전체 다시 풀기"):"")+'</section>';
 
 }
 async function copy(value){if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}const input=document.createElement("textarea");input.value=value;input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();const ok=document.execCommand("copy");input.remove();if(!ok)throw Error("copy");}
@@ -158,16 +166,16 @@ async function share(shareProblem){
 root.addEventListener("click",async event=>{
  const el=event.target.closest("[data-action],[data-answer-index]");if(!el||el.disabled||saving)return;
  if(el.dataset.answerIndex!==undefined){const a=Number(el.dataset.answerIndex);
-  if(!writable||loadFailed||!current||(records.has(current.id)&&!retries.has(current.id)))return;if(drafts.get(current.id)!==a)attemptIds.delete(current.id);drafts.set(current.id,a);root.querySelectorAll("[data-answer-index]").forEach(b=>{const on=Number(b.dataset.answerIndex)===a;b.classList.toggle("is-selected",on);b.setAttribute("aria-pressed",String(on));});$("#submit-answer").disabled=false;return;
+  if(!canSolve()||!current||(records.has(current.id)&&!retries.has(current.id)))return;if(drafts.get(current.id)!==a)attemptIds.delete(current.id);drafts.set(current.id,a);root.querySelectorAll("[data-answer-index]").forEach(b=>{const on=Number(b.dataset.answerIndex)===a;b.classList.toggle("is-selected",on);b.setAttribute("aria-pressed",String(on));});$("#submit-answer").disabled=false;return;
  }
  const name=el.dataset.action;
  if(name==="back"){if(await grade())browser.returnToList();return;}
  if(name==="answer-jump"){scrollToQuizAnswer(root);return;}
  if(name==="previous"||name==="next"){const target=index+(name==="next"?1:-1);if(queue[target])openQuestion(queue[target]);else if(name==="next"){if(await grade())browser.returnToList();}return;}
- if(name==="retry"&&writable&&!loadFailed){retries.add(current.id);drafts.delete(current.id);attemptIds.delete(current.id);openedAt=Date.now();renderQuestion();$("#solve-title").focus();return;}
+ if(name==="retry"&&canSolve()){retries.add(current.id);drafts.delete(current.id);attemptIds.delete(current.id);openedAt=Date.now();renderQuestion();$("#solve-title").focus();return;}
  if(name==="copy-problem-link"||name==="share-problem"){void share(name==="share-problem");return;}
- if((name==="review-wrong"||name==="wrong-open")&&writable&&!loadFailed){const items=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));const q=name==="wrong-open"?byId.get(el.dataset.id):items[0];if(q){for(const item of items){retries.add(item.id);drafts.delete(item.id);}openQuestion(q,items);}return;}
- if(name==="reset"&&writable&&!loadFailed&&confirm("기존 학습 기록을 보존하고 전체 문제를 다시 풀까요?")){drafts.clear();attemptIds.clear();for(const q of questions)retries.add(q.id);await renderBank();}
+ if((name==="review-wrong"||name==="wrong-open")&&canSolve()){const items=questions.filter(q=>records.has(q.id)&&!isCorrect(q,latest(q)));const q=name==="wrong-open"?byId.get(el.dataset.id):items[0];if(q){for(const item of items){retries.add(item.id);drafts.delete(item.id);}openQuestion(q,items);}return;}
+ if(name==="reset"&&canSolve()&&confirm(preview?"전체 문제를 다시 검토할까요?":"기존 학습 기록을 보존하고 전체 문제를 다시 풀까요?")){drafts.clear();attemptIds.clear();for(const q of questions)retries.add(q.id);await renderBank();}
 });
 document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>b.addEventListener("click",async()=>{
  if(saving)return;
@@ -175,7 +183,12 @@ document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>b.addEventL
 }));
 $("#"+subject+"-subject").addEventListener("click",e=>{e.preventDefault();if(location.hash!==subjectHash){location.hash=subject;}else activate();});
 window.addEventListener("hashchange",()=>{if(["#spring","#bigdata"].includes(location.hash)&&location.hash!==subjectHash){location.reload();return;}if(location.hash===subjectHash){if(!active)activate();}else if(active)landing();});
-try{await loadProgress();}catch{loadFailed=true;}
+if(!preview){try{await loadProgress();}catch{loadFailed=true;}}
+if(preview||(!writable&&!loadFailed)){
+ const notice=document.createElement("p");notice.className="container bank-status";notice.setAttribute("role","status");
+ notice.textContent=preview?"관리자 검토 모드 · 보기 선택과 정답 확인이 가능하며 학생 학습 기록에 저장되지 않습니다.":"조회 전용 계정입니다. 재학생 계정에서 문제를 풀 수 있습니다.";
+ $("#major-subjects").before(notice);
+}
 if(location.hash===subjectHash||new URLSearchParams(location.search).has("id"))await activate();else await landing();
 if(loadFailed){const alert=document.createElement("p");alert.setAttribute("role","alert");alert.className="bank-status";alert.textContent="학습 기록을 불러오지 못했습니다. 새로고침하여 다시 연결해 주세요.";document.querySelector("#major-subjects").before(alert);}
 initPortalShell().catch(error=>console.error("Major quiz portal initialization failed",error));
