@@ -50,6 +50,8 @@ try{
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:900}});
   await approvedStudent(context,{academic_year:2});
+  // Isolate the public calendar preview: verify grade rendering without contacting a production endpoint.
+  await context.route('https://*/functions/v1/public-calendar-cache',route=>route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ok:true,events:[],updatedAt:'2026-12-01T00:00:00Z'})}));
   await context.addInitScript(()=>{
    localStorage.setItem("kbigdata:home-grade:v1","1");
    localStorage.setItem("__qa_supabase_storage_v2",JSON.stringify({
@@ -62,6 +64,7 @@ try{
   await page.locator('.dashboard-action[href="recruit.html"]').waitFor({timeout:15000});
   assert.equal((await page.locator('#home-grade-label').innerText()).trim(),'2학년');
   assert.equal(await page.locator('.dashboard-action[href="coding.html"]').count(),0,'registered second-year actions only');
+  await page.waitForFunction(()=>document.querySelector('#dashboard-schedule-title')?.textContent.includes('2학년'));
   assert.equal((await page.locator('#dashboard-schedule-title').innerText()).includes('2학년'),true);
   assert.equal(await page.locator('button[data-home-grade]').count(),0);
   await page.reload({waitUntil:'domcontentloaded'});
