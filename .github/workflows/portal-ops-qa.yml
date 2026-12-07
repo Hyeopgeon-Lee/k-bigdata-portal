@@ -12,6 +12,9 @@ on:
       - 'supabase/migrations/*major_quiz_learning.sql'
       - 'supabase/functions/notify-signup-admin/**'
       - 'tests/portal-ops-*'
+      - 'tests/bigdata-quiz-browser.mjs'
+      - 'data/bigdata-quiz.js'
+      - 'supabase/migrations/*bigdata_major_quiz.sql'
       - 'tests/learning-compact-browser.mjs'
       - 'admin/css/learning-tabs.css'
       - 'js/study-teacher.js'
@@ -33,6 +36,7 @@ jobs:
       - run: node tests/portal-ops-sql.mjs
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
+          node tests/bigdata-quiz-browser.mjs
           node tests/portal-ops-browser.mjs
           node tests/learning-compact-browser.mjs
           QA_SCREENSHOT_DIR=ui-screenshots/portal-ops/spring node tests/major-quiz-browser.mjs

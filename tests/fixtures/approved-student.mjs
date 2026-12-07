@@ -1,3 +1,4 @@
+import {bigdataQuestions} from "../../data/bigdata-quiz.js";
 import {springQuestions} from "../../data/spring-quiz.js";
 // Isolated Supabase fixture for browser QA. Account state persists across local pages.
 export async function approvedStudent(context, profileOverride={}, registeredAlumni=false, superAdmin=false, adminFixtures=false,layoutFixtures=false,owner=superAdmin){
@@ -11,7 +12,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
    const user={id:"fixture",email:"student@example.test"};
    const fixtureLearningAttempt={bank:"coding",question_id:"JAVA-001",result:"correct",grading_method:"self",submitted_at:new Date().toISOString()};
    const profileOverride=${JSON.stringify(profileOverride)};
-   const springKeys=${JSON.stringify(Object.fromEntries(springQuestions.map(q=>[q.id,q.correct_index])))};
+   const springKeys=${JSON.stringify(Object.fromEntries([...springQuestions,...bigdataQuestions].map(q=>[q.id,q.correct_index])))};
    const registeredAlumni=${JSON.stringify(registeredAlumni)};
    const superAdmin=${JSON.stringify(superAdmin)};
    const owner=${JSON.stringify(owner)};
@@ -132,17 +133,17 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        }
       }
 
-      if(name==="portal_major_quiz_progress"){const rows=database().major_quiz_attempts||[];const m=new Map();for(const a of rows)m.set(a.question_id,a);return {data:[...m.values()],error:null};}
+      if(name==="portal_major_quiz_progress"){const rows=(database().major_quiz_attempts||[]).filter(r=>!r.subject||r.subject===args.p_subject);const m=new Map();for(const a of rows)m.set(a.question_id,a);return {data:[...m.values()],error:null};}
       if(name==="portal_major_quiz_submit"){
        const d=database(),rows=d.major_quiz_attempts||[],correct_index=springKeys[args.p_question_id];
        if(correct_index===undefined)return {error:{message:"INVALID_QUESTION"}};
        let row=rows.find(r=>r.client_attempt_id===args.p_attempt_id);
-       if(!row){row={id:args.p_attempt_id,user_id:user.id,subject:"spring",question_id:args.p_question_id,selected_index:args.p_selected,correct:args.p_selected===correct_index,elapsed_seconds:args.p_elapsed,attempted_at:new Date().toISOString(),client_attempt_id:args.p_attempt_id};rows.push(row);d.major_quiz_attempts=rows;save(d);}
+       if(!row){row={id:args.p_attempt_id,user_id:user.id,subject:args.p_subject,question_id:args.p_question_id,selected_index:args.p_selected,correct:args.p_selected===correct_index,elapsed_seconds:args.p_elapsed,attempted_at:new Date().toISOString(),client_attempt_id:args.p_attempt_id};rows.push(row);d.major_quiz_attempts=rows;save(d);}
        return {data:{...row,correct_index},error:null};
       }
       if(name==="portal_major_quiz_summary"&&superAdmin){
        const students=adminStudents.filter(x=>!args.p_grade||x.academic_year===args.p_grade).map((s,i)=>({...s,attempts:i===0?2:0,correct:i===0?1:0,seconds:i===0?80:0,solved:i===0?2:0,wrong:i===0?1:0}));
-       return {data:{questionCount:41,cohortSize:students.length,participants:1,attempts:2,correct:1,seconds:80,students,questions:Object.keys(springKeys).map((question_id,i)=>({question_id,attempts:i<2?1:0,correct:i===0?1:0,participants:i<2?1:0,wrong_students:i===1?1:0})),daily:[{day:new Date(Date.now()+32400000).toISOString().slice(0,10),attempts:2}]},error:null};
+       return {data:{questionCount:Object.keys(springKeys).filter(id=>id.startsWith(args.p_subject==="bigdata"?"BIGDATA-":"SPRING-")).length,cohortSize:students.length,participants:1,attempts:2,correct:1,seconds:80,students,questions:Object.keys(springKeys).filter(id=>id.startsWith(args.p_subject==="bigdata"?"BIGDATA-":"SPRING-")).map((question_id,i)=>({question_id,attempts:i<2?1:0,correct:i===0?1:0,participants:i<2?1:0,wrong_students:i===1?1:0})),daily:[{day:new Date(Date.now()+32400000).toISOString().slice(0,10),attempts:2}]},error:null};
       }
 
       if(name==="portal_my_learning_overview"&&(database().learning_attempts||[]).length){

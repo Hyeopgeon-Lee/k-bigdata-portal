@@ -1,13 +1,14 @@
+import {bigdataQuestions} from "../data/bigdata-quiz.js?v=20261207-bigdata-1";
 import {springQuestions} from '../data/spring-quiz.js?v=20261202-spring-quiz-2';
 import {esc,table as readyTable} from './ready-common.mjs?v=20261201-cleanup-2';
 const table=(heads,rows,extra='')=>readyTable(heads,rows).replace('class="ready-scroll"','class="learn-table-wrap"').replace('class="ready-table"','class="learn-table '+extra+'"');
 const root=document.querySelector('#major-quiz-teacher'),ui=window.portalAdminUI,db=window.portalSupabaseClient;
 if(window.portalAdminAllowed!==true)throw Error('ADMIN_SESSION_REQUIRED');
-const subjects={spring:{label:'스프링',questions:springQuestions}};
+const subjects={spring:{label:'스프링',questions:springQuestions},bigdata:{label:'빅데이터 처리 기술',questions:bigdataQuestions}};
 const rate=(a,b)=>b?Math.round(1000*a/b)/10:null;
 const formatRate=(a,b)=>b?rate(a,b)+'%':'—';
 const fmtTime=sec=>Math.floor(sec/3600)+'시간 '+Math.floor(sec/60)%60+'분';
-const questionLabel=(id)=>{const n=subjects.spring.questions.findIndex(q=>q.id===id);return n>=0?(n+1)+'번':id};
+const questionLabel=(id)=>{const n=(subjects[filters?.subject||"spring"].questions).findIndex(q=>q.id===id);return n>=0?(n+1)+'번':id};
 const $=s=>root.querySelector(s);
 const pageSize=10,detailPageSize=25;
 let active=false,sequence=0,detailSequence=0,selected=null,filters=null,students=[],questions=[],questionPage=0,questionCount=0;

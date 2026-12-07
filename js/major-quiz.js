@@ -1,3 +1,4 @@
+import {bigdataQuestions} from "../data/bigdata-quiz.js?v=20261207-bigdata-1";
 import {springQuestions} from "../data/spring-quiz.js?v=20261202-spring-quiz-2";
 import {initPortalShell} from "./portal-shell.js?v=20261203-interview-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
@@ -6,7 +7,10 @@ import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer} from "./quiz
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const button=(action,label,attrs="",cls="button button-secondary")=>'<button type="button" class="'+cls+'" data-action="'+action+'" '+attrs+'>'+esc(label)+'</button>';
-const questions=springQuestions.map((q,i)=>({...q,number:i+1}));
+const subject=location.hash==="#spring"?"spring":(location.hash==="#bigdata"||new URLSearchParams(location.search).get("id")?.startsWith("BIGDATA-"))?"bigdata":"spring";
+const subjectLabel=subject==="bigdata"?"빅데이터 처리 기술":"스프링";
+const subjectHash="#"+subject;
+const questions=(subject==="bigdata"?bigdataQuestions:springQuestions).map((q,i)=>({...q,number:i+1}));
 const byId=new Map(questions.map(q=>[q.id,q]));
 const root=$("#bank-content"),status=$("#bank-status");
 const records=new Map(),results=new Map(),drafts=new Map(),retries=new Set(),attemptIds=new Map();
@@ -14,7 +18,7 @@ const db=window.portalSupabaseClient,profile=window.portalVerifiedContext?.profi
 const writable=window.portalLearning?.write===true&&profile?.signup_type==="student"&&profile.approval_status==="approved"&&profile.enrollment_status==="enrolled"&&[1,2].includes(Number(profile.academic_year));
 let saving=null,openedAt=0,loadFailed=false;
 async function loadProgress(){
- const {data,error}=await db.rpc("portal_major_quiz_progress",{p_subject:"spring"});
+ const {data,error}=await db.rpc("portal_major_quiz_progress",{p_subject:subject});
  if(error||!Array.isArray(data))throw error||Error("INVALID_PROGRESS");
  records.clear();results.clear();
  for(const r of data){if(byId.has(r.question_id)){records.set(r.question_id,r.selected_index);results.set(r.question_id,r.correct);}}
@@ -34,7 +38,7 @@ async function grade(){
  const submit=$("#submit-answer");if(submit)submit.disabled=true;
  saving=(async()=>{
   try{
-   const {data,error}=await db.rpc("portal_major_quiz_submit",{p_subject:"spring",p_question_id:q.id,p_selected:selected,p_elapsed:elapsed,p_attempt_id:token});
+   const {data,error}=await db.rpc("portal_major_quiz_submit",{p_subject:subject,p_question_id:q.id,p_selected:selected,p_elapsed:elapsed,p_attempt_id:token});
    if(error||data?.question_id!==q.id||typeof data.correct!=="boolean")throw error||Error("INVALID_RESULT");
    if(data.correct_index!==q.correct_index)throw Error("QUESTION_VERSION_MISMATCH");
    records.set(q.id,data.selected_index);results.set(q.id,data.correct);drafts.delete(q.id);retries.delete(q.id);attemptIds.delete(q.id);
@@ -48,7 +52,7 @@ async function grade(){
 }
 
 function pathname(id){
- const url=new URL(location.href);url.hash="#spring";
+ const url=new URL(location.href);url.hash=subjectHash;
  if(id)url.searchParams.set("id",id);else{url.searchParams.delete("id");url.searchParams.delete("share");}
  return url;
 }
@@ -80,20 +84,21 @@ async function renderView(next){
  window.scrollTo(0,0);
 }
 function activate(){
- active=true;if(location.hash!=="#spring"){const url=new URL(location.href);url.hash="#spring";history.replaceState(history.state,"",url);}$("#major-subjects").hidden=true;$("#spring-subject").setAttribute("aria-current","true");
+ active=true;if(location.hash!==subjectHash){const url=new URL(location.href);url.hash=subjectHash;history.replaceState(history.state,"",url);}$("#major-subjects").hidden=true;$("#"+subject+"-subject").setAttribute("aria-current","true");
  const id=new URLSearchParams(location.search).get("id");
  if(id&&byId.has(id)){if(!browser.resume(id))openQuestion(byId.get(id),questions);}
  else renderBank();
 }
 async function landing(){
  if(!await grade())return;active=false;current=null;queue=[];index=0;view="bank";
- hideBrowser();$("#spring").hidden=true;$("#major-subjects").hidden=false;$("#spring-subject").removeAttribute("aria-current");updateNav();
+ hideBrowser();$("#spring").hidden=true;$("#major-subjects").hidden=false;$("#"+subject+"-subject").removeAttribute("aria-current");updateNav();
 }
+$("#spring").setAttribute("aria-label",subjectLabel+" 문제풀이");
 const browser=createQuestionBrowser({
  title:"전체 문제",questions,category:()=>"",categoryLabel:()=>"",initialCategory:"",preferInitialCategory:true,
  describe:q=>q.number+"번 · "+q.stem.slice(0,85),
  searchText:q=>[q.number+"번",q.id,q.stem,...q.options].join(" "),
- metaText:q=>label(q)+" · 스프링",
+ metaText:q=>label(q)+" · "+subjectLabel,
  progressFor:q=>records.has(q.id)?{kind:"done",text:isCorrect(q,latest(q))?"풀이 완료 · 정답":"풀이 완료 · 오답"}:{kind:"unseen",text:"미풀이"},
  openQuestion(q,items){openQuestion(q,items);},
  navigation:{onRestore(state){if(state.selected)browser.selectCategory("");},onReturn(){if(active)renderBank(true);},onForward(q,items){if(active)openQuestion(q,items);}}
@@ -118,10 +123,10 @@ function renderChoices(q,selected,revealed=false){
 function renderQuestion(){
  const q=current,answer=latest(q),revealed=records.has(q.id)&&!retries.has(q.id),selected=revealed?answer:drafts.get(q.id);
  root.innerHTML='<article class="bank-solve">'+quizNavigation({count:(index+1)+" / "+queue.length,listAction:"back",jumpAction:"answer-jump"})+
- quizHeading({title:"스프링 "+q.number+"번",titleId:"solve-title",badges:["전공퀴즈","스프링"],actions:[
+ quizHeading({title:subjectLabel+" "+q.number+"번",titleId:"solve-title",badges:["전공퀴즈",subjectLabel],actions:[
  {label:"문제 공유",tone:"share",action:"share-problem",ariaLabel:"현재 문제 공유"},
  {label:"링크 복사",tone:"copy",action:"copy-problem-link",ariaLabel:"현재 문제 링크 복사"},
- {label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 스프링 문제 오류 신고"}]})+
+ {label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 "+subjectLabel+" 문제 오류 신고"}]})+
  '<p id="share-status" class="share-status" role="status" aria-live="polite"></p><p class="solve-question">'+esc(q.stem)+'</p>'+
  '<form id="answer-form" class="quiz-answer"><label>내가 생각한 정답</label><div class="ncp-options written-options" role="group" aria-label="정답 선택">'+renderChoices(q,selected,revealed)+'</div>'+
  '<div class="quiz-solve-actions" role="group" aria-label="정답 확인"><button type="submit" class="study-open quiz-solve-action quiz-solve-action--answer" id="submit-answer" '+(revealed||selected===undefined||!writable||loadFailed?"disabled":"")+'>정답 확인</button></div></form>'+
@@ -147,8 +152,8 @@ function renderProgress(){
 }
 async function copy(value){if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}const input=document.createElement("textarea");input.value=value;input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();const ok=document.execCommand("copy");input.remove();if(!ok)throw Error("copy");}
 async function share(shareProblem){
- const q=current,url=shareUrl(q),message="스프링 "+label(q)+"\n"+q.stem+"\n"+url;
- try{if(shareProblem&&navigator.share){try{await navigator.share({title:"스프링 "+label(q),text:q.stem,url});return;}catch(e){if(e.name==="AbortError")return;}}await copy(shareProblem?message:url);if($("#share-status"))$("#share-status").textContent="복사했습니다.";}catch{if($("#share-status"))$("#share-status").textContent="복사에 실패했습니다.";}
+ const q=current,url=shareUrl(q),message=subjectLabel+" "+label(q)+"\n"+q.stem+"\n"+url;
+ try{if(shareProblem&&navigator.share){try{await navigator.share({title:subjectLabel+" "+label(q),text:q.stem,url});return;}catch(e){if(e.name==="AbortError")return;}}await copy(shareProblem?message:url);if($("#share-status"))$("#share-status").textContent="복사했습니다.";}catch{if($("#share-status"))$("#share-status").textContent="복사에 실패했습니다.";}
 }
 root.addEventListener("click",async event=>{
  const el=event.target.closest("[data-action],[data-answer-index]");if(!el||el.disabled||saving)return;
@@ -168,9 +173,9 @@ document.querySelectorAll("#spring-quiz-nav [data-view]").forEach(b=>b.addEventL
  if(saving)return;
  if(b.dataset.view==="bank"&&current){if(await grade())browser.returnToList();}else await renderView(b.dataset.view);
 }));
-$("#spring-subject").addEventListener("click",e=>{e.preventDefault();if(location.hash!=="#spring"){location.hash="spring";}else activate();});
-window.addEventListener("hashchange",()=>{if(location.hash==="#spring"){if(!active)activate();}else if(active)landing();});
+$("#"+subject+"-subject").addEventListener("click",e=>{e.preventDefault();if(location.hash!==subjectHash){location.hash=subject;}else activate();});
+window.addEventListener("hashchange",()=>{if(["#spring","#bigdata"].includes(location.hash)&&location.hash!==subjectHash){location.reload();return;}if(location.hash===subjectHash){if(!active)activate();}else if(active)landing();});
 try{await loadProgress();}catch{loadFailed=true;}
-if(location.hash==="#spring"||new URLSearchParams(location.search).has("id"))await activate();else await landing();
+if(location.hash===subjectHash||new URLSearchParams(location.search).has("id"))await activate();else await landing();
 if(loadFailed){const alert=document.createElement("p");alert.setAttribute("role","alert");alert.className="bank-status";alert.textContent="학습 기록을 불러오지 못했습니다. 새로고침하여 다시 연결해 주세요.";document.querySelector("#major-subjects").before(alert);}
 initPortalShell().catch(error=>console.error("Major quiz portal initialization failed",error));
