@@ -14,10 +14,12 @@ const base=process.env.PORTAL_BASE_URL||'http://127.0.0.1:8765';
 try {
  for(const width of [360,390,768,1280,1440]){
  const c=await browser.newContext({viewport:{width,height:900}});await approvedStudent(c,{academic_year:2});
- const p=await c.newPage();await p.goto(base+'/major-quiz.html');
- await p.locator('#bigdata-subject').click();
+ const p=await c.newPage();await p.goto(base+'/services.html');
+ await p.locator('.directory-catalog .service-card[href="major-quiz.html#bigdata"]').click();
  await p.locator('.qb-list li button').first().waitFor();
  assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'60문제');
+ assert.equal(await p.locator('#major-subjects').count(),0);
+ assert.equal(await p.locator('#major-quiz-title').textContent(),'전공퀴즈 · 빅데이터 처리 기술');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.locator('.qb-list li button').first().click();
  assert.equal(await p.locator('.solve-question').textContent(),b[0].stem);
@@ -26,7 +28,8 @@ try {
  await p.locator('#submit-answer').click();
  await p.locator('#result-heading').waitFor();
  assert.ok(await p.locator('#answer-result').innerText().then(x=>x.includes('정답입니다')));
- await p.goto(base+'/major-quiz.html#spring');
+ await p.locator('.portal-nav-more summary').click();
+ await p.locator('.portal-nav-other a[data-nav-id=major-quiz]').click();
  await p.locator('.qb-list li button').first().waitFor();
  assert.equal(await p.locator('.qb-list header [role=status]').textContent(),'41문제');
  // Direct link reproduces the reported problem, not just the first question.

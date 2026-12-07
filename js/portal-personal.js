@@ -1,4 +1,4 @@
-import {services} from "./services.js?v=20261203-competition-1";
+import {services} from "./services.js?v=20261207-quiz-direct-1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));
 const state={favorites:[],recent:[]};
@@ -59,7 +59,8 @@ function matchService(raw){
   if(!["https:","http:"].includes(url.protocol))return null;
   return services.find(service=>{
    const dest=new URL(service.url,location.origin);
-   return url.origin===dest.origin&&(url.pathname===dest.pathname||(dest.origin!==location.origin&&url.pathname.startsWith(dest.pathname.endsWith("/")?dest.pathname:dest.pathname+"/")));
+   const hash=url.hash||(/\/major-quiz\.html$/.test(url.pathname)?(url.searchParams.get("id")?.startsWith("BIGDATA-")?"#bigdata":"#spring"):"");
+   return url.origin===dest.origin&&(!dest.hash||dest.hash===hash)&&(url.pathname===dest.pathname||(dest.origin!==location.origin&&url.pathname.startsWith(dest.pathname.endsWith("/")?dest.pathname:dest.pathname+"/")));
   })||null;
  }catch{return null;}
 }

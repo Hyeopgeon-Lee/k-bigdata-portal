@@ -52,10 +52,9 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(base+'/major-quiz.html');
-  await page.locator('#spring-subject').waitFor({state:'visible'});
-  assert.equal(await page.locator('.question-browser').isVisible(),false);
-  await page.locator('#spring-subject').click();
   await page.locator('.qb-list li button').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('#major-subjects').count(),0);
+  assert.equal(new URL(page.url()).hash,'#spring');
   const tabs=page.locator('#spring-quiz-nav [data-view]');
   assert.deepEqual(await tabs.allTextContents(),['전체 문제','오답노트','학습현황']);
   const tabRects=await tabs.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};}));

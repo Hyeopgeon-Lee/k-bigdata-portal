@@ -1,7 +1,7 @@
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
-import {services} from "./services.js?v=20261203-competition-1";
-import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261203-competition-1";
+import {services} from "./services.js?v=20261207-quiz-direct-1";
+import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261207-quiz-direct-1";
 const $=selector=>document.querySelector(selector);
 const esc=v=>String(v??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
 const serviceById=id=>services.find(service=>service.id===id);

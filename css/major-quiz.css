@@ -1,11 +1,9 @@
 /* Spring uses the written examination's common question bank and quiz components. */
 body[data-page="major-quiz"] main > #spring-quiz-nav[hidden],
-body[data-page="major-quiz"] main > #spring[hidden],
-body[data-page="major-quiz"] main > #major-subjects[hidden]{display:none!important}
+body[data-page="major-quiz"] main > #spring[hidden]{display:none!important}
 body[data-page="major-quiz"] .quiz-solve-actions{grid-template-columns:minmax(0,1fr)!important}
 body[data-page="major-quiz"] .bank-solve .solve-question,
 body[data-page="major-quiz"] .written-choice > span:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
-body[data-page="major-quiz"] #major-subjects .bank-empty h2{margin:0 0 16px}
 /* Only three Spring navigation tabs; keep the common button styles. */
 body[data-page="major-quiz"] main > #spring-quiz-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 body[data-page="major-quiz"] #submit-answer:disabled{opacity:.5;cursor:default}

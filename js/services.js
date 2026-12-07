@@ -25,7 +25,8 @@ export const categories = {
   }
 };
 export const services = [
-  {id:"major-quiz",name:"전공퀴즈",englishName:"MAJOR QUIZ",category:"learning",url:"major-quiz.html",icon:"book",accent:"blue",order:8.55,description:"스프링과 빅데이터 처리 기술의 핵심 원리를 101문항으로 점검하세요.",shortDescription:"스프링 41문항 · 빅데이터 60문항",tags:["스프링","Spring","MyBatis","웹프로그래밍","하둡","Spark","Scala","객관식"],aliases:"전공 퀴즈 스프링 스프링부트 문제풀이",featured:false},
+  {id:"major-quiz",name:"전공퀴즈 · 스프링",englishName:"SPRING QUIZ",category:"learning",url:"major-quiz.html#spring",icon:"book",accent:"blue",order:8.55,description:"스프링 핵심 원리를 41문항으로 점검하세요.",shortDescription:"스프링 41문항",tags:["스프링","Spring","MyBatis","웹프로그래밍","객관식"],aliases:"전공 퀴즈 스프링 스프링부트 문제풀이",featured:false},
+  {id:"major-quiz-bigdata",name:"전공퀴즈 · 빅데이터 처리 기술",englishName:"BIG DATA QUIZ",category:"learning",url:"major-quiz.html#bigdata",icon:"book",accent:"blue",order:8.56,description:"빅데이터 처리 기술의 핵심 원리를 60문항으로 점검하세요.",shortDescription:"빅데이터 처리 기술 60문항",tags:["빅데이터","하둡","Hadoop","맵리듀스","객관식"],aliases:"전공 퀴즈 빅데이터 처리 기술 문제풀이",featured:false},
   {id:"engineer-written",name:"정보처리기사 필기 기출문제",englishName:"ENGINEER WRITTEN EXAM",category:"learning",url:"engineer-written.html",icon:"book",accent:"blue",order:9.44,description:"2022·2023·2024·2025년 1·2·3회와 2026년 1·2회 총 1,400문항을 5과목별·회차별로 학습하세요.",shortDescription:"과목별·회차별 문제풀이 및 실전 모의고사",tags:["정보처리기사","필기","기출문제","CBT"],aliases:"기사 필기 정보처리기사 문제은행",featured:false},
   {
     id:"industrial-written", name:"정보처리산업기사 필기 기출문제", englishName:"INDUSTRIAL ENGINEER WRITTEN EXAM",
@@ -351,7 +352,8 @@ export const portalNavLinks = [
   {id:"alumni",label:"졸업생",group:"career"},
   {id:"certifications",label:"자격증",group:"learning"},
   {id:"ncp",label:"NCP 기출문제",group:"learning"},
-  {id:"major-quiz",label:"전공퀴즈",group:"learning"},
+  {id:"major-quiz",label:"전공퀴즈 · 스프링",group:"learning"},
+  {id:"major-quiz-bigdata",label:"전공퀴즈 · 빅데이터",group:"learning"},
   {id:"coding",label:"기초학습",group:"learning"},
   {id:"k-bigdata-hub",label:"GitHub 연동",group:"learning"},
   {id:"study",label:"자율학습",group:"learning"},
