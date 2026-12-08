@@ -1,6 +1,7 @@
 /* Portal Auth: Supabase Auth + server-authorized profile and 90-day portal session. */
 /* Public publishable key only; NEVER place a secret/service-role key here. */
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
+import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 import {isRestrictedSignupEmail} from "./email-policy.mjs?v=20261112-kopo-email-1";
 
@@ -27,6 +28,7 @@ let activeUser=null;
 let activeWrite=false;
 let expires=0;
 function resetLearning(){
+  clearHomePreviewCache();
   activeUser=null;
   window.portalLearning=null;
   window.portalVerifiedUserId=null;
@@ -51,14 +53,19 @@ async function checkLearning(){
 }
 window.addEventListener("pageshow",event=>{
  if(!event.persisted||!activeUser)return;
+ window.portalHomeRevalidating=true;
  document.documentElement.style.visibility="hidden";
  void (async()=>{
   const {data:{user},error}=await client.auth.getUser();
   if(error||user?.id!==activeUser){resetLearning();return;}
   const {data,error:issue}=await client.rpc("portal_bootstrap");
   if(issue||!data?.access?.read||data.access.write!==activeWrite||data.admin!==isAdmin||data.profile?.approval_status!=="approved"||data.profile?.enrollment_status!==currentProfile?.enrollment_status||data.profile?.academic_year!==currentProfile?.academic_year){resetLearning();return;}
+  if(!Number.isFinite(Date.parse(data.expires))||Date.parse(data.expires)<=Date.now()||data.profile?.signup_type!==currentProfile?.signup_type){resetLearning();return;}
   lastAccessCheck=Date.now();
+  window.portalHomeRevalidating=false;
+  prepareHomePreviewCache();
   document.documentElement.style.visibility="";
+  window.dispatchEvent(new Event("portal-home-revalidated"));
  })().catch(()=>resetLearning());
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)void checkLearning().catch(()=>{});});
@@ -103,6 +110,7 @@ function card(title,inner,focusTarget="#portal-auth-title"){
   $(focusTarget)?.focus?.({preventScroll:true});
 }
 function renderLogin(message=""){
+  clearHomePreviewCache();
   card(qrDestination?.name||"포털 로그인",'<p class="portal-auth-lead">'+(qrDestination?.lead||"학과 포털 계정으로 로그인하세요.")+'</p>'+
    '<form id="portal-login-form" class="portal-auth-form">'+
    '<label>이메일<input name="email" type="email" autocomplete="username" required></label>'+
@@ -226,6 +234,7 @@ function renderFacultySignup(){
   $('[data-view="login"]').addEventListener("click",()=>renderLogin());
 }
 function renderFacultyPending(){
+  clearHomePreviewCache();
   card("교수 계정 확인",'<p class="portal-auth-lead">등록된 교수 이메일인지 확인할 수 없습니다. 담당 교수님께 문의해 주세요.</p>'+
    '<button id="portal-faculty-logout" class="portal-auth-primary" type="button">로그아웃</button>');
   $("#portal-faculty-logout").addEventListener("click",logout);
@@ -244,6 +253,7 @@ function renderForgot(){
   $('[data-view="login"]').addEventListener("click",()=>renderLogin());
 }
 function renderNewPassword(){
+  clearHomePreviewCache();
   inRecovery=true;
   if($("#portal-new-password"))return;
   card("새 비밀번호 설정",'<form id="portal-new-password" class="portal-auth-form">'+
@@ -264,6 +274,7 @@ function renderQrDenied(){
   $("#portal-qr-logout").addEventListener("click",logout);
 }
 function renderPending(profile){
+  clearHomePreviewCache();
   const approval={pending:"관리자 승인 대기",rejected:"가입 반려",suspended:"이용 정지",approved:"승인 완료"}[profile.approval_status]||"계정 확인 필요";
   const enrollment={enrolled:"재학",leave:"휴학",withdrawn:"자퇴",graduated:"졸업",early_employment:"조기취업"}[profile.enrollment_status]||"미확인";
   card("계정 이용 안내",'<p class="portal-auth-lead" id="portal-member-status"></p>'+
@@ -273,6 +284,7 @@ function renderPending(profile){
   $("#portal-pending-logout").addEventListener("click",logout);
 }
 function renderComplete(user){
+  clearHomePreviewCache();
   if(isRestrictedSignupEmail(user.email)){
     card("회원가입 제한",'<p class="portal-auth-lead">'+blockedSignupMessage+'</p>'+
       '<button id="portal-restricted-logout" class="portal-auth-primary" type="button">로그아웃</button>');
@@ -310,6 +322,8 @@ function renderComplete(user){
   });
 }
 async function logout(){
+  window.portalHomeRevalidating=true;
+  clearHomePreviewCache();
   try{await client.rpc("revoke_portal_session");}catch{}
   await client.auth.signOut();
   currentUser=null;currentProfile=null;isAdmin=false;
@@ -425,7 +439,7 @@ async function importDevicePersonalData(){
  if(!window.confirm("현재 기기에 남아 있는 즐겨찾기가 본인의 기록인지 확인하세요. 확인을 누르면 이 계정으로 가져옵니다."))return;
  status("기존 개인 설정을 가져오고 있습니다.");
  try{
-  const {importLegacyShortcuts}=await import("./portal-personal.js?v=20261207-quiz-filter-1");
+  const {importLegacyShortcuts}=await import("./portal-personal.js?v=20261208-home-cache-1");
   const imported=await importLegacyShortcuts();
   status("기존 즐겨찾기 "+imported+"건을 가져왔습니다. 학년은 포털 회원정보를 따릅니다.");
   window.dispatchEvent(new Event("portal-personal-updated"));
@@ -534,6 +548,8 @@ async function activate(interactive=true){
   let isOwner=false;
   if(isAdmin){const owner=await client.rpc("portal_owner_allowed");isOwner=!owner.error&&owner.data===true;}
   window.portalVerifiedContext=Object.freeze({user:{id:user.id,email:user.email},profile:Object.freeze({...profile}),isAdmin,isOwner});
+  window.portalHomeRevalidating=false;
+  prepareHomePreviewCache();
   lastAccessCheck=Date.now();
   for(const link of document.querySelectorAll('[data-nav-id="apply"]'))link.hidden=!mayShowApplication();
   document.documentElement.dataset.portalAccess="approved";
@@ -563,6 +579,7 @@ async function activate(interactive=true){
   window.dispatchEvent(new Event("portal-learning-ready"));
 
 }
+document.addEventListener("portal-learning-sync",event=>{if(event.detail?.state==="saved")invalidateHomePreview("daily");});
 client.auth.onAuthStateChange((event,session)=>{
   if(activeUser && (event==="SIGNED_OUT" || (session && session.user.id!==activeUser)))resetLearning();
   if(event==="PASSWORD_RECOVERY"){inRecovery=true;interactiveRecoveryHandled=true;queueMicrotask(()=>renderNewPassword());}

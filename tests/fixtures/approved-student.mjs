@@ -36,6 +36,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
      if(type==="lt")return x<v;if(type==="neq")return x!==v;return true;
     });
     function execute(){
+     if(mode==="select"){const calls=window.__qaReadCalls??={};calls[table]=(calls[table]||0)+1;}
      if(table==="profiles")return {data:[{user_id:user.id,full_name:"Student",approval_status:"approved",enrollment_status:"enrolled",signup_type:"student",...profileOverride}].filter(match),error:null};
      const db=database(),rows=db[table]||(superAdmin&&adminFixtures?adminTables[table]:null)||[];
      if(mode==="delete"){db[table]=rows.filter(row=>!match(row));save(db);return {data:[],error:null};}
@@ -97,7 +98,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
    return {
     auth:{
      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};},
-     async getUser(){return {data:{user}};},
+     async getUser(){const calls=window.__qaReadCalls??={};calls.auth=(calls.auth||0)+1;return {data:{user}};},
      async getSession(){return {data:{session:{access_token:"fixture-token"}},error:null};},
      async signOut(){return {error:null};},
      async signInWithPassword(){return {error:null};}
@@ -115,6 +116,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      const calls=window.__qaReadCalls??={};calls[name]=(calls[name]||0)+1;
       if(name.startsWith("competition_")&&window.__competitionFixture){
        const f=window.__competitionFixture, a=args?.p_action, p=args?.p;
        if(name==="competition_home")return {data:f.home,error:null};

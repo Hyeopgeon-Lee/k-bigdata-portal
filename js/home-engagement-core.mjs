@@ -22,7 +22,10 @@ export function completedPracticalCount(attempts,day=koreaDay()){
  return done.size;
 }
 export function makeDailyPlan(grade,attempts,day=koreaDay()){
- const audience=grade==="2"?"2":"1",count=Math.min(2,completedPracticalCount(attempts,day));
+ return makeDailyPlanFromCount(grade,Math.min(2,completedPracticalCount(attempts,day)),day);
+}
+export function makeDailyPlanFromCount(grade,completed,day=koreaDay()){
+ const audience=grade==="2"?"2":"1",count=Math.max(0,Math.min(2,Number.isInteger(completed)?completed:0));
  const tasks=TODAY_TASKS[audience].map(task=>task.automatic?{...task,done:count===2,count,total:2}:task);
  return {grade:audience,day,tasks,count,total:2,next:tasks.find(task=>task.automatic&&!task.done)||tasks.find(task=>!task.automatic)||tasks[0]};
 }

@@ -59,7 +59,7 @@
 // Scope the detection locally so reloading this shared script cannot redeclare a global lexical binding.
 {
   const explicitAuth=[...document.scripts].some(script=>script.type==="module"&&/\/portal-auth\.mjs(?:\?|$)/.test(script.src));
-  if(!document.documentElement.hasAttribute("data-alumni-shell")&&!explicitAuth)import("./portal-auth.mjs?v=20261203-faculty-1").catch(() => {
+  if(!document.documentElement.hasAttribute("data-alumni-shell")&&!explicitAuth)import("./portal-auth.mjs?v=20261208-home-cache-1").catch(() => {
     const notice=document.getElementById("learning-notice");
     if(notice)notice.prepend("로그인 서비스를 연결할 수 없습니다. 새로고침해 주세요. ");
   });

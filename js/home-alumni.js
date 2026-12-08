@@ -1,9 +1,10 @@
 // Render published alumni network jobs and news; keep errors and absent records explicit.
+import {homeAlumni,verifiedScope,ROLE_PREVIEW_TTL} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 const root=document.getElementById("alumni-dashboard");
 const jobsRoot=document.getElementById("alumni-home-jobs"),newsRoot=document.getElementById("alumni-home-news");
 const endpoint="https://zjsindkakjfzmjgrkaou.supabase.co/functions/v1/alumni-network-api";
 const publicKey="sb_publishable_g8oFA9J2ZFiBc-86wa2Pew_7DzoCZab";
-let requested=false;
+let requested=false,loadedScope=null,loadedAt=0,refreshPending=false;
 const el=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
 function render(destination,items,kind){
  if(!destination)return;
@@ -25,8 +26,11 @@ function render(destination,items,kind){
  destination.replaceChildren(list.childElementCount?list:el("p","alumni-home-empty","표시할 소식이 없습니다."));
 }
 function showError(){for(const dest of [jobsRoot,newsRoot])if(dest)dest.replaceChildren(el("p","alumni-home-empty","정보를 불러오지 못했습니다. 전체 보기에서 확인해 주세요."));}
-async function load(){
- if(!root||requested||!globalThis.portalLearning?.read||document.body.dataset.homePersona!=="alumni")return;
+async function load(force=false){
+ if(!root||!homeAlumni()||document.body.dataset.homePersona!=="alumni")return;
+ if(requested){if(force)refreshPending=true;return;}
+ const scope=verifiedScope();
+ if(!force&&scope===loadedScope&&Date.now()-loadedAt<ROLE_PREVIEW_TTL)return;
  requested=true;root.hidden=false;
  try{
   const client=globalThis.portalSupabaseClient;if(!client)throw Error("로그인 정보가 없습니다.");
@@ -38,10 +42,14 @@ async function load(){
   finally{clearTimeout(timer);}
   const result=await response.json();
   if(!response.ok||result.success!==true)throw Error("동문소식을 조회하지 못했습니다.");
-  if(document.body.dataset.homePersona!=="alumni")return;
+  if(scope!==verifiedScope()||!homeAlumni()||refreshPending)return;
   render(jobsRoot,result.data?.jobs,"jobs");render(newsRoot,result.data?.news,"news");
- }catch(error){console.warn("Alumni home preview unavailable",error?.message);showError();}
+  loadedScope=scope;loadedAt=Date.now();
+ }catch(error){if(scope===verifiedScope()){console.warn("Alumni home preview unavailable",error?.message);showError();}loadedAt=0;}
+ finally{requested=false;const again=refreshPending;refreshPending=false;if(again&&homeAlumni())void load(true);}
 }
 window.addEventListener("kbigdata:home-persona",()=>void load());
 window.addEventListener("portal-learning-ready",()=>void load());
+window.addEventListener("portal-home-revalidated",()=>void load(true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
 void load();

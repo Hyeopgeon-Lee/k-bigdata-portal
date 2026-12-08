@@ -1,4 +1,4 @@
-import {initPortalShell} from "./portal-shell.js?v=20261203-interview-1";
+import {initPortalShell} from "./portal-shell.js?v=20261208-home-cache-1";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
 import {services} from "./services.js?v=20261207-quiz-filter-1";
 

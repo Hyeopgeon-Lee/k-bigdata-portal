@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'js/home-engagement*'
+      - 'js/home-preview-cache.mjs'
+      - 'tests/home-preview-cache*'
       - 'js/learning-dashboard.mjs'
       - 'scripts/asset-version*'
       - 'tests/portal-cleanup-browser.mjs'
@@ -39,6 +41,9 @@ jobs:
           python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/portal-cleanup-base >/tmp/portal-cleanup-before.log 2>&1 &
           node tests/portal-cleanup-browser.mjs
           node tests/portal-home-browser.mjs
+          node tests/home-preview-cache-browser.mjs
+          node tests/portal-alumni-home-browser.mjs
+          node tests/student-weekly-home-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
