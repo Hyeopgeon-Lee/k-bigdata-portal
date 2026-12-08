@@ -166,8 +166,13 @@ async function special(role,state,width){
   page.on('pageerror',e=>errors.push(e.message));
   if(['anonymous','pending'].includes(role)){
    await page.goto(base+'/alumni/index.html',{waitUntil:'commit'});
-   await page.waitForURL(base+'/index.html');
+   // Anonymous alumni landing uses the fixed QR login; denied accounts use central login.
+   await page.waitForURL(base+(role==='anonymous'?'/qr.html?service=alumni':'/index.html'));
    await page.locator('#portal-auth-layer').waitFor({state:'visible'});
+   if(role==='anonymous'){
+    await page.locator('#portal-login-form').waitFor({state:'visible'});
+    assert.equal(await page.locator('#portal-auth-title').innerText(),'졸업생 네트워크');
+   }
    assert.equal(await page.locator('#alumni-portal-gate').count(),0);
    assert.equal(count(),0);
    assert.notEqual(await page.locator('html').getAttribute('data-portal-access'),'approved');
@@ -201,12 +206,18 @@ async function verifyDirectRedirect(path,role='anonymous',moduleFailure=false){
   const page=await context.newPage(),navigations=[];
   page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url());});
   await page.goto(base+'/alumni/'+path,{waitUntil:'commit'});
-  await page.waitForURL(base+'/index.html');
+  const qrLogin=path==='index.html'&&role==='anonymous'&&!moduleFailure;
+  const loginURL=base+(qrLogin?'/qr.html?service=alumni':'/index.html');
+  await page.waitForURL(loginURL);
   await page.locator('#portal-auth-layer').waitFor({state:'visible'});
+  if(qrLogin){
+   await page.locator('#portal-login-form').waitFor({state:'visible'});
+   assert.equal(await page.locator('#portal-auth-title').innerText(),'졸업생 네트워크');
+  }
   assert.equal(await page.locator('#alumni-portal-gate').count(),0);
   assert.notEqual(await page.locator('html').getAttribute('data-portal-access'),'approved');
   assert.equal(count(),0,'no protected alumni API call without authorized session');
-  assert.equal(navigations.filter(url=>url===base+'/index.html').length,1,'single redirect without loop');
+  assert.equal(navigations.filter(url=>url===loginURL).length,1,'single redirect without loop');
   console.log('PASS direct portal redirect:',path,role,moduleFailure?'module failure':'');
  }finally{await context.close();}
 }
@@ -239,11 +250,12 @@ async function silentAuthorization(){
    const now=Date.now.bind(Date);Date.now=()=>now()+61000;
    document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForURL(base+'/index.html');
+  await page.waitForURL(base+'/qr.html?service=alumni');
   await page.locator('#portal-login-form').waitFor({state:'visible'});
+  assert.equal(await page.locator('#portal-auth-title').innerText(),'졸업생 네트워크');
   assert.equal(count(),1);
   assert.equal(await page.locator('#alumni-portal-gate').count(),0);
-  console.log('PASS expired session returns directly to central login');
+  console.log('PASS expired alumni session returns to service-specific login');
  }finally{await context.close();}
 }
 async function noJavaScript(){
