@@ -1,7 +1,8 @@
+import {homeStudent,homeAlumni} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
 import {services} from "./services.js?v=20261207-quiz-filter-1";
-import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261207-quiz-filter-1";
+import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261208-home-cache-1";
 const $=selector=>document.querySelector(selector);
 const esc=v=>String(v??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
 const serviceById=id=>services.find(service=>service.id===id);
@@ -144,14 +145,31 @@ function renderGrade(){
  window.dispatchEvent(new CustomEvent("kbigdata:home-gradechange",{detail:{grade:selectedGrade}}));
 }
 
+const loadingHomeModules=new Set();
+function loadHomeModules(){
+ // Nonessential preview modules are detached from the authorization critical path.
+ const role=homeAlumni()?"alumni":homeStudent()?"student":null;
+ if(!role)return;
+ for(const entry of document.querySelectorAll("script[data-home-module]")){
+  const supported=entry.dataset.homeRole===role||(role==="student"&&selectedGrade==="2"&&entry.dataset.homeRole==="second");
+  if(!supported||loadingHomeModules.has(entry))continue;
+  loadingHomeModules.add(entry);
+  // Give the verified dashboard a rendering opportunity before secondary network work.
+  setTimeout(()=>{
+   if((role==="alumni"&&!homeAlumni())||(role==="student"&&!homeStudent())){loadingHomeModules.delete(entry);return;}
+   import(new URL(entry.dataset.homeModule,document.baseURI).href).catch(error=>{loadingHomeModules.delete(entry);console.warn("Home preview unavailable",error);});
+  },0);
+ }
+}
 function loadAccountGrade(){
  if(!globalThis.portalLearning?.read)return;
  const profile=globalThis.portalHomeProfile?.();
  if(isAdminProfile(profile)){showAdminHome();return;}
- if(isGraduateProfile(profile)){showGraduateHome();return;}
+ if(isGraduateProfile(profile)){showGraduateHome();loadHomeModules();return;}
  const registeredGrade=profile?.signup_type==="student"?String(profile.academic_year??""):"";
  selectedGrade=["1","2"].includes(registeredGrade)?registeredGrade:null;
  renderGrade();
+ loadHomeModules();
 }
 let activeTab = getFavorites().length ? "favorites" : getRecent().length ? "recent" : "favorites";
 const panels = {favorites:"#favorite-services",recent:"#recent-services"};
@@ -263,4 +281,5 @@ document.querySelector(".dashboard-personal-tabs")?.addEventListener("keydown",e
 window.addEventListener("portal-personal-updated",()=>{renderPersonal();renderQuickActions();renderHighlights();});
 
 window.addEventListener("portal-learning-ready",loadAccountGrade);
+window.addEventListener("portal-home-revalidated",loadAccountGrade);
 if(globalThis.portalLearning?.read)loadAccountGrade();

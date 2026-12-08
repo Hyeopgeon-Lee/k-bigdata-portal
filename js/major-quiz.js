@@ -1,6 +1,6 @@
 import {bigdataQuestions} from "../data/bigdata-quiz.js?v=20261207-bigdata-1";
 import {springQuestions} from "../data/spring-quiz.js?v=20261202-spring-quiz-2";
-import {initPortalShell} from "./portal-shell.js?v=20261203-interview-1";
+import {initPortalShell} from "./portal-shell.js?v=20261208-home-cache-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
 import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
 

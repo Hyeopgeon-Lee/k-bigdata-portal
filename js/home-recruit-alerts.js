@@ -1,5 +1,6 @@
 // Home-only, read-only recruiting deadline preview.
-// Uses the exact dataset already loaded by index.html; no extra network requests.
+// The versioned static dataset is only imported for verified second-year students.
+import "../data/recruitments.js?v=20261201-cleanup-2";
 const root = document.getElementById("home-recruit-alert-list");
 const card=document.querySelector(".home-alert-recruit");
 function updateGrade(){
