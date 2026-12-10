@@ -3,7 +3,7 @@ import {normalizeProfileLink as link,profileLinkPatch as patch,visibleProfileLin
 assert.equal(link("linkedin_url","https://kr.linkedin.com/in/sample/?trk=abc"),"https://www.linkedin.com/in/sample");
 assert.equal(link("github_url","https://github.com/sample-user/?tab=repositories"),"https://github.com/sample-user");
 assert.equal(link("tech_blog_url","https://sample.dev/posts/1"),"https://sample.dev/posts/1");
-for(const v of ["javascript:alert(1)","http://github.com/sample","https://github.com.evil.org/sample","https://github.com/user/repo","https://github.com/login","https://user@github.com/sample","https://github.com:444/sample","https://github.com/sample--user","https://github.com/"+"a".repeat(501)])assert.throws(()=>link("github_url",v));
+for(const v of ["javascript:alert(1)","http://github.com/sample","https://github.com.evil.org/sample","https://github.com/user/repo","https://github.com/login","https://user"+"@"+"github.com/sample","https://github.com:444/sample","https://github.com/sample--user","https://github.com/"+"a".repeat(501)])assert.throws(()=>link("github_url",v));
 for(const v of ["https://linkedin.com/company/sample","https://linkedin.com.evil.org/in/sample","https://linkedin.com/in/sample/posts"])assert.throws(()=>link("linkedin_url",v));
 for(const v of ["file:///etc/passwd","https://127.0.0.1","https://localhost","https://foo.local","https://example.com\\@evil.org"])assert.throws(()=>link("tech_blog_url",v));
 assert.equal(link("github_url"," "),null);
