@@ -8,12 +8,17 @@
   const section=(t,c,cls='')=>c?`<section class="form-section detail-card ${cls}"><h2>${U.esc(t)}</h2><dl class="detail-list">${c}</dl></section>`:'';
   function webUrl(v){try{const u=new URL(String(v||''));return['http:','https:'].includes(u.protocol)?u.href:''}catch(_){return''}}
   function companyRow(name,url){if(!name)return'';const safe=webUrl(url);return`<dt>회사</dt><dd>${safe?`<a href="${U.esc(safe)}" target="_blank" rel="noopener noreferrer">${U.esc(name)}</a>`:U.esc(name)}</dd>`}
+  function profileLinks(a){
+    const items=[['LinkedIn 프로필',a.linkedin_url],['GitHub 프로필',a.github_url],['개인 기술 블로그',a.tech_blog_url]];
+    const links=items.map(([label,value])=>{const safe=webUrl(value);return safe&&safe.startsWith('https:')?`<a class="button button--secondary" href="${U.esc(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${U.esc(label)} (새 창)">${U.esc(label)} ↗</a>`:''}).filter(Boolean);
+    return links.length?`<div class="actions" aria-label="온라인 프로필">${links.join('')}</div>`:'';
+  }
   document.addEventListener('DOMContentLoaded',async()=>{
     const id=U.params().get('id'),st=U.qs('#detail-status'),root=U.qs('#detail');
     if(!id)return U.status(st,'잘못된 접근입니다.','error');
     try{
       const result=await AlumniAPI.request('alumniDetail',{params:{id}}),a=result.data.profile,jobs=result.data.jobs||[],news=result.data.news||[],companyUrl=webUrl(a.company_url);
-      let html=`<header class="panel detail-head"><h1>${U.esc(a.name)}</h1><p>${U.esc(a.graduation_year)}년 졸업</p>${a.introduction?`<p class="profile-introduction">${U.esc(narrative(a.introduction))}</p>`:''}</header><div class="detail-grid">`;
+      let html=`<header class="panel detail-head"><h1>${U.esc(a.name)}</h1><p>${U.esc(a.graduation_year)}년 졸업</p>${a.introduction?`<p class="profile-introduction">${U.esc(narrative(a.introduction))}</p>`:''}${profileLinks(a)}</header><div class="detail-grid">`;
       html+=section('취업 정보',row('현재 상태',a.employment_status)+companyRow(a.company,a.company_url)+row('직무',a.job)+row('입사연도',a.employment_year)+row('주요 업무',narrative(a.job_description))+row('주요 기술',a.skills));
       if(a.bachelor_status&&a.bachelor_status!=='미취득')html+=section('학사학위',row('상태',a.bachelor_status)+row('대학',a.bachelor_school)+row('전공',a.bachelor_major)+row('연도',a.bachelor_year));
       if(a.graduate_status&&a.graduate_status!=='진학하지 않음')html+=section('대학원',row('상태',a.graduate_status)+row('구분',a.graduate_school_type)+row('대학원',a.graduate_school)+row('전공',a.graduate_major)+row('학위과정',a.graduate_degree)+row('입학연도',a.graduate_entry_year)+row('졸업연도',a.graduate_graduation_year)+row('연구분야',a.research_fields));

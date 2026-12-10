@@ -15,7 +15,7 @@ assert.match(migration,/career_enabled boolean not null default false/);
 assert.match(migration,/news_enabled boolean not null default false/);
 
 const user="22222222-2222-4222-8222-222222222222";
-const graduate={id:user,name:"Test",email:"graduate@example.test",role:"alumni",enrollment:"graduated",isAdmin:false};
+const graduate={id:user,name:"Test",email:"graduate@example.test",role:"alumni",enrollment:"graduated",isAdmin:false,mobilePhone:"01000000000",graduationYear:2024};
 const administrator={...graduate,id:"33333333-3333-4333-8333-333333333333",isAdmin:true};
 const tables={
  alumni_profiles:[{user_id:user,is_visible:true,member:{approval_status:"approved",full_name:"Test",email:"graduate@example.test",signup_type:"alumni"}}],
@@ -62,10 +62,25 @@ globalThis.fetch=async (url,options)=>{
  return Response.json({id:"mock-"+mailCalls.length});
 };
 const source=raw.slice(raw.indexOf("\n")+1,raw.indexOf("Deno.serve(")).replace('from "../_shared/portal-mail.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/portal-mail.mjs",import.meta.url).href));
-const adjusted=source.replace('from "../_shared/faculty-mail.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/faculty-mail.mjs",import.meta.url).href)).replace('from "./events.ts"','from '+JSON.stringify(new URL("../supabase/functions/alumni-network-api/events.ts",import.meta.url).href)).replace('from "../_shared/mail-quota.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/mail-quota.mjs",import.meta.url).href));
+const adjusted=source.replace('from "../_shared/faculty-mail.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/faculty-mail.mjs",import.meta.url).href)).replace('from "./profile-links.mjs"','from '+JSON.stringify(new URL("../supabase/functions/alumni-network-api/profile-links.mjs",import.meta.url).href)).replace('from "./events.ts"','from '+JSON.stringify(new URL("../supabase/functions/alumni-network-api/events.ts",import.meta.url).href)).replace('from "../_shared/mail-quota.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/mail-quota.mjs",import.meta.url).href));
 const mod=await import("data:text/javascript;base64,"+Buffer.from(stripTypeScriptTypes("const createClient=()=>globalThis.__alumniTestDb;\n"+adjusted+"\nexport {handle};")).toString("base64"));
 const {handle}=mod;
 try {
+ const profileInput={privacy_consent:true,identity_consent:true,graduation_year:2024,github_url:"https://github.com/sample",linkedin_url:"https://www.linkedin.com/in/sample",tech_blog_url:"https://sample.dev",profile_links_visible:true};
+ await handle("saveMyAlumniProfile",profileInput,graduate);
+ const own=(await handle("myAlumniProfile",{},graduate)).data.profile;
+ assert.equal(own.github_url,profileInput.github_url);
+ assert.equal(own.profile_links_visible,true);
+ assert.equal((await handle("alumniDetail",{id:user},graduate)).data.profile.github_url,profileInput.github_url);
+ assert.equal((await handle("list",{},graduate)).data[0].github_url,undefined);
+ await assert.rejects(handle("saveMyAlumniProfile",{...profileInput,github_url:"javascript:alert(1)"},graduate),/주소/);
+ await assert.rejects(handle("saveMyAlumniProfile",profileInput,{...graduate,role:"student",enrollment:"enrolled"}),/졸업생/);
+ await handle("saveMyAlumniProfile",{privacy_consent:true,identity_consent:true,profile_links_visible:false},graduate);
+ assert.equal((await handle("alumniDetail",{id:user},graduate)).data.profile.github_url,undefined);
+ assert.equal((await handle("myAlumniProfile",{},graduate)).data.profile.github_url,profileInput.github_url);
+ await handle("saveMyAlumniProfile",{privacy_consent:true,identity_consent:true,github_url:""},graduate);
+ assert.equal((await handle("myAlumniProfile",{},graduate)).data.profile.github_url,null);
+ console.log("PASS: real handler profile storage, owner eligibility, private list and detail, withdrawal and deletion");
  const submitted=await handle("submitJob",{company:"회사",job_title:"개발자",recruit_type:"신입",employment_type:"정규직",job_url:"https://example.test/job",always_open:true},graduate);
  const job=submitted.job_id;
  assert.equal(tables.alumni_jobs[0].status,"PENDING");assert.equal(mailCalls.length,0);

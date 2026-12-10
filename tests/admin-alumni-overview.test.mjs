@@ -32,7 +32,7 @@ const mailLogs=[
  {mail_kind:"채용정보",subject:"발송 실패",related_id:"J2",sent_at:"2026-11-28T13:00:00.000Z",recipient_count:"2",sent_count:"0",failed_count:"2",status:"PARTIAL_FAILED"}
 ];
 let nextDirectory;
-const rows=Array.from({length:26},(_,i)=>({alumni_id:"alumni-"+i,name:"졸업생 "+i,graduation_year:2025,status:"APPROVED",employment_status:"취업 중"}));
+const rows=Array.from({length:26},(_,i)=>({alumni_id:"alumni-"+i,name:"졸업생 "+i,graduation_year:2025,status:"APPROVED",approval_status:"approved",employment_status:"취업 중",profile_link_count:i===0?3:1,profile_links_visible:i===0}));
 const api={async request(action,{data}){
  apiCalls.push({action,data:{...data}});
  if(action==="adminList")return {data:data.view==="news"?news:data.view==="jobs"?jobs:data.view==="mail_logs"?mailLogs:[]};
@@ -77,6 +77,9 @@ assert.equal(rpcCalls[0].args.p_year,"2025");
 assert.equal(rpcCalls[0].args.p_search,"테스트");
 assert.equal(node("#admin-table").hidden,false);
 assert.match(node("#admin-summary").textContent,/검색 결과 26명/);
+assert.match(node("#admin-table").innerHTML,/온라인 프로필: 3개 · 공개/);
+assert.match(node("#admin-table").innerHTML,/온라인 프로필: 1개 · 비공개/);
+assert.equal((node("#admin-table").innerHTML.match(/공개 프로필 ↗/g)||[]).length,1);
 assert.ok(nodes.has("#alumni-admin-charts"));
 change("#admin-year","2024");await flush();
 assert.equal(node("#admin-table").hidden,true);

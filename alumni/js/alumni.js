@@ -29,7 +29,7 @@
   for(const name of ['skills','mentoring_topics'])
    data[name]=U.qsa('[name="'+name+'"]:checked').map(el=>el.value);
   if(data.skills_other)data.skills.push(...data.skills_other.split(',').map(v=>v.trim()).filter(Boolean));
-  for(const name of ['privacy_consent','identity_consent','contact_consent','career_mail_enabled','alumni_news_mail_enabled'])
+  for(const name of ['privacy_consent','identity_consent','contact_consent','career_mail_enabled','alumni_news_mail_enabled','profile_links_visible'])
    data[name]=!!U.qs('[name="'+name+'"]')?.checked;
   return data;
  }
@@ -40,7 +40,7 @@
    if(nodes[0].type==='checkbox'){
     const items=Array.isArray(value)?value:String(value||'').split('|');
     for(const node of nodes)
-     node.checked=['career_mail_enabled','alumni_news_mail_enabled'].includes(name)?
+     node.checked=['career_mail_enabled','alumni_news_mail_enabled','profile_links_visible'].includes(name)?
       value===true||value==='TRUE':items.includes(node.value);
    }else nodes[0].value=value==null?'':String(value);
   }

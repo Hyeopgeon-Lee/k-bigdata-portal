@@ -391,6 +391,20 @@ try{
       assert.equal(narrow.compact,true,"compact collapsed alumni rows");
       assert.equal(await page.locator("#admin-table details[open]").count(),0,"details are closed by default");
       await page.locator("#alumni-admin-charts .admin-chart").first().waitFor();
+      for(const width of [360,390,768,1280,1440]){
+       await page.setViewportSize({width,height:900});
+       const rows=page.locator("#admin-table .admin-member-row");
+       await rows.first().locator("summary").click();
+       assert.ok(await rows.first().getByText("온라인 프로필: 3개 · 공개",{exact:true}).isVisible());
+       assert.equal(await rows.first().getByRole("link",{name:"공개 프로필 ↗"}).count(),1);
+       await rows.nth(1).locator("summary").click();
+       assert.ok(await rows.nth(1).getByText("온라인 프로필: 1개 · 비공개",{exact:true}).isVisible());
+       assert.equal(await rows.nth(1).getByRole("link",{name:"공개 프로필 ↗"}).count(),0);
+       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+       await page.screenshot({path:"ui-screenshots/admin/alumni-profile-links-"+width+".png",fullPage:true});
+       await rows.first().locator("summary").click();await rows.nth(1).locator("summary").click();
+      }
+      await page.setViewportSize({width:390,height:850});
       await page.screenshot({path:"ui-screenshots/admin/alumni-admin-mobile.png",fullPage:true});
       await page.setViewportSize({width:1280,height:900});
       const desktop=await page.evaluate(()=>({
