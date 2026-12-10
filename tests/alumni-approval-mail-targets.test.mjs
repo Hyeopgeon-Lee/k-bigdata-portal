@@ -62,7 +62,7 @@ globalThis.fetch=async (url,options)=>{
  return Response.json({id:"mock-"+mailCalls.length});
 };
 const source=raw.slice(raw.indexOf("\n")+1,raw.indexOf("Deno.serve(")).replace('from "../_shared/portal-mail.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/portal-mail.mjs",import.meta.url).href));
-const adjusted=source.replace('from "../_shared/faculty-mail.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/faculty-mail.mjs",import.meta.url).href)).replace('from "./events.ts"','from '+JSON.stringify(new URL("../supabase/functions/alumni-network-api/events.ts",import.meta.url).href)).replace('from "../_shared/mail-quota.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/mail-quota.mjs",import.meta.url).href));
+const adjusted=source.replace('from "../_shared/faculty-mail.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/faculty-mail.mjs",import.meta.url).href)).replace('from "./profile-links.mjs"','from '+JSON.stringify(new URL("../supabase/functions/alumni-network-api/profile-links.mjs",import.meta.url).href)).replace('from "./events.ts"','from '+JSON.stringify(new URL("../supabase/functions/alumni-network-api/events.ts",import.meta.url).href)).replace('from "../_shared/mail-quota.mjs"','from '+JSON.stringify(new URL("../supabase/functions/_shared/mail-quota.mjs",import.meta.url).href));
 const mod=await import("data:text/javascript;base64,"+Buffer.from(stripTypeScriptTypes("const createClient=()=>globalThis.__alumniTestDb;\n"+adjusted+"\nexport {handle};")).toString("base64"));
 const {handle}=mod;
 try {
