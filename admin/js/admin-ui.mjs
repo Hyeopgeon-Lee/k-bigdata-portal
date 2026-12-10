@@ -90,7 +90,7 @@ export function setupAdminUI(){
   ["학습 관리",[["learning.html","학급 학습관리"],["certifications.html","자격증 관리"],["mock-exam.html","모의고사 생성"]]],
   ["취업 관리",[["ready.html","취업 준비"],["apply.html","입사지원"]]],
   ["공모전 관리",[["competition.html","공모전 관리"]]],
-  ["학과 운영",[["rooms.html","프로젝트실 예약"],["help.html","학과 요청"]]],
+  ["학과 운영",[["rooms.html","프로젝트실 예약"],["help.html","학과 요청"],["events.html","행사·특강"]]],
   ["졸업생 관리",[["alumni.html","졸업생 네트워크"]]],
   ["시스템 관리",window.portalVerifiedContext?.isOwner===true?[["faculty.html","관리자 계정"],["index.html#admin-monitor","운영 상태"]]:[]]
  ];
