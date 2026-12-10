@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.10";
 import {facultyRecipients,sendFacultyMail} from "../_shared/faculty-mail.mjs";
 import { renderAlumniAnnouncement, renderPortalMail, mailParagraph, mailCallout, mailDetails } from "../_shared/portal-mail.mjs";
 import { handleEvent, unsubscribeEvent } from "./events.ts";
+import { PROFILE_LINK_FIELDS, profileLinkPatch, visibleProfileLinks } from "./profile-links.mjs";
 import { quotaPreview, withMailQuota, MailQuotaError } from "../_shared/mail-quota.mjs";
 const usageKey=()=>Deno.env.get("RESEND_USAGE_API_KEY")||Deno.env.get("RESEND_API_KEY")||"";
 const url=Deno.env.get("SUPABASE_URL")!;
@@ -56,7 +57,7 @@ type Actor={id:string;name:string;email:string;role:string;enrollment:string;alu
 // Portal-owned normalized storage; the imported Google Sheets rows remain in a restricted historical archive.
 const PORTAL_TABLES:Record<string,string>={alumni:"alumni_profiles",jobs:"alumni_jobs",alumni_news:"alumni_news",contact_requests:"alumni_contact_requests",job_mail_logs:"alumni_dispatch_logs",alumni_news_mail_logs:"alumni_dispatch_logs"};
 const PORTAL_FIELDS:Record<string,string[]>={
- alumni:["graduation_year","employment_status","company","job","company_url","employment_year","job_description","skills","bachelor_status","bachelor_school","bachelor_major","bachelor_year","graduate_status","graduate_school_type","graduate_school","graduate_major","graduate_degree","graduate_entry_year","graduate_graduation_year","research_fields","mentoring_topics","introduction","message_to_juniors","contact_allowed","career_mail_enabled","career_mail_consent_at","career_mail_updated_at","alumni_news_mail_enabled","alumni_news_mail_consent_at","alumni_news_mail_updated_at"],
+ alumni:[...PROFILE_LINK_FIELDS,"profile_links_visible","graduation_year","employment_status","company","job","company_url","employment_year","job_description","skills","bachelor_status","bachelor_school","bachelor_major","bachelor_year","graduate_status","graduate_school_type","graduate_school","graduate_major","graduate_degree","graduate_entry_year","graduate_graduation_year","research_fields","mentoring_topics","introduction","message_to_juniors","contact_allowed","career_mail_enabled","career_mail_consent_at","career_mail_updated_at","alumni_news_mail_enabled","alumni_news_mail_consent_at","alumni_news_mail_updated_at"],
  jobs:["company","job_title","recruit_type","employment_type","location","job_url","deadline","always_open","skills","alumni_comment","referral_available","contact_allowed","status","approved_at","approved_by","created_at","updated_at","last_mailed_at"],
  alumni_news:["news_type","title","content","company","job_title","organization","position_title","school_name","degree_or_program","event_date","location","relationship","external_url","mail_requested","mail_status","status","approved_at","approved_by","created_at","updated_at"],
  job_mail_logs:["job_ids","subject","recipient_count","sent_count","failed_count","sent_at","status","target_groups","actor_user_id"],
@@ -421,7 +422,7 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
  };
  switch(action){
  case "list":return okay(await publicList());
- case "detail":return okay(cleanProfile((await getProfile(text(b.id))).data));
+ case "detail":{const p=(await getProfile(text(b.id))).data;return okay({...cleanProfile(p),...visibleProfileLinks(p)});}
  case "homePreview":{
   const [jobs,news]=await Promise.all([jobList(),newsList()]);
   return okay({jobs:jobs.slice(0,3),news:news.slice(0,4)});
@@ -433,7 +434,7 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
  case "alumniDetail":{
   const k=text(b.id),profile=await getProfile(k);
   const [jobs,news]=await Promise.all([jobList(profile.source_id),newsList(profile.source_id)]);
-  return okay({profile:cleanProfile(profile.data),jobs:jobs.filter(j=>j.alumni_id===profile.source_id),news:news.filter(n=>n.alumni_id===profile.source_id)});
+  return okay({profile:{...cleanProfile(profile.data),...visibleProfileLinks(profile.data)},jobs:jobs.filter(j=>j.alumni_id===profile.source_id),news:news.filter(n=>n.alumni_id===profile.source_id)});
  }
  case "careerPublic":return okay((await approved()).filter(r=>r.data.employment_status==="취업 중"&&r.data.company&&r.data.job).map(r=>({graduation_year:text(r.data.graduation_year),masked_name:maskName(r.data.name),company:text(r.data.company),job:text(r.data.job)})).sort((x,y)=>y.graduation_year.localeCompare(x.graduation_year)||x.company.localeCompare(y.company)));
  case "jobs":return okay(await jobList());
@@ -505,6 +506,7 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
     throw Error("연락 요청 허용 시 수신 동의와 상담 분야를 선택해 주세요.");
    const existing=await ownRecordForAccount(a),previous=existing?.data||{};
    const d=updatedPayload(previous,b,PROFILE_EDIT);
+   Object.assign(d,profileLinkPatch(b,previous));
    const prevCareer=yes(previous.career_mail_enabled),nextCareer=yes(b.career_mail_enabled);
    const prevNews=yes(previous.alumni_news_mail_enabled),nextNews=yes(b.alumni_news_mail_enabled);
    Object.assign(d,{alumni_id:a.id,name:a.name,email:a.email,phone:a.mobilePhone,
