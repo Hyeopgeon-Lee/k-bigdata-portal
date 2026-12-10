@@ -70,13 +70,13 @@ window.addEventListener("hashchange",openMonitor);openMonitor();
 // Current grade is reflected in every student KPI. System health below stays global.
 const ui=window.portalAdminUI;
 const overview=document.createElement("section");overview.className="admin-overview";overview.setAttribute("aria-labelledby","admin-overview-title");
-overview.innerHTML='<div class="admin-section-head"><div><h2 id="admin-overview-title">처리할 업무</h2><p id="admin-overview-caption" role="status">학년별 현황 조회 중…</p></div></div><div id="admin-overview-attention"></div><h2 class="admin-work-heading">학과 운영 현황</h2><div id="admin-overview-kpis"></div><details class="admin-overview-detail"><summary>학년별 재학 계정 비교</summary><div id="admin-overview-grade"></div></details>';
+overview.innerHTML='<div class="admin-section-head"><div><h2 id="admin-overview-title">처리할 업무</h2><p id="admin-overview-caption" role="status">학년별 현황 조회 중…</p></div></div><div id="admin-overview-attention"><section class="admin-chart" id="admin-attention-card"></section></div><h2 class="admin-work-heading">학과 운영 현황</h2><div id="admin-overview-kpis"></div><details class="admin-overview-detail"><summary>학년별 재학 계정 비교</summary><div id="admin-overview-grade"></div></details>';
 document.getElementById("admin-secure").querySelector(".admin-section").before(overview);
 let overviewSequence=0;
 async function overviewLoad(value=ui.getGrade()){
  const seq=++overviewSequence,caption=element("admin-overview-caption");
  caption.textContent=ui.gradeLabel(value)+" · 승인된 재학생 기준 · 조회 중…";
- for(const id of ["admin-overview-kpis","admin-overview-grade","admin-overview-attention"])element(id).replaceChildren();
+ for(const id of ["admin-overview-kpis","admin-overview-grade","admin-attention-card"])element(id).replaceChildren();
  const args={p_grade:value?Number(value):null,p_status:"enrolled",p_approval:"approved",p_type:"student",p_page:1,p_size:1};
  async function count(extra={}){
   try{const {data,error}=await db.rpc("admin_user_list",{...args,...extra});if(error||!data||!Number.isFinite(Number(data.total)))return null;return data;}
@@ -98,7 +98,7 @@ async function overviewLoad(value=ui.getGrade()){
  ]);
  const c=cohort?.counts;
  ui.renderDonut(element("admin-overview-grade"),"1·2학년 재학 계정 비교", [["1학년",c?.grade1],["2학년",c?.grade2]],{caption:"전체 학년 비교 · 승인 상태와 무관한 재학 계정, 학년 미설정 제외"});
- ui.renderKPIs(element("admin-overview-attention"),[
+ ui.renderKPIs(element("admin-attention-card"),[
   ["가입 승인 대기",pending?.total,"명","accounts.html?"+new URLSearchParams({view:"approvals",grade:value}).toString()],
   ["학적 변경 요청 대상",academic?.total,"명",link("all","academic","all")],
   ["이번 주 계획 미등록",missingPlan?.total,"명",link("enrolled","no_plan")],

@@ -486,7 +486,16 @@ try{
       assert.equal(result.cols,2,"compact two-column shortcuts on mobile");
       assert.ok(result.tileHeight>=100,"full touch-height cards");
       assert.ok(result.scroll<=result.viewport+1,"no mobile horizontal overflow");
-      await page.locator("#admin-overview-attention .admin-chart").waitFor();
+      await page.locator("#admin-overview-attention .admin-chart .admin-kpi").first().waitFor();
+      await page.locator(".admin-nav-toggle").click();
+      const sidebar=page.locator("#admin-work-nav");
+      await sidebar.locator(".admin-menu-search").fill("입사지원");
+      assert.equal(await sidebar.locator(".admin-work-linkrow:visible").count(),1,"menu search filters tasks");
+      await sidebar.locator(".admin-work-linkrow:visible button").click();
+      await sidebar.locator(".admin-menu-search").fill("");
+      assert.equal(await sidebar.locator(".admin-work-favorites a[href=\"apply.html\"]").count(),1,"favorite added");
+      await sidebar.locator(".admin-work-linkrow").filter({has:sidebar.locator("a[href=\"apply.html\"]")}).locator("button").click();
+      await page.locator(".admin-nav-toggle").click();
       await page.locator("#admin-overview-kpis").getByText("3명",{exact:true}).waitFor();
       await page.locator("[data-admin-grade='2']").click();
       await page.waitForFunction(()=>document.getElementById("admin-overview-caption")?.textContent==="2학년 · 승인된 재학생 기준");

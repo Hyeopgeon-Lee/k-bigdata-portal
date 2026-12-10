@@ -92,7 +92,7 @@ export function setupAdminUI(){
   ["공모전 관리",[["competition.html","공모전 관리"]]],
   ["학과 운영",[["rooms.html","프로젝트실 예약"],["help.html","학과 요청"],["events.html","행사·특강"]]],
   ["졸업생 관리",[["alumni.html","졸업생 네트워크"]]],
-  ["시스템 관리",window.portalVerifiedContext?.isOwner===true?[["faculty.html","관리자 계정"],["index.html#admin-monitor","운영 상태"]]:[]]
+  ["시스템 관리",window.portalVerifiedContext?.isOwner===true?[["faculty.html","관리자 관리"],["index.html#admin-monitor","운영 상태"]]:[]]
  ];
  const oldNav=panel.querySelector('.admin-menu[aria-label="관리자 업무 메뉴"]');
  const nav=element("nav","admin-menu admin-work-sidebar");nav.id="admin-work-nav";nav.setAttribute("aria-label","관리자 업무 메뉴");

@@ -16,7 +16,8 @@
 .admin-overview-detail summary{cursor:pointer;font-weight:750;color:var(--admin-primary);padding:8px 0;min-height:44px}
 .admin-overview-detail summary:focus-visible{outline:3px solid #39a4d1;outline-offset:2px}
 .admin-overview-detail[open] summary{margin-bottom:12px}
-.admin-workspace .admin-grid--featured,.admin-workspace .admin-grid--services{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-workspace .admin-grid--featured{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-workspace .admin-grid--services{grid-template-columns:repeat(3,minmax(0,1fr))}
 .admin-workspace .admin-tile{min-height:96px;padding:14px;gap:12px;align-items:center}
 .admin-workspace .admin-tile--featured .admin-tile-copy strong{font-size:17px}
 .admin-workspace .admin-tile:hover{transform:none}
@@ -37,9 +38,10 @@
  .admin-work-layout .admin-work-sidebar.admin-nav-open{display:block}
 }
 @media(max-width:700px){
- .admin-workspace .admin-grid--featured,.admin-workspace .admin-grid--services{grid-template-columns:1fr}
+ .admin-workspace .admin-grid--featured,.admin-workspace .admin-grid--services{grid-template-columns:repeat(2,minmax(0,1fr))}
  .admin-workspace #admin-overview-attention .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
  .admin-workspace .admin-kpi{padding:12px;overflow-wrap:anywhere}
- .admin-workspace .admin-tile{min-height:76px}
+ .admin-workspace .admin-tile{min-height:105px;align-items:flex-start;padding:12px;gap:5px}
+ .admin-workspace .admin-tile--featured .admin-tile-copy strong{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.admin-workspace .admin-tile{transition:none}}
