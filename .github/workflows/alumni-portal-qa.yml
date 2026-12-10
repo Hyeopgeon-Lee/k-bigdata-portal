@@ -8,6 +8,8 @@ on:
       - "js/services.js"
       - "scripts/build-portal-shell.mjs"
       - "tests/alumni-portal.test.mjs"
+      - "tests/alumni-profile-links.test.mjs"
+      - "supabase/migrations/*alumni_profile_links.sql"
       - "tests/alumni-home-layout-browser.mjs"
       - ".github/workflows/alumni-portal-qa.yml"
   workflow_dispatch:
@@ -23,6 +25,7 @@ jobs:
         with:
           node-version: "22"
       - run: node tests/alumni-portal.test.mjs
+      - run: node tests/alumni-profile-links.test.mjs
       - name: Install browser test runtime
         uses: ./.github/actions/setup-portal-browser
         with:
