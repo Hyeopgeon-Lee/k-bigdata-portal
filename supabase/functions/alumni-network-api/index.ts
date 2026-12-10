@@ -506,7 +506,9 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
     throw Error("연락 요청 허용 시 수신 동의와 상담 분야를 선택해 주세요.");
    const existing=await ownRecordForAccount(a),previous=existing?.data||{};
    const d=updatedPayload(previous,b,PROFILE_EDIT);
-   Object.assign(d,profileLinkPatch(b,previous));
+   const linkPatch=profileLinkPatch(b,previous);
+   for(const field of [...PROFILE_LINK_FIELDS,"profile_links_visible"])delete d[field];
+   Object.assign(d,linkPatch);
    const prevCareer=yes(previous.career_mail_enabled),nextCareer=yes(b.career_mail_enabled);
    const prevNews=yes(previous.alumni_news_mail_enabled),nextNews=yes(b.alumni_news_mail_enabled);
    Object.assign(d,{alumni_id:a.id,name:a.name,email:a.email,phone:a.mobilePhone,
@@ -673,7 +675,7 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
    throw Error("마감된 채용공고는 승인할 수 없습니다.");
   if(after==="APPROVED"&&record.data.status==="REJECTED")
    throw Error("반려된 등록은 다시 신청해야 합니다.");
-  if(isAlumni){record.data.status=after;await put(kind,record.source_id,record.data);}
+  if(isAlumni){record.data.status=after;for(const field of [...PROFILE_LINK_FIELDS,"profile_links_visible"])delete record.data[field];await put(kind,record.source_id,record.data);}
   else{
    const changes={status:after,updated_at:now(),...(after==="APPROVED"?{approved_at:now(),approved_by:a.id}:{})};
    const {data:changed,error}=await admin.from(PORTAL_TABLES[kind]).update(changes).eq("id",record.source_id).eq("status",previousStatus).select("id").maybeSingle();
