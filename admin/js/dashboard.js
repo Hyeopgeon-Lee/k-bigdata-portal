@@ -64,7 +64,8 @@ document.addEventListener("visibilitychange",()=>{
 });
 setInterval(()=>{if(!document.hidden&&Date.now()-lastUpdated>300000)void refresh();},300000);
 void refresh();
-if(location.hash==="#admin-monitor"&&window.portalVerifiedContext?.isOwner===true){const details=element("admin-monitor-details");if(details)details.open=true;}
+function openMonitor(){if(location.hash==="#admin-monitor"&&window.portalVerifiedContext?.isOwner===true){const details=element("admin-monitor-details");if(details){details.open=true;details.scrollIntoView({block:"start"});}}}
+window.addEventListener("hashchange",openMonitor);openMonitor();
 
 // Current grade is reflected in every student KPI. System health below stays global.
 const ui=window.portalAdminUI;

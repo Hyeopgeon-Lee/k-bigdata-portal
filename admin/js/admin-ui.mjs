@@ -100,7 +100,7 @@ export function setupAdminUI(){
  const toggle=element("button","admin-nav-toggle","관리자 업무 메뉴");toggle.type="button";toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls",nav.id);
  toggle.onclick=()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));nav.classList.toggle("admin-nav-open",open);};
  const current=new URL(location.href);
- const same=href=>{const target=new URL(href,location.href);return target.pathname===current.pathname&&(!target.pathname.endsWith("/accounts.html")||target.searchParams.get("view")===(current.searchParams.get("view")||"students"))&&target.hash===current.hash;};
+ const same=href=>{const target=new URL(href,location.href);return target.pathname===current.pathname&&(!target.pathname.endsWith("/accounts.html")||target.searchParams.get("view")===(current.searchParams.get("view")||"students"))&&(!target.pathname.endsWith("/index.html")||target.hash===location.hash);};
  function taskLink(href,label){const a=element("a","",label);a.href=href;if(same(href))a.setAttribute("aria-current","page");return a;}
  const home=taskLink("index.html","관리자 대시보드");home.classList.add("admin-menu-home");nav.append(home);
  const search=element("input","admin-menu-search");search.type="search";search.placeholder="관리 업무 검색";search.setAttribute("aria-label","관리 업무 검색");nav.append(search);
@@ -128,6 +128,7 @@ export function setupAdminUI(){
   group.append(links);nav.append(group);sections.push(group);
  }
  renderFavorites();
+ window.addEventListener("hashchange",()=>{for(const a of nav.querySelectorAll("a")){if(same(a.getAttribute("href")))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}});
  const noResults=element("p","admin-work-empty","일치하는 관리 업무가 없습니다.");noResults.hidden=true;nav.append(noResults);
  search.addEventListener("input",()=>{const q=search.value.trim().toLowerCase();let found=0;favorites.hidden=Boolean(q);for(const group of sections){let visible=0;for(const row of group.querySelectorAll(".admin-work-linkrow")){row.hidden=!row.dataset.search.includes(q);if(!row.hidden)visible++;}group.hidden=!visible;found+=visible;}noResults.hidden=found>0||!q;});
  sidebar.append(toggle,nav);
