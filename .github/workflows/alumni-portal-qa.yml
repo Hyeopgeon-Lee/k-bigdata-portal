@@ -9,6 +9,7 @@ on:
       - "scripts/build-portal-shell.mjs"
       - "tests/alumni-portal.test.mjs"
       - "tests/alumni-profile-links.test.mjs"
+      - "tests/alumni-profile-links.browser.mjs"
       - "supabase/migrations/*alumni_profile_links.sql"
       - "tests/alumni-home-layout-browser.mjs"
       - ".github/workflows/alumni-portal-qa.yml"
@@ -35,6 +36,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/alumni-contact-server.log 2>&1 &
           node tests/alumni-contact-editor.browser.mjs
           node tests/alumni-home-layout-browser.mjs
+          node tests/alumni-profile-links.browser.mjs
       - name: Upload visual evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -43,4 +45,5 @@ jobs:
           path: |
             ui-screenshots/alumni-contact/
             ui-screenshots/alumni-home/
+            ui-screenshots/alumni-profile-links/
           if-no-files-found: ignore
