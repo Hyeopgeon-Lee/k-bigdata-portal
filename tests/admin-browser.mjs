@@ -494,7 +494,7 @@ try{
       await sidebar.locator(".admin-work-linkrow:visible button").click();
       await sidebar.locator(".admin-menu-search").fill("");
       assert.equal(await sidebar.locator(".admin-work-favorites a[href=\"apply.html\"]").count(),1,"favorite added");
-      await sidebar.locator(".admin-work-linkrow").filter({has:sidebar.locator("a[href=\"apply.html\"]")}).locator("button").click();
+      await sidebar.locator(".admin-work-linkrow").filter({has:page.locator("a[href=\"apply.html\"]")}).locator("button").click();
       await page.locator(".admin-nav-toggle").click();
       await page.locator("#admin-overview-kpis").getByText("3명",{exact:true}).waitFor();
       await page.locator("[data-admin-grade='2']").click();
