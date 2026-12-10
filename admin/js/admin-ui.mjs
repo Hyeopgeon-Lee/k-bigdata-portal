@@ -84,28 +84,56 @@ export function setupAdminUI(){
  for(const node of panel.querySelectorAll("[data-owner-only]"))node.hidden=window.portalVerifiedContext?.isOwner!==true;
  const query=new URLSearchParams(location.search);
  if(query.has("grade"))setGrade(query.get("grade"));
- // Keep the existing task destinations; mobile menu is a compact disclosure, not a sideways strip.
- let nav=panel.querySelector('.admin-menu[aria-label="관리자 업무 메뉴"]');
- if(!nav&&page==="index"){
-  nav=element("nav","admin-menu");nav.setAttribute("aria-label","관리자 업무 메뉴");
-  for(const tile of panel.querySelectorAll("a.admin-tile:not([hidden])")){
-   const a=element("a","",tile.querySelector("strong")?.textContent||tile.textContent);a.href=tile.getAttribute("href");nav.append(a);
+ // Build the same task-oriented navigation for every authorized admin page.
+ const groups=[
+  ["학생 관리",[["accounts.html?view=approvals","가입 승인"],["accounts.html?view=students","사용자 관리"]]],
+  ["학습 관리",[["learning.html","학급 학습관리"],["certifications.html","자격증 관리"],["mock-exam.html","모의고사 생성"]]],
+  ["취업 관리",[["ready.html","취업 준비"],["apply.html","입사지원"]]],
+  ["공모전 관리",[["competition.html","공모전 관리"]]],
+  ["학과 운영",[["rooms.html","프로젝트실 예약"],["help.html","학과 요청"]]],
+  ["졸업생 관리",[["alumni.html","졸업생 네트워크"]]],
+  ["시스템 관리",window.portalVerifiedContext?.isOwner===true?[["faculty.html","관리자 계정"],["index.html#admin-monitor","운영 상태"]]:[]]
+ ];
+ const oldNav=panel.querySelector('.admin-menu[aria-label="관리자 업무 메뉴"]');
+ const nav=element("nav","admin-menu admin-work-sidebar");nav.id="admin-work-nav";nav.setAttribute("aria-label","관리자 업무 메뉴");
+ const sidebar=element("aside","admin-sidebar");const workspace=element("div","admin-workspace");
+ const toggle=element("button","admin-nav-toggle","관리자 업무 메뉴");toggle.type="button";toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls",nav.id);
+ toggle.onclick=()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));nav.classList.toggle("admin-nav-open",open);};
+ const current=new URL(location.href);
+ const same=href=>{const target=new URL(href,location.href);return target.pathname===current.pathname&&(!target.pathname.endsWith("/accounts.html")||target.searchParams.get("view")===(current.searchParams.get("view")||"students"))&&target.hash===current.hash;};
+ function taskLink(href,label){const a=element("a","",label);a.href=href;if(same(href))a.setAttribute("aria-current","page");return a;}
+ const home=taskLink("index.html","관리자 대시보드");home.classList.add("admin-menu-home");nav.append(home);
+ const search=element("input","admin-menu-search");search.type="search";search.placeholder="관리 업무 검색";search.setAttribute("aria-label","관리 업무 검색");nav.append(search);
+ const favorites=element("section","admin-work-group admin-work-favorites");favorites.append(element("h2","","즐겨찾기"));const favoriteList=element("div","admin-work-links");favorites.append(favoriteList);nav.append(favorites);
+ const allowed=new Map(groups.flatMap(([,items])=>items));
+ const key="portal.admin.favorites.v1";
+ let selected=[];try{const raw=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(raw))selected=[...new Set(raw.filter(v=>typeof v==="string"&&allowed.has(v)))];}catch{}
+ const pins=new Map();
+ function renderFavorites(){
+  favoriteList.replaceChildren();if(!selected.length)favoriteList.append(element("p","admin-work-empty","별표로 자주 쓰는 메뉴를 추가하세요."));
+  for(const href of selected)favoriteList.append(taskLink(href,allowed.get(href)));
+  for(const [href,b] of pins){const on=selected.includes(href);b.textContent=on?"★":"☆";b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",allowed.get(href)+(on?" 즐겨찾기 해제":" 즐겨찾기 추가"));}
+ }
+ const sections=[];
+ for(const [label,items] of groups){
+  if(!items.length)continue;
+  const group=element("section","admin-work-group");group.append(element("h2","",label));
+  const links=element("div","admin-work-links");
+  for(const [href,title] of items){
+   const row=element("div","admin-work-linkrow");row.dataset.search=(label+" "+title).toLowerCase();const a=taskLink(href,title);
+   const pin=element("button","admin-work-pin","☆");pin.type="button";pins.set(href,pin);
+   pin.onclick=()=>{selected=selected.includes(href)?selected.filter(x=>x!==href):[...selected,href];try{localStorage.setItem(key,JSON.stringify(selected));}catch{}renderFavorites();};
+   row.append(a,pin);links.append(row);
   }
-  panel.prepend(nav);
+  group.append(links);nav.append(group);sections.push(group);
  }
- if(nav&&window.portalVerifiedContext?.isOwner===true){
-  const link=element("a","","관리자 관리");link.href="faculty.html";
-  if(page==="faculty")link.setAttribute("aria-current","page");
-  if(!nav.querySelector('a[href="faculty.html"]'))nav.append(link);
- }
- if(nav){
-  const names={"관리자 홈":"관리자 홈","가입 승인 요청":"가입 승인","통합 사용자 관리":"사용자 관리","학급 학습통계":"학습통계","학생 자격증 관리":"자격증 관리","실전 모의고사 생성":"모의고사","프로젝트실 관리":"프로젝트실","학과 요청 관리":"학과 요청","졸업생 네트워크 관리":"졸업생 관리"};
-  for(const a of nav.querySelectorAll("a")){const full=a.textContent.trim();if(names[full]){a.setAttribute("aria-label",full);a.textContent=names[full];}}
-  nav.id="admin-work-nav";const button=element("button","admin-nav-toggle","관리자 메뉴");
-  button.type="button";button.setAttribute("aria-expanded","false");button.setAttribute("aria-controls",nav.id);
-  button.onclick=()=>{const open=button.getAttribute("aria-expanded")!=="true";button.setAttribute("aria-expanded",String(open));nav.classList.toggle("admin-nav-open",open);};
-  nav.before(button);
- }
+ renderFavorites();
+ const noResults=element("p","admin-work-empty","일치하는 관리 업무가 없습니다.");noResults.hidden=true;nav.append(noResults);
+ search.addEventListener("input",()=>{const q=search.value.trim().toLowerCase();let found=0;favorites.hidden=Boolean(q);for(const group of sections){let visible=0;for(const row of group.querySelectorAll(".admin-work-linkrow")){row.hidden=!row.dataset.search.includes(q);if(!row.hidden)visible++;}group.hidden=!visible;found+=visible;}noResults.hidden=found>0||!q;});
+ sidebar.append(toggle,nav);
+ if(oldNav)oldNav.remove();
+ for(const child of [...panel.children])workspace.append(child);
+ panel.append(sidebar,workspace);panel.classList.add("admin-work-layout");
  if(["home","index","accounts","learning","certifications","rooms","help"].includes(page)){
   const section=element("section","admin-grade-panel");
   section.setAttribute("aria-label","공통 학년 필터");
@@ -115,7 +143,7 @@ export function setupAdminUI(){
    const b=element("button","admin-grade-choice",label);b.type="button";b.dataset.adminGrade=v;b.setAttribute("aria-pressed",String(grade===v));b.onclick=()=>setGrade(v);group.append(b);
   }
   section.append(heading,group);
-  (nav||panel.firstElementChild)?.insertAdjacentElement(nav?"afterend":"beforebegin",section);
+  workspace.prepend(section);
  }
  window.portalAdminUI={getGrade,setGrade,onGrade,gradeLabel,renderBars,renderDonut,renderKPIs,chartMount,groupCounts,matchesGrade};
 }
