@@ -110,5 +110,6 @@
   "js/home-preview-cache.mjs": "20261208-home-cache-1",
   "js/home-recruit-alerts.js": "20261208-home-cache-1",
   "js/home-alumni.js": "20261208-home-cache-1",
-  "admin/css/admin-workspace.css": "20261211-workflow-1"
+  "admin/css/admin-workspace.css": "20261211-workflow-1",
+  "admin/css/events.css": "20261212-controls-1"
 }
