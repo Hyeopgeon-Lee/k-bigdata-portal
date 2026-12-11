@@ -478,7 +478,8 @@ try{
         tileHeight:Math.round(tile.getBoundingClientRect().height),
         scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
       });
-      assert.equal(result.tiles,12,"twelve management tasks including faculty management, competition and job applications");
+      assert.equal(result.tiles,13,"thirteen management tasks including email management");
+      assert.equal(await page.locator('a.admin-tile[href="mail.html"]').count(),1,"email management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="faculty.html"]').count(),1,"owner faculty management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="apply.html"]').count(),1,"job application management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="ready.html"]').count(),1,"career readiness management menu exists");
