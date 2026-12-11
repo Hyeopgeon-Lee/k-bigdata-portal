@@ -86,3 +86,7 @@
   #detail .detail-list {grid-template-columns:minmax(0,1fr);gap:4px}
   #detail .detail-list dd {margin:0 0 8px}
 }
+
+#detail .profile-summary>div {min-width:0;max-width:100%}
+#detail .detail-grid:empty {display:none}
+#detail .profile-links svg {flex:0 0 18px}
