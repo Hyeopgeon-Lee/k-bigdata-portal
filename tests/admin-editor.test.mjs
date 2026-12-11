@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {RICH_PREFIX,richHtml,richPlain,isRichBody} from '../admin/js/mail-format.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+assert.equal(read('admin/js/mail-format.mjs'),read('supabase/functions/_shared/mail-format.mjs'));
+assert.equal(richPlain('**legacy**'),'**legacy**');assert.equal(isRichBody('**legacy**'),false);
+assert.match(richHtml(RICH_PREFIX+'**bold** __under__ *italic*'),/<strong>bold<\/strong> <u>under<\/u> <em>italic<\/em>/);
+assert.equal(richPlain(RICH_PREFIX+'**bold** __under__ *italic*'),'bold under italic');
+assert.doesNotMatch(richHtml(RICH_PREFIX+'**<script>alert(1)</script>**<img src=x onerror=alert(2)>'),/<script>|<img /);
+assert.match(richHtml(RICH_PREFIX+'**<script>**'),/&lt;script&gt;/);
+assert.match(read('admin/js/guard.mjs'),/installAdminEditors\(panel\)/);
+assert.match(read('admin/js/admin-editor.mjs'),/MutationObserver/);
+console.log('PASS shared editor format safety and guarded loading');

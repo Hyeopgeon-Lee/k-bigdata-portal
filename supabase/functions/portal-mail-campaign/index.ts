@@ -1,5 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.10";
-import {isRichBody,richHtml,richPlain} from "../../../admin/js/mail-format.mjs";
+import {isRichBody,richHtml,richPlain} from "../_shared/mail-format.mjs";
 import {withMailQuota} from "../_shared/mail-quota.mjs";
 import {renderPortalMail,mailParagraph} from "../_shared/portal-mail.mjs";
 const repo="Hyeopgeon-Lee/k-bigdata-portal", workflow=repo+"/.github/workflows/portal-mail-campaign.yml@refs/heads/main", audience="kbigdata-portal-mail-campaign";
