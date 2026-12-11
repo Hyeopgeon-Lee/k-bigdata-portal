@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko" data-admin-access="pending">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>이메일 관리 | 포털 관리자</title>
+<style id="learning-lock">body>:not(#portal-auth-layer):not(#learning-notice){display:none!important}#learning-notice{position:fixed;inset:0;display:grid;place-items:center;background:#f7f9fc;color:transparent;font-size:0;z-index:1}#learning-notice::after{content:"";width:32px;height:32px;border:3px solid #dce6f3;border-top-color:#245791;border-radius:50%;animation:admin-spin .8s linear infinite}@keyframes admin-spin{to{transform:rotate(360deg)}}</style>
+<link rel="stylesheet" href="../css/style.css?v=20261112-page-intro-2">
+<link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2">
+<link rel="stylesheet" href="css/admin.css?v=20261128-ui-1">
+<link rel="stylesheet" href="../alumni/css/jobs.css?v=20261201-cleanup-2">
+<link rel="stylesheet" href="css/alumni.css?v=20261201-cleanup-2">
+<link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/events.css?v=20261128-events-1"><link rel="stylesheet" href="css/admin-workspace.css?v=20261211-workflow-1"></head>
+<body data-admin-module="mail.js" data-admin-module-version="20261211-mail-1" data-admin-page="mail">
+<p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
+<header class="admin-header site-header">
+  <div class="admin-header-inner header-inner">
+    <a class="admin-brand brand" href="index.html" aria-label="학과 관리자 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="admin-brand-copy brand-copy"><strong>빅데이터SW학과</strong><small>관리자 포털</small></span></a>
+    <nav class="admin-header-links" aria-label="관리자 상단 메뉴"><a class="admin-header-link" href="index.html">관리자 홈</a><a class="admin-header-link" href="../index.html">포털 홈</a><a class="admin-header-link" href="../mypage.html">마이페이지</a></nav>
+  </div>
+</header>
+<main id="main-content" class="admin-main">
+<div class="admin-intro admin-intro--subpage"><div class="admin-intro-copy"><p class="admin-kicker">ADMIN PORTAL</p><h1>이메일 관리</h1><p>재학생·졸업생 대상 이메일 작성 및 예약 발송을 관리합니다.</p></div><a class="admin-intro-link" href="index.html"><span aria-hidden="true">←</span> 관리자 홈</a></div>
+<section id="admin-denied" class="admin-message" hidden><p id="admin-gate-status" role="alert"></p><a href="../index.html">포털 홈으로 돌아가기</a></section>
+<div id="admin-secure" hidden>
+<nav class="admin-menu" aria-label="관리자 업무 메뉴"><a class="admin-menu-home" href="index.html">관리자 홈</a><a href="accounts.html?view=approvals">가입 승인 요청</a><a href="accounts.html?view=students">통합 사용자 관리</a><a href="learning.html">학급 학습통계</a><a href="ready.html">취업 준비 관리</a><a href="apply.html">입사지원 관리</a><a href="competition.html">공모전 관리</a><a href="certifications.html">학생 자격증 관리</a><a href="mock-exam.html">실전 모의고사 생성</a><a href="rooms.html">프로젝트실 관리</a><a href="help.html">학과 요청 관리</a><a href="alumni.html">졸업생 네트워크 관리</a></nav>
+<div class="event-layout">
+<section class="event-panel"><h2>발송 상태</h2><p id="mail-state" role="status">확인 중…</p><button id="mail-pause" type="button" class="button--secondary">신규 예약 발송 일시정지</button></section>
+<section class="event-panel"><h2>이메일 작성 및 예약</h2><form id="mail-form"><div class="event-fields">
+<div class="event-wide event-groups"><strong>대상</strong><label><input type="checkbox" name="groups" value="grade1" checked>1학년</label><label><input type="checkbox" name="groups" value="grade2">2학년</label><label><input type="checkbox" name="groups" value="alumni">졸업생</label></div>
+<label>발송 유형<select name="category"><option value="event">행사·일반 안내 (수신 동의자)</option><option value="academic">재학생 학사 안내</option></select></label>
+<label>자격증 조건<select name="certificate_filter"><option value="all">제한 없음</option><option value="neither">기사·산업기사 모두 미취득</option><option value="engineer">기사 미취득</option><option value="industrial">산업기사 미취득</option></select></label>
+<label>졸업연도 (선택)<input type="number" name="graduation_year" min="1900" max="2200"></label>
+<label>발송 방식<select name="mode"><option value="once">예약 발송</option><option value="now">즉시 발송 대기열</option><option value="daily">매일 반복</option><option value="weekly">매주 반복</option><option value="event">행사 전날 10시</option></select></label>
+<label data-mail-date>발송 일시 (한국 시간)<input name="scheduled_at" type="datetime-local"></label>
+<label data-mail-until hidden>반복 종료 일시 (한국 시간)<input name="until" type="datetime-local"></label>
+<label data-mail-event hidden>연계 행사<select name="event_id"><option value="">선택</option></select></label>
+<label class="event-wide">제목<input name="subject" maxlength="150" required></label>
+<label class="event-wide">내용<textarea name="body" maxlength="4000" rows="7" required></textarea></label>
+</div><p class="event-muted">발송 시점에 수신자 조건을 다시 확인합니다. 발송기가 중지된 경우 예약만 저장됩니다.</p><button type="button" id="mail-preview" class="button--secondary">대상 인원 확인</button> <button type="submit">확인 후 예약 등록</button></form><p id="mail-message" role="status" aria-live="polite"></p></section>
+<section class="event-panel"><div class="event-heading"><h2>예약 및 발송 이력</h2><button id="mail-refresh" type="button" class="button--secondary">새로고침</button></div><div id="mail-list" class="event-list"></div></section></div></div></main><script type="module" src="../js/portal-auth.mjs?v=20261208-home-cache-1"></script><script type="application/x-learning" data-module="js/guard.mjs?v=20261211-mail-1"></script></body></html>
