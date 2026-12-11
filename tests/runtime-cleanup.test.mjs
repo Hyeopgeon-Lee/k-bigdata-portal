@@ -9,7 +9,8 @@ import {docs} from '../js/docs.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=p=>readFileSync(path.join(root,p),'utf8');
 const excluded=read('_config.yml').split('\n').map(l=>l.match(/^  - (.+)$/)?.[1]).filter(Boolean);
-const excludedPath=p=>excluded.some(x=>p===x||p.startsWith(x+'/'));
+const explicitlyIncluded=read('_config.yml').split(/\nexclude:/)[0].split('\n').map(l=>l.match(/^  - (.+)$/)?.[1]).filter(Boolean);
+const excludedPath=p=>!explicitlyIncluded.includes(p)&&excluded.some(x=>p===x||p.startsWith(x+'/'));
 const collect=(dir='')=>readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>{
  const p=path.posix.join(dir,e.name);
  if(e.name.startsWith('.')||e.name==='node_modules'||e.name==='ui-screenshots'||e.name==='test-results'||excludedPath(p))return [];
