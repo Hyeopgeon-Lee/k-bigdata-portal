@@ -85,3 +85,38 @@ body[data-admin-page="ready"] .ready-student-card.admin-member-row{display:grid;
 .admin-main .users-layout>.portal-auth-lead,.admin-main .users-layout>.users-note{margin:0}
 .admin-main .users-layout #users-query,.admin-main .users-layout #transfer-report-filter button[type=submit]{background:#245e9d;color:#fff;border-color:#245e9d}
 body[data-admin-page="ready"] .ready-student-card .admin-member-identity h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Unified user directory only. Shared table, typography and action tokens are retained. */
+.admin-main .users-directory .users-directory-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--admin-border);padding:0 0 12px}
+.admin-main .users-directory .users-directory-heading h3{font-size:18px;line-height:1.4;margin:0;color:var(--admin-ink)}
+.admin-main .users-directory .users-directory-heading p{margin:0}
+.admin-main .users-directory #users-table{min-width:0}
+.admin-main .users-directory #users-table .users-table-scroll{border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-surface)}
+.admin-main .users-directory #users-table .admin-member-table th{padding:12px 14px;font-weight:700}
+.admin-main .users-directory #users-table .admin-member-table td{padding:13px 14px}
+.admin-main .users-directory #users-table .admin-member-table tbody tr:last-child td{border-bottom:0}
+.admin-main .users-directory #users-table .admin-member-table tbody tr:focus-within{background:#f5f8fd}
+@media(hover:hover){.admin-main .users-directory #users-table .admin-member-table tbody tr:hover{background:#f5f8fd}}
+.admin-main .users-directory .users-directory-identity{display:grid;gap:2px;min-width:0}
+.admin-main .users-directory .users-directory-identity strong{line-height:1.4;overflow-wrap:anywhere}
+.admin-main .users-directory .users-directory-identity .users-sub{font-variant-numeric:tabular-nums}
+.admin-main .users-directory :is(.users-directory-status,.users-directory-alerts){display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.admin-main .users-directory .users-directory-badge{display:inline-flex;align-items:center;max-width:100%;border-radius:20px;padding:4px 8px;font-size:13px;line-height:1.45;font-weight:700;white-space:normal;overflow-wrap:anywhere;background:#edf2f7;color:#475569}
+.admin-main .users-directory .users-directory-badge[data-tone="success"]{background:#dcfce7;color:#166534}
+.admin-main .users-directory .users-directory-badge[data-tone="warning"]{background:#fef3c7;color:#92400e}
+.admin-main .users-directory .users-directory-badge[data-tone="danger"]{background:#fee2e2;color:#991b1b}
+.admin-main .users-directory .users-directory-badge[data-tone="info"]{background:#dbeafe;color:#1d4ed8}
+.admin-main .users-directory .users-directory-none{color:var(--admin-muted)}
+.admin-main .users-directory #users-table .users-detail-btn{gap:7px}
+.admin-main .users-directory #users-table .users-detail-btn span{font-size:20px;line-height:1}
+@media(max-width:700px){
+ .admin-main .users-directory .users-directory-heading{align-items:flex-start;flex-direction:column}
+ .admin-main .users-directory #users-table .users-table-scroll{border:0;background:transparent}
+ .admin-main .users-directory #users-table .admin-member-table tr{grid-template-areas:"identity action" "status action" "attention action";gap:6px 8px;box-sizing:border-box;margin:0 0 8px;padding:12px;border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-surface)}
+ .admin-main .users-directory #users-table .admin-member-table td{padding:0!important}
+ .admin-main .users-directory #users-table .admin-member-table td:nth-child(3):has(.users-directory-none){display:none!important}
+ .admin-main .users-directory #users-table .admin-member-table td:last-child{align-self:center}
+ .admin-main .users-directory #users-table .users-detail-btn{width:auto;min-height:44px;gap:4px;padding:8px 10px}
+ .admin-main .users-directory #users-table .users-detail-btn span{font-size:17px}
+ .admin-main .users-directory #users-table .users-directory-badge{padding:3px 7px}
+}
