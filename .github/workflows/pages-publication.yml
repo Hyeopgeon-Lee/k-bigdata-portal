@@ -1,0 +1,29 @@
+name: Pages publication contract
+on:
+  pull_request:
+    paths: ['_config.yml', 'docs.html', 'js/docs.js', '.github/workflows/pages-publication.yml']
+  push:
+    branches: [main]
+    paths: ['_config.yml', 'docs.html', 'js/docs.js', '.github/workflows/pages-publication.yml']
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Verify public service and private directory exclusion
+        run: |
+          test -s _site/docs.html
+          grep -q 'id="list-controls"' _site/docs.html
+          test -s _site/js/docs.js
+          test -s _site/index.html
+          test ! -e _site/docs
+          test ! -e _site/supabase
+          test ! -e _site/tests
+          test ! -e _site/scripts
+          test ! -e _site/db

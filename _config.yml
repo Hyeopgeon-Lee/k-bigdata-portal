@@ -1,5 +1,8 @@
 # GitHub Pages (branch/root): publish runtime assets only.
 # Keep source, operational SQL, test fixtures and provenance in Git, not on the site.
+# Jekyll 3 uses prefix matching for excludes; docs.html must override docs.
+include:
+  - docs.html
 exclude:
   - README.md
   - docs
