@@ -74,16 +74,17 @@ export async function renderUnifiedUsers(ctx){
    const total=Number(result.total||0),pages=Math.max(1,Math.ceil(total/25));
    $("#users-meta").textContent=ui.gradeLabel(state.grade)+" · 검색 결과 "+int(total)+"명 · 전체 등록 "+int(c.all)+"명";
    const rows=result.rows||[];
-   $("#users-table").innerHTML=rows.length?compactTable(["이름 / 학번","학적 · 가입 상태","관리","상세"],rows.map(p=>[
-    '<div class="users-directory-identity">'+identity(p)+'</div>',
-    '<div class="users-directory-status">'+
-     (p.academic_year&&["enrolled","early_employment"].includes(p.enrollment_status)?'<span class="users-pill users-directory-grade">'+esc(p.academic_year)+'학년</span>':'')+
-     directoryBadge(p.enrollment_status,"academic")+directoryBadge(p.approval_status,"approval")+'</div>',
-    '<div class="users-directory-alerts">'+(p.pending_academic?'<span class="users-directory-badge" data-tone="warning">학적 요청</span>':'')+
-     (p.mail_status==="failed"?'<span class="users-directory-badge" data-tone="danger">메일 실패</span>':'')+
-     (!p.pending_academic&&p.mail_status!=="failed"?'<span class="users-directory-none" aria-label="관리 알림 없음">—</span>':'')+'</div>',
-    '<button class="users-detail-btn" type="button" data-user="'+esc(p.user_id)+'" aria-label="'+esc((p.full_name||"사용자")+" 상세보기")+'">상세보기 <span aria-hidden="true">›</span></button>'
-   ])):'<p class="users-empty">조회 조건에 해당하는 사용자가 없습니다.</p>';
+   $("#users-table").innerHTML=rows.length?'<div class="admin-member-list users-directory-list" role="list" aria-label="학생 및 사용자 목록">'+rows.map(p=>
+    '<div class="admin-member-row users-directory-row" role="listitem">'+
+     '<div class="admin-member-identity">'+identity(p)+'</div>'+
+     '<div class="admin-member-metrics users-directory-metrics"><div class="users-directory-status">'+
+      (p.academic_year&&["enrolled","early_employment"].includes(p.enrollment_status)?'<span class="users-directory-badge" data-tone="info">'+esc(p.academic_year)+'학년</span>':'')+
+      directoryBadge(p.enrollment_status,"academic")+directoryBadge(p.approval_status,"approval")+'</div>'+
+      (p.pending_academic||p.mail_status==="failed"?'<div class="users-directory-alerts">'+
+       (p.pending_academic?'<span class="users-directory-badge" data-tone="warning">학적 요청</span>':'')+
+       (p.mail_status==="failed"?'<span class="users-directory-badge" data-tone="danger">메일 실패</span>':'')+'</div>':'')+
+     '</div><button class="users-secondary users-detail-btn admin-member-action" type="button" data-user="'+esc(p.user_id)+'" aria-label="'+esc((p.full_name||"사용자")+" 상세보기")+'">상세</button></div>'
+   ).join("")+'</div>':'<p class="users-empty">조회 조건에 해당하는 사용자가 없습니다.</p>';
    $("#users-table").setAttribute("aria-busy","false");
    $("#users-pager").hidden=pages<=1;$("#users-page").textContent=state.page+" / "+pages;
    $("#users-prev").disabled=state.page<=1;$("#users-next").disabled=state.page>=pages;
