@@ -23,7 +23,7 @@ try{
    if(samePath&&sameView)link.setAttribute("aria-current","page");
    else link.removeAttribute("aria-current");
  }
- const {setupAdminUI}=await import("./admin-ui.mjs?v=20261203-admin-label-1");
+ const {setupAdminUI}=await import("./admin-ui.mjs?v=20261211-workflow-1");
  setupAdminUI();
  // Expose the ready state only after the protected content is no longer hidden.
  document.documentElement.dataset.adminAccess="approved";

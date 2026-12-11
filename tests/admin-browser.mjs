@@ -486,7 +486,16 @@ try{
       assert.equal(result.cols,2,"compact two-column shortcuts on mobile");
       assert.ok(result.tileHeight>=100,"full touch-height cards");
       assert.ok(result.scroll<=result.viewport+1,"no mobile horizontal overflow");
-      await page.locator("#admin-overview-attention .admin-chart").waitFor();
+      await page.locator("#admin-overview-attention .admin-chart .admin-kpi").first().waitFor();
+      await page.locator(".admin-nav-toggle").click();
+      const sidebar=page.locator("#admin-work-nav");
+      await sidebar.locator(".admin-menu-search").fill("입사지원");
+      assert.equal(await sidebar.locator(".admin-work-linkrow:visible").count(),1,"menu search filters tasks");
+      await sidebar.locator(".admin-work-linkrow:visible button").click();
+      await sidebar.locator(".admin-menu-search").fill("");
+      assert.equal(await sidebar.locator(".admin-work-favorites a[href=\"apply.html\"]").count(),1,"favorite added");
+      await sidebar.locator(".admin-work-linkrow").filter({has:page.locator("a[href=\"apply.html\"]")}).locator("button").click();
+      await page.locator(".admin-nav-toggle").click();
       await page.locator("#admin-overview-kpis").getByText("3명",{exact:true}).waitFor();
       await page.locator("[data-admin-grade='2']").click();
       await page.waitForFunction(()=>document.getElementById("admin-overview-caption")?.textContent==="2학년 · 승인된 재학생 기준");
@@ -494,10 +503,15 @@ try{
       await page.screenshot({path:"ui-screenshots/admin/admin-home-mobile.png",fullPage:true});
       await page.setViewportSize({width:1280,height:900});
       const wide=await page.evaluate(()=>({
+       overviewColumns:getComputedStyle(document.querySelector("#admin-overview-kpis .admin-kpis")).gridTemplateColumns.split(" ").length,
+       gradeHeight:document.querySelector("#admin-overview-grade .admin-chart").getBoundingClientRect().height,
+       attentionHeight:document.querySelector("#admin-overview-attention .admin-chart").getBoundingClientRect().height,
        featured:getComputedStyle(document.querySelector(".admin-grid--featured")).gridTemplateColumns.split(" ").length,
        services:getComputedStyle(document.querySelector(".admin-grid--services")).gridTemplateColumns.split(" ").length,
        scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth
       }));
+      assert.equal(wide.overviewColumns,4,"four overview cards aligned on desktop");
+      assert.ok(Math.abs(wide.gradeHeight-wide.attentionHeight)<=1,"dashboard charts share height");
       assert.equal(wide.featured,2,"two priority tiles on desktop");
       assert.equal(wide.services,3,"three service columns on desktop");
       assert.ok(wide.scroll<=wide.viewport+1,"no desktop overflow");
