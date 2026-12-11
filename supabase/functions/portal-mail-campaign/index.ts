@@ -1,4 +1,5 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.10";
+import {isRichBody,richHtml,richPlain} from "../../../admin/js/mail-format.mjs";
 import {withMailQuota} from "../_shared/mail-quota.mjs";
 import {renderPortalMail,mailParagraph} from "../_shared/portal-mail.mjs";
 const repo="Hyeopgeon-Lee/k-bigdata-portal", workflow=repo+"/.github/workflows/portal-mail-campaign.yml@refs/heads/main", audience="kbigdata-portal-mail-campaign";
@@ -75,8 +76,8 @@ Deno.serve(async req=>{
  if(claimError){failed++;continue;}
  let status="unknown",provider_id=null,error_message=null;
  try{
- const html=renderPortalMail({title:c.subject,category:"학과 안내",bodyHtml:body.split("\n").map((line:string)=>mailParagraph(line)).join(""),actions:[{href:"https://portal.k-bigdata.kr",label:"학과 포털"}],footerNote:c.category==="event"?"학과 행사 수신 동의에 따라 발송되었습니다. 포털에서 수신 설정을 변경할 수 있습니다.":"재학생 학사 안내입니다."});
- const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"portal-campaign-"+c.id+"-"+r.user_id},body:JSON.stringify({from:"빅데이터소프트웨어공학과 포털 <"+sender+">",to:[r.email],subject:c.subject,html,text:body}),signal:AbortSignal.timeout(8000)});
+ const html=renderPortalMail({title:c.subject,category:"학과 안내",bodyHtml:isRichBody(body)?richHtml(body):body.split("\n").map((line:string)=>mailParagraph(line)).join(""),actions:[{href:"https://portal.k-bigdata.kr",label:"학과 포털"}],footerNote:c.category==="event"?"학과 행사 수신 동의에 따라 발송되었습니다. 포털에서 수신 설정을 변경할 수 있습니다.":"재학생 학사 안내입니다."});
+ const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"portal-campaign-"+c.id+"-"+r.user_id},body:JSON.stringify({from:"빅데이터소프트웨어공학과 포털 <"+sender+">",to:[r.email],subject:c.subject,html,text:richPlain(body)}),signal:AbortSignal.timeout(8000)});
  const result=await response.json().catch(()=>({}));if(response.ok&&result.id){status="sent";provider_id=result.id;sent++;}else{status=response.status>=500?"unknown":"failed";error_message="PROVIDER_"+response.status;failed++;}
  }catch{error_message="PROVIDER_OUTCOME_UNKNOWN";failed++;}
  await query(db.from("portal_mail_deliveries").update({status,provider_id,error_message,sent_at:status==="sent"?new Date().toISOString():null}).eq("campaign_id",c.id).eq("user_id",r.user_id));

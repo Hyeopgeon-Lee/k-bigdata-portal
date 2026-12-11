@@ -95,7 +95,7 @@
   "js/my-page.js": "20261203-member-list-1",
   "alumni/js/admin.js": "20261203-menu-isolation-1",
   "admin/css/member-list.css": "20261203-member-list-1",
-  "admin/js/guard.mjs": "20261211-mail-1",
+  "admin/js/guard.mjs": "20261212-editor-1",
   "admin/js/admin-ui.mjs": "20261211-mail-1",
   "js/learning-admin-settings.mjs": "20261203-faculty-1",
   "admin/css/faculty.css": "20261203-faculty-1",
@@ -111,5 +111,8 @@
   "js/home-recruit-alerts.js": "20261208-home-cache-1",
   "js/home-alumni.js": "20261208-home-cache-1",
   "admin/css/admin-workspace.css": "20261211-workflow-1",
-  "admin/css/events.css": "20261212-controls-1"
+  "admin/css/events.css": "20261212-controls-1",
+  "admin/js/admin-editor.mjs": "20261212-editor-1",
+  "admin/js/mail-format.mjs": "20261212-editor-1",
+  "admin/css/admin-editor.css": "20261212-editor-1"
 }
