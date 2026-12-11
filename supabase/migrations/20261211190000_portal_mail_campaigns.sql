@@ -72,6 +72,10 @@ begin
  if g is null or cardinality(g)=0 or not(g <@ array['grade1','grade2','alumni']::text[]) or f not in ('all','neither','engineer','industrial') or cat not in ('academic','event') or (cat='academic' and 'alumni'=any(g)) then raise exception 'INVALID_AUDIENCE';end if;
  select count(*) into cnt from public.portal_mail_campaign_recipients(g,f,cat,gy);
  if p_action='preview' then return jsonb_build_object('count',cnt); end if;
+ request_key:=(p_data->>'request_id')::uuid;
+ if request_key is null then raise exception 'REQUEST_ID_REQUIRED';end if;
+ perform pg_advisory_xact_lock(hashtextextended(request_key::text,0));
+ if exists(select 1 from public.portal_mail_campaigns where request_id=request_key) then return jsonb_build_object('scheduled',0,'recipient_count',cnt,'duplicate',true);end if;
  if cnt=0 then raise exception 'NO_RECIPIENTS';end if;
  if p_data->>'subject' is null or p_data->>'body' is null then raise exception 'INVALID_CONTENT';end if;
  event_key:=nullif(p_data->>'event_id','')::uuid;
@@ -89,8 +93,6 @@ begin
  if coalesce(p_data->>'repeat','none')='none' then stop_at:=start_at;end if;
  end if;
  if start_at is null or start_at<now()-interval '1 minute' or stop_at<start_at or stop_at>start_at+interval '90 days' then raise exception 'INVALID_SCHEDULE';end if;
- request_key:=(p_data->>'request_id')::uuid;
- if request_key is null then raise exception 'REQUEST_ID_REQUIRED';end if;
  inserted:=0;
  for item in select generate_series(start_at,stop_at,step) loop
  insert into public.portal_mail_campaigns(request_id,subject,body,groups,certificate_filter,category,graduation_year,event_id,scheduled_at,created_by)

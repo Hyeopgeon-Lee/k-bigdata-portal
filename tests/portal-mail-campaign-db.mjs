@@ -27,7 +27,7 @@ try{
  assert.equal((await rpc('preview',data)).count,1);assert.equal((await rpc('preview',{groups:['alumni'],category:'event',certificate_filter:'all',graduation_year:2025})).count,1);
  assert.equal((await rpc('preview',{...data,certificate_filter:'all'})).count,3);
  await assert.rejects(()=>rpc('preview',{...data,groups:['alumni']}));
- assert.equal((await rpc('schedule',data)).scheduled,1);assert.equal((await rpc('schedule',data)).duplicate,true);
+ assert.equal((await rpc('schedule',data)).scheduled,1);assert.equal((await rpc('schedule',data)).duplicate,true);assert.equal((await rpc('schedule',{...data,scheduled_at:new Date(Date.parse(future)+1000).toISOString()})).duplicate,true);
  await assert.rejects(()=>rpc('schedule',{...data,request_id:id(101),repeat:'weekly'}));
  const until=new Date(Date.parse(future)+14*86400000).toISOString();
  assert.equal((await rpc('schedule',{...data,request_id:id(102),repeat:'weekly',until})).scheduled,3);
