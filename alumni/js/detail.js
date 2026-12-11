@@ -1,6 +1,5 @@
 (function(){
   'use strict';
-  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="css/detail-recovery.css?v=20261212-profile-ui-1">');
   const U=AlumniUI;
   const arr=v=>Array.isArray(v)?v.join(' · '):v||'';
   const narrative=v=>String(v||'').replace(/\r\n?/g,'\n').replace(/[ \t]+\*[ \t]+/g,'\n• ').replace(/[ \t]+(\d+\.)[ \t]+(?=[가-힣A-Za-z])/g,'\n\n$1 ').replace(/[ \t]+(\d+-\d+)[ \t]+(?=['"0-9A-Za-z가-힣])/g,'\n$1 ').replace(/\n{3,}/g,'\n\n').trim();
@@ -9,14 +8,18 @@
     const values=(Array.isArray(v)?v:String(v??'').split(/[,|\n]+/)).map(x=>String(x??'').trim()).filter(Boolean);
     return values.length?`<dt>${U.esc(k)}</dt><dd class="profile-tags">${values.map(x=>`<span class="chip">${U.esc(x)}</span>`).join('')}</dd>`:'';
   };
-  const state=v=>{if(!v)return '';const kind=v==='취업 중'?'employed':v.startsWith('대학원')?'study':v==='구직 중'?'seeking':'neutral';return `<span class="profile-state" data-state="${kind}">${U.esc(v)}</span>`};
+  const state=v=>{if(!v)return '';const kind=v==='취업 중'?'employed':String(v).startsWith('대학원')?'study':v==='구직 중'?'seeking':'neutral';return `<span class="profile-state" data-state="${kind}">${U.esc(v)}</span>`};
   const message=v=>v?`<dt>후배에게 한마디</dt><dd class="profile-message">${U.esc(narrative(v))}</dd>`:'';
   const section=(t,c,cls='')=>c?`<section class="form-section detail-card ${cls}"><h2>${U.esc(t)}</h2><dl class="detail-list">${c}</dl></section>`:'';
   function webUrl(v){try{const u=new URL(String(v||''));return['http:','https:'].includes(u.protocol)?u.href:''}catch(_){return''}}
   function companyRow(name,url){if(!name)return'';const safe=webUrl(url);return`<dt>회사</dt><dd>${safe?`<a href="${U.esc(safe)}" target="_blank" rel="noopener noreferrer">${U.esc(name)}</a>`:U.esc(name)}</dd>`}
   function profileLinks(a){
-    const items=[['LinkedIn 프로필',a.linkedin_url],['GitHub 프로필',a.github_url],['개인 기술 블로그',a.tech_blog_url]];
-    const links=items.map(([label,value])=>{const safe=webUrl(value);return safe&&safe.startsWith('https:')?`<a class="button button--secondary" href="${U.esc(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${U.esc(label)} (새 창)">${U.esc(label)} ↗</a>`:''}).filter(Boolean);
+    const items=[
+      ['LinkedIn 프로필',a.linkedin_url,'<path d="M4 9v11M4 4v1M10 20V9m0 4a5 5 0 0 1 10 0v7"/>'],
+      ['GitHub 프로필',a.github_url,'<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/>'],
+      ['개인 기술 블로그',a.tech_blog_url,'<path d="M12 7v14M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"/>']
+    ];
+    const links=items.map(([label,value,icon])=>{const safe=webUrl(value);return safe&&safe.startsWith('https:')?`<a class="button button--secondary" href="${U.esc(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${U.esc(label)} (새 창)"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${U.esc(label)} ↗</a>`:''}).filter(Boolean);
     return links.length?`<div class="actions profile-links" aria-label="온라인 프로필">${links.join('')}</div>`:'';
   }
   document.addEventListener('DOMContentLoaded',async()=>{
