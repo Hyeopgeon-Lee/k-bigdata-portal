@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+const db=new PGlite(), id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const exec=q=>db.exec(q), query=async(q,args=[]) => (await db.query(q,args)).rows;
+const role=async(n)=>exec("reset role; set role authenticated; select set_config('request.jwt.claim.sub','"+id(n)+"',false)");
+const rpc=async(a,b={})=>(await query('select public.portal_mail_admin($1,$2::jsonb) result',[a,JSON.stringify(b)]))[0].result;
+try{
+ await exec(`create role anon; create role authenticated; create role service_role;
+ create schema auth; grant usage on schema auth,public to anon,authenticated,service_role;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function public.portal_super_admin_allowed() returns boolean language sql stable as $$select auth.uid() in ('${id(98)}'::uuid,'${id(99)}'::uuid)$$;
+ create function public.portal_owner_allowed() returns boolean language sql stable as $$select auth.uid()='${id(99)}'::uuid$$;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,banned_until timestamptz);
+ create table public.profiles(user_id uuid primary key,full_name text,academic_year integer,graduation_year integer,signup_type text,approval_status text,enrollment_status text,alumni_source_id uuid);
+ create table public.portal_events(id uuid primary key,title text,starts_at timestamptz,venue text,status text);
+ create table public.portal_event_preferences(user_id uuid primary key,enabled boolean);
+ create table public.student_certifications(user_id uuid,certificate_code text,pass_status text,verification_status text);`);
+ const fixtures=[[1,1,'student','enrolled','approved',true],[2,1,'student','enrolled','approved',true],[3,1,'student','enrolled','approved',true],[4,2,'student','enrolled','approved',true],[5,1,'student','leave','approved',true],[6,null,'alumni','graduated','approved',true],[7,null,'alumni','graduated','approved',false],[8,1,'student','enrolled','pending',true],[9,1,'student','enrolled','approved',true],[98,null,'admin','enrolled','approved',false],[99,null,'admin','enrolled','approved',false]];
+ for(const [n,g,t,e,a,opt] of fixtures){await query('insert into auth.users values($1,$2,$3,null)',[id(n),'test'+n+'@example.test',n===9?null:new Date().toISOString()]);await query('insert into public.profiles values($1,$2,$3,$4,$5,$6,$7,null)',[id(n),'fixture',g,t==='alumni'?2025:null,t,a,e]);await query('insert into public.portal_event_preferences values($1,$2)',[id(n),opt]);}
+ await query("insert into public.student_certifications values($1,'engineer','final','verified'),($2,'industrial','final','verified')",[id(2),id(3)]);
+ await exec(readFileSync(new URL('../supabase/migrations/20261211190000_portal_mail_campaigns.sql',import.meta.url),'utf8'));
+ const future=(await query("select now()+interval '3 days' as t"))[0].t;
+ const data={groups:['grade1'],category:'academic',certificate_filter:'neither',subject:'TEST',body:'TEST',scheduled_at:future,request_id:id(100)};
+ await role(1);await assert.rejects(()=>rpc('list'));await assert.rejects(()=>rpc('schedule',data));await assert.rejects(()=>query('select * from public.portal_mail_campaigns'));await assert.rejects(()=>query("select * from public.portal_mail_campaign_recipients(array['grade1'],'all','academic',null)"));
+ await role(98);assert.equal((await rpc('list')).enabled,false);await assert.rejects(()=>rpc('resume'));
+ assert.equal((await rpc('preview',data)).count,1);assert.equal((await rpc('preview',{groups:['alumni'],category:'event',certificate_filter:'all',graduation_year:2025})).count,1);
+ assert.equal((await rpc('preview',{...data,certificate_filter:'all'})).count,3);
+ await assert.rejects(()=>rpc('preview',{...data,groups:['alumni']}));
+ assert.equal((await rpc('schedule',data)).scheduled,1);assert.equal((await rpc('schedule',data)).duplicate,true);
+ await assert.rejects(()=>rpc('schedule',{...data,request_id:id(101),repeat:'weekly'}));
+ const until=new Date(Date.parse(future)+14*86400000).toISOString();
+ assert.equal((await rpc('schedule',{...data,request_id:id(102),repeat:'weekly',until})).scheduled,3);
+ await role(99);assert.equal((await rpc('resume')).enabled,true);await rpc('pause');assert.equal((await rpc('list')).enabled,false);
+ const campaign=(await rpc('list')).campaigns[0];assert.equal((await rpc('cancel',{id:campaign.id})).cancelled,true);
+ await exec('reset role');await query("insert into public.portal_events values($1,'mock',now()+interval '5 days','8320호','published')",[id(200)]);await role(99);
+ await rpc('schedule',{...data,request_id:id(103),event_id:id(200)});
+ await exec('reset role');const rows=await query("select to_char(c.scheduled_at at time zone 'Asia/Seoul','YYYY-MM-DD HH24:MI') as actual,to_char(((e.starts_at at time zone 'Asia/Seoul')::date-1)+time '10:00','YYYY-MM-DD HH24:MI') as expected from public.portal_mail_campaigns c join public.portal_events e on e.id=c.event_id");assert.equal(rows[0].actual,rows[0].expected);
+ await exec('set role anon');await assert.rejects(()=>rpc('list'));
+ console.log('PASS: isolated PostgreSQL permissions, eligibility, consent, replay, recurrence, event time, pause, cancel');
+}finally{await db.close()}

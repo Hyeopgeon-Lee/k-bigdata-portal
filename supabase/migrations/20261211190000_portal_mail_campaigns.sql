@@ -5,7 +5,7 @@ create table public.portal_mail_campaign_settings (
 );
 insert into public.portal_mail_campaign_settings(id) values(true);
 create table public.portal_mail_campaigns (
- id uuid primary key default gen_random_uuid(), subject text not null check(length(trim(subject)) between 1 and 150),
+ id uuid primary key default gen_random_uuid(), request_id uuid not null, subject text not null check(length(trim(subject)) between 1 and 150),
  body text not null check(length(trim(body)) between 1 and 4000),
  groups text[] not null check(cardinality(groups)>0 and groups <@ array['grade1','grade2','alumni']::text[]),
  certificate_filter text not null check(certificate_filter in ('all','neither','engineer','industrial')),
@@ -15,7 +15,8 @@ create table public.portal_mail_campaigns (
  scheduled_at timestamptz not null,
  status text not null default 'scheduled' check(status in ('scheduled','running','sent','partial','blocked','cancelled','expired')),
  created_by uuid not null references public.profiles(user_id), created_at timestamptz not null default now(),
- finished_at timestamptz, result_note text not null default '',
+ running_at timestamptz, finished_at timestamptz, result_note text not null default '',
+ unique(request_id,scheduled_at),
  check(category<>'academic' or not ('alumni'=any(groups)))
 );
 create index portal_mail_campaign_due_idx on public.portal_mail_campaigns(scheduled_at) where status='scheduled';
@@ -50,7 +51,7 @@ grant execute on function public.portal_mail_campaign_recipients(text[],text,tex
 
 create function public.portal_mail_admin(p_action text,p_data jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare g text[]; f text; cat text; gy integer; start_at timestamptz; stop_at timestamptz; step interval; event_key uuid; e public.portal_events%rowtype; cnt integer; inserted integer; dates timestamptz[]; item timestamptz; enabled_now boolean;
+declare g text[]; f text; cat text; gy integer; start_at timestamptz; stop_at timestamptz; step interval; event_key uuid; e public.portal_events%rowtype; cnt integer; inserted integer; item timestamptz; request_key uuid; affected integer;
 begin
  if auth.uid() is null or not coalesce(public.portal_super_admin_allowed(),false) then raise exception 'ADMIN_REQUIRED'; end if;
  if p_action='list' then
@@ -59,6 +60,9 @@ begin
  'events',coalesce((select jsonb_agg(to_jsonb(v) order by v.starts_at) from (select id,title,starts_at,venue from public.portal_events where status='published' and starts_at>now() order by starts_at limit 200) v),'[]'::jsonb));
  elsif p_action='pause' then
  update public.portal_mail_campaign_settings set enabled=false,updated_at=now() where id; return '{"paused":true}'::jsonb;
+ elsif p_action='resume' then
+ if not coalesce(public.portal_owner_allowed(),false) then raise exception 'OWNER_REQUIRED';end if;
+ update public.portal_mail_campaign_settings set enabled=true,updated_at=now() where id; return '{"enabled":true}'::jsonb;
  elsif p_action='cancel' then
  update public.portal_mail_campaigns set status='cancelled',finished_at=now() where id=(p_data->>'id')::uuid and status in ('scheduled','blocked');
  return jsonb_build_object('cancelled',found);
@@ -77,19 +81,24 @@ begin
  start_at:=(((e.starts_at at time zone 'Asia/Seoul')::date-1)+time '10:00') at time zone 'Asia/Seoul';
  stop_at:=start_at;step:=interval '1 day';
  else
- start_at:=(p_data->>'scheduled_at')::timestamptz;
+ if coalesce(p_data->>'repeat','none') not in ('none','daily','weekly') then raise exception 'INVALID_REPEAT';end if;
+ if coalesce(p_data->>'repeat','none')<>'none' and nullif(p_data->>'until','') is null then raise exception 'END_REQUIRED';end if;
+ start_at:=nullif(p_data->>'scheduled_at','')::timestamptz;
  stop_at:=coalesce(nullif(p_data->>'until','')::timestamptz,start_at);
  step:=case p_data->>'repeat' when 'daily' then interval '1 day' when 'weekly' then interval '7 days' else interval '1 day' end;
  if coalesce(p_data->>'repeat','none')='none' then stop_at:=start_at;end if;
  end if;
  if start_at is null or start_at<now()-interval '1 minute' or stop_at<start_at or stop_at>start_at+interval '90 days' then raise exception 'INVALID_SCHEDULE';end if;
+ request_key:=(p_data->>'request_id')::uuid;
+ if request_key is null then raise exception 'REQUEST_ID_REQUIRED';end if;
  inserted:=0;
  for item in select generate_series(start_at,stop_at,step) loop
- insert into public.portal_mail_campaigns(subject,body,groups,certificate_filter,category,graduation_year,event_id,scheduled_at,created_by)
- values(trim(p_data->>'subject'),trim(p_data->>'body'),g,f,cat,gy,event_key,item,auth.uid());
- inserted:=inserted+1;
+ insert into public.portal_mail_campaigns(request_id,subject,body,groups,certificate_filter,category,graduation_year,event_id,scheduled_at,created_by)
+ values(request_key,trim(p_data->>'subject'),trim(p_data->>'body'),g,f,cat,gy,event_key,item,auth.uid()) on conflict(request_id,scheduled_at) do nothing;
+ get diagnostics affected=row_count;
+ inserted:=inserted+affected;
  end loop;
- return jsonb_build_object('scheduled',inserted,'recipient_count',cnt);
+ return jsonb_build_object('scheduled',inserted,'recipient_count',cnt,'duplicate',inserted=0);
 end;$$;
 revoke all on function public.portal_mail_admin(text,jsonb) from public,anon;
 grant execute on function public.portal_mail_admin(text,jsonb) to authenticated;
