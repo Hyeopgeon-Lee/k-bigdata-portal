@@ -20,7 +20,7 @@ try{
  for(const [n,g,t,e,a,opt] of fixtures){await query('insert into auth.users values($1,$2,$3,null)',[id(n),'test'+n+'@example.test',n===9?null:new Date().toISOString()]);await query('insert into public.profiles values($1,$2,$3,$4,$5,$6,$7,null)',[id(n),'fixture',g,t==='alumni'?2025:null,t,a,e]);await query('insert into public.portal_event_preferences values($1,$2)',[id(n),opt]);}
  await query("insert into public.student_certifications values($1,'engineer','final','verified'),($2,'industrial','final','verified')",[id(2),id(3)]);
  await exec(readFileSync(new URL('../supabase/migrations/20261211190000_portal_mail_campaigns.sql',import.meta.url),'utf8'));
- const future=(await query("select now()+interval '3 days' as t"))[0].t;
+ const future=(await query("select date_trunc('second',now())+interval '3 days' as t"))[0].t;
  const data={groups:['grade1'],category:'academic',certificate_filter:'neither',subject:'TEST',body:'TEST',scheduled_at:future,request_id:id(100)};
  await role(1);await assert.rejects(()=>rpc('list'));await assert.rejects(()=>rpc('schedule',data));await assert.rejects(()=>query('select * from public.portal_mail_campaigns'));await assert.rejects(()=>query("select * from public.portal_mail_campaign_recipients(array['grade1'],'all','academic',null)"));
  await role(98);assert.equal((await rpc('list')).enabled,false);await assert.rejects(()=>rpc('resume'));

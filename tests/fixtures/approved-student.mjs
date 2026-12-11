@@ -116,6 +116,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(name==="portal_mail_admin"){(window.__qaMailCalls??=[]).push(args);if(!superAdmin)return {data:null,error:{message:"ADMIN_REQUIRED"}};return {data:args.p_action==="list"?{enabled:false,campaigns:[],events:[]}:args.p_action==="preview"?{count:3}:{scheduled:1},error:null};}
       const calls=window.__qaReadCalls??={};calls[name]=(calls[name]||0)+1;
       if(name.startsWith("competition_")&&window.__competitionFixture){
        const f=window.__competitionFixture, a=args?.p_action, p=args?.p;

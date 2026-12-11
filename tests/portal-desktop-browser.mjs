@@ -11,7 +11,7 @@ const bases={before:process.env.PORTAL_BASELINE_URL||'http://127.0.0.1:8766',aft
 // Its before/after login component comparison runs in portal-qr-browser.mjs.
 const roots=['.','admin','alumni','notion'];
 const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file)).filter(file=>file!=='qr.html');
-const newPages=['apply.html','admin/apply.html'];
+const newPages=['apply.html','admin/apply.html','admin/mail.html'];
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -179,7 +179,7 @@ async function run(c){
    const after=await inspect(path,width,'after',role);
    assert.ok(after.scroll<=after.viewport+1,'new page horizontal overflow');
    assert.equal(after.errors.length,0,'new page runtime errors: '+after.errors.join('; '));
-   assert.ok(after.headings.some(h=>h.includes('입사지원')),'job application heading present');
+   assert.ok(after.headings.some(h=>h.includes(path==='admin/mail.html'?'이메일 관리':'입사지원')),'new page heading present');
    results.push({...c,after,status:'PASS'});
    console.log(path,width,role,'PASS (new page)');
    return;
