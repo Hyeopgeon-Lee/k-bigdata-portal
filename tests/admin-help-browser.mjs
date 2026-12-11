@@ -18,7 +18,8 @@ try{
  page.on("pageerror",error=>errors.push(error.message));
  await page.goto(url,{waitUntil:"domcontentloaded"});
  await page.locator("#help-status-chart .admin-chart").waitFor();
- assert.equal(await page.locator(".help-ticket").count(),2);
+ assert.equal(await page.locator(".help-ticket").count(),1,"initial list excludes completed requests");
+ assert.equal(await page.locator("#help-status-reset").getAttribute("aria-pressed"),"true");
  const statusRow=key=>page.locator('#help-status-chart [data-help-status="'+key+'"]');
  const helpReady=()=>page.locator('#help-admin-list[aria-busy="false"]').waitFor();
  const heading=page.locator('#help-admin-list-heading');
@@ -40,8 +41,13 @@ try{
  assert.equal(await page.locator('.help-ticket').count(),0);
  await statusRow('CHECKING').click();
  await helpReady();
- assert.equal(await heading.textContent(),'전체 요청글');
+ assert.equal(await heading.textContent(),'미완료 요청글 · 1건');
+ assert.equal(await page.locator('.help-ticket').count(),1);
+ await page.locator('#help-status-all').click();
+ await helpReady();
+ assert.equal(await heading.textContent(),'전체 요청글 · 2건');
  assert.equal(await page.locator('.help-ticket').count(),2);
+ assert.equal(await page.locator('#help-status-all').getAttribute('aria-pressed'),'true');
  await statusRow('COMPLETED').click();
  await helpReady();
  assert.equal(await heading.textContent(),'완료 요청글 · 1건');
@@ -51,8 +57,10 @@ try{
  assert.equal(await heading.textContent(),'처리 중 요청글 · 0건');
  await page.locator('#help-status-reset').click();
  await helpReady();
- assert.equal(await page.locator('.help-ticket').count(),2);
- assert.equal(await page.locator('#help-status-reset').isVisible(),false);
+ assert.equal(await page.locator('.help-ticket').count(),1);
+ assert.equal(await heading.textContent(),'미완료 요청글 · 1건');
+ assert.equal(await page.locator('#help-status-reset').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#help-status-all').getAttribute('aria-pressed'),'false');
  // Extend the isolated fake database to exercise a non-empty status, page boundaries and a save.
  await page.evaluate(()=>{
   const key="__qa_supabase_storage_v2",db=JSON.parse(localStorage.getItem(key)||"{}");
@@ -83,7 +91,7 @@ try{
  assert.equal(await page.locator('.help-ticket').count(),50,'last page clamped after save');
  await page.locator('#help-status-reset').click();
  await helpReady();
- assert.equal(await heading.textContent(),'전체 요청글');
+ assert.equal(await heading.textContent(),'미완료 요청글 · 52건');
  // Avoid leaking this help-only fixture to the other admin regression pages.
  await page.evaluate(()=>{
   const key="__qa_supabase_storage_v2",db=JSON.parse(localStorage.getItem(key)||"{}");
