@@ -39,7 +39,7 @@ export async function githubIdentity(req:Request):Promise<"schedule"|"workflow_d
 
 
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
-const key=Deno.env.get("RESEND_API_KEY")||"",sender=Deno.env.get("REPORT_FROM_EMAIL")||"";
+const key=Deno.env.get("RESEND_API_KEY")||"",sender=Deno.env.get("REPORT_FROM_EMAIL")||"noreply@noreply.k-bigdata.kr";
 const json=(x:unknown,status=200)=>new Response(JSON.stringify(x),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 async function query(q:any){const {data,error}=await q;if(error)throw Error(error.message);return data;}
 async function enabled(){return (await query(db.from("portal_mail_campaign_settings").select("enabled").eq("id",true).single())).enabled===true;}
