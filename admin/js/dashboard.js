@@ -70,7 +70,7 @@ window.addEventListener("hashchange",openMonitor);openMonitor();
 // Current grade is reflected in every student KPI. System health below stays global.
 const ui=window.portalAdminUI;
 const overview=document.createElement("section");overview.className="admin-overview";overview.setAttribute("aria-labelledby","admin-overview-title");
-overview.innerHTML='<div class="admin-section-head"><div><h2 id="admin-overview-title">처리할 업무</h2><p id="admin-overview-caption" role="status">학년별 현황 조회 중…</p></div></div><div id="admin-overview-attention"><section class="admin-chart" id="admin-attention-card"></section></div><h2 class="admin-work-heading">학과 운영 현황</h2><div id="admin-overview-kpis"></div><details class="admin-overview-detail"><summary>학년별 재학 계정 비교</summary><div id="admin-overview-grade"></div></details>';
+overview.innerHTML='<div class="admin-section-head"><div><h2 id="admin-overview-title">학과 운영 현황</h2><p id="admin-overview-caption" role="status">학년별 현황 조회 중…</p></div></div><div id="admin-overview-kpis"></div><div class="admin-overview-comparison"><div id="admin-overview-grade"></div><div id="admin-overview-attention"><section class="admin-chart" aria-labelledby="admin-attention-title"><h3 id="admin-attention-title" class="admin-chart-title">확인 필요 업무</h3><p class="admin-chart-caption">학습·계획·자격증은 승인된 재학생 기준이며 중복될 수 있습니다.</p><div id="admin-attention-card"></div></section></div></div>';
 document.getElementById("admin-secure").querySelector(".admin-section").before(overview);
 let overviewSequence=0;
 async function overviewLoad(value=ui.getGrade()){

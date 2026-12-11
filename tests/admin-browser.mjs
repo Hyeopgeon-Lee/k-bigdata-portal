@@ -503,10 +503,15 @@ try{
       await page.screenshot({path:"ui-screenshots/admin/admin-home-mobile.png",fullPage:true});
       await page.setViewportSize({width:1280,height:900});
       const wide=await page.evaluate(()=>({
+       overviewColumns:getComputedStyle(document.querySelector("#admin-overview-kpis .admin-kpis")).gridTemplateColumns.split(" ").length,
+       gradeHeight:document.querySelector("#admin-overview-grade .admin-chart").getBoundingClientRect().height,
+       attentionHeight:document.querySelector("#admin-overview-attention .admin-chart").getBoundingClientRect().height,
        featured:getComputedStyle(document.querySelector(".admin-grid--featured")).gridTemplateColumns.split(" ").length,
        services:getComputedStyle(document.querySelector(".admin-grid--services")).gridTemplateColumns.split(" ").length,
        scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth
       }));
+      assert.equal(wide.overviewColumns,4,"four overview cards aligned on desktop");
+      assert.ok(Math.abs(wide.gradeHeight-wide.attentionHeight)<=1,"dashboard charts share height");
       assert.equal(wide.featured,2,"two priority tiles on desktop");
       assert.equal(wide.services,3,"three service columns on desktop");
       assert.ok(wide.scroll<=wide.viewport+1,"no desktop overflow");
