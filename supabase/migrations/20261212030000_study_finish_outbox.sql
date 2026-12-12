@@ -46,14 +46,15 @@ BEGIN
  v_end:=least(p_clicked_at,v_now,coalesce(v_row.paused_at,v_now));
  -- Never accept client-supplied duration. A long delay or stale session is reviewed.
  v_seconds:=greatest(0,floor(extract(epoch FROM least(v_end,v_row.started_at+interval '12 hours')-v_row.started_at))::integer-v_row.break_seconds);
- IF v_now-p_clicked_at>interval '5 minutes' OR v_now-v_row.started_at>=interval '12 hours' THEN
+ IF (v_now-p_clicked_at>interval '5 minutes' OR v_now-v_row.started_at>=interval '12 hours')
+    AND NOT (v_row.paused_at IS NOT NULL AND v_row.paused_at-v_row.started_at<interval '12 hours') THEN
   UPDATE public.study_sessions SET status='needs_review',ended_at=v_end,duration_seconds=0,
    paused_at=NULL,review_reason='finish_delayed',finish_request_id=p_request_id,
    finish_client_at=p_clicked_at,finish_received_at=v_now,finish_candidate_seconds=v_seconds
    WHERE id=v_row.id RETURNING * INTO v_row;
  ELSE
   UPDATE public.study_sessions SET status='completed',ended_at=v_end,duration_seconds=v_seconds,
-   paused_at=NULL,review_reason=NULL,finish_request_id=p_request_id,
+   paused_at=NULL,review_reason=CASE WHEN private.study_session_disposition(v_row.started_at,v_row.paused_at,v_now)='close_pause' THEN 'midnight_pause_auto_closed' ELSE NULL END,finish_request_id=p_request_id,
    finish_client_at=p_clicked_at,finish_received_at=v_now,finish_candidate_seconds=v_seconds
    WHERE id=v_row.id RETURNING * INTO v_row;
  END IF;
