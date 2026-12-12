@@ -164,6 +164,21 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       if(layoutFixtures&&name==="my_university_transfer")return {data:{record:null,prior_education:null},error:null};
       if(layoutFixtures&&name==="my_student_alumni_mail_preferences")return {data:{career_enabled:false,news_enabled:true},error:null};
       if(layoutFixtures&&name==="my_academic_request")return {data:{requested_status:"2",state:"approved",decision_note:"테스트 승인"},error:null};
+      if(name==="study_finish_recover"){
+       const data=database(),rows=data.study_sessions||[],row=rows.find(r=>r.id===args.p_session_id&&r.user_id===user.id);
+       if(!row)return {data:null,error:{code:"STUDY_NO_ACTIVE_SESSION"}};
+       if(row.status!=="active")return {data:row,error:null};
+       if(window.__qaFinishNetworkError)return {data:null,error:{message:"Failed to fetch"}};
+       const clicked=Date.parse(args.p_clicked_at),started=Date.parse(row.started_at),now=Date.now();
+       const end=Math.min(clicked,now,row.paused_at?Date.parse(row.paused_at):now);
+       row.ended_at=new Date(end).toISOString();row.finish_request_id=args.p_request_id;row.finish_client_at=args.p_clicked_at;
+       row.finish_received_at=new Date(now).toISOString();row.finish_candidate_seconds=Math.max(0,Math.floor((end-started)/1000)-(row.break_seconds||0));
+       row.status=now-clicked>300000&&!row.paused_at?"needs_review":"completed";
+       row.duration_seconds=row.status==="completed"?row.finish_candidate_seconds:0;row.paused_at=null;
+       data.study_sessions=rows;save(data);
+       if(window.__qaFinishLostReceipt)return {data:null,error:{message:"Failed to fetch"}};
+       return {data:row,error:null};
+      }
       if(name==="study_session_transition"){
        const data=database(),rows=data.study_sessions||[],action=args?.p_action;
        let row=rows.find(r=>r.status==="active"&&r.user_id===user.id);

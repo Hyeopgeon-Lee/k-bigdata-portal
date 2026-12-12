@@ -577,6 +577,9 @@ async function activate(interactive=true){
   document.getElementById("learning-notice")?.remove();
   locked?.remove();
   window.dispatchEvent(new Event("portal-learning-ready"));
+  if(profile.signup_type==="student"&&profile.enrollment_status==="enrolled"&&activeWrite&&!document.getElementById("study-end")){
+    void import("./study-finish-outbox.mjs?v=20261212-1").then(m=>m.startBackgroundFinishRecovery(client)).catch(e=>console.warn("Study recovery unavailable",e));
+  }
 
 }
 document.addEventListener("portal-learning-sync",event=>{if(event.detail?.state==="saved")invalidateHomePreview("daily");});

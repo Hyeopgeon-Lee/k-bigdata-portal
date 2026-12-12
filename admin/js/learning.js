@@ -9,7 +9,7 @@ const loaders={
  study:()=>import("../../js/study-teacher.js?v=20261203-member-list-1").then(m=>m.activateStudy),
  written:()=>import("../../js/written-admin.js?v=20261203-member-list-1").then(m=>m.activateWritten),
  major:()=>import("../../js/major-quiz-admin.js?v=20261207-bigdata-1").then(m=>m.activateMajorQuiz),
- operations:()=>Promise.all([import("../../js/learning-admin-settings.mjs?v=20261203-faculty-1"),import("../../js/study-diagnostics.js?v=20261130-midnight-1")]).then(([m,d])=>()=>Promise.allSettled([m.activateSettings(),d.activateDiagnostics()]))
+ operations:()=>Promise.all([import("../../js/learning-admin-settings.mjs?v=20261203-faculty-1"),import("../../js/study-diagnostics.js?v=20261212-finish-outbox-1")]).then(([m,d])=>()=>Promise.allSettled([m.activateSettings(),d.activateDiagnostics()]))
 };
 function getLoader(key){
  if(!modules.has(key)){
