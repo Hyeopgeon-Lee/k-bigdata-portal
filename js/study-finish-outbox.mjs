@@ -41,7 +41,8 @@ export async function sendFinish(db,i){
  const controller=new AbortController();let timer;
  try{
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Object.assign(Error('STUDY_TIMEOUT'),{code:'STUDY_TIMEOUT'}));},12000);});
-  const {data,error}=await Promise.race([db.rpc('study_finish_recover',finishArgs(i)).abortSignal(controller.signal),timeout]);
+  const request=db.rpc('study_finish_recover',finishArgs(i));
+  const {data,error}=await Promise.race([typeof request.abortSignal==='function'?request.abortSignal(controller.signal):request,timeout]);
   if(error)throw error;
   if(!isFinishReceipt(i,data))throw Error('STUDY_FINISH_UNCONFIRMED');
   return data;
