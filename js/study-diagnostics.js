@@ -4,14 +4,14 @@ const db=window.portalSupabaseClient;
 const by=id=>document.getElementById(id);
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const when=t=>t?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-const label=reason=>reason==='stale_session'?'장시간 미종료':reason==='over_12_hours'?'12시간 이상 미종료':'확인 필요';
+const label=reason=>reason==='finish_delayed'?'지연된 종료 요청':reason==='stale_session'?'장시간 미종료':reason==='over_12_hours'?'12시간 이상 미종료':'확인 필요';
 let busy=false;
 function state(message,error=false){const node=by('study-diagnostics-status');node.textContent=message;node.dataset.error=error?'true':'false';}
 function render(data){
  const stale=Array.isArray(data.stale)?data.stale:[];
  const reviews=Array.isArray(data.reviews)?data.reviews:[];
  const errors=Array.isArray(data.errors)?data.errors:[];
- by('study-diagnostics-count').textContent='미종료 '+stale.length+'건 · 검토 대기 '+reviews.filter(x=>!x.review_outcome).length+'건 · 최근 오류 '+errors.length+'건';
+ by('study-diagnostics-count').textContent='미종료 '+stale.length+'건 · 검토 대기 '+reviews.filter(x=>!x.review_outcome).length+'건 · 최근 오류 '+errors.length+'건'+(data.finish_summary?' · 최근 14일 종료 저장 '+(data.finish_summary.completed||0)+'건 / 지연 복구 '+(data.finish_summary.recovered||0)+'건 / 확인 대기 '+(data.finish_summary.review||0)+'건':'');
  by('study-diagnostics-stale').innerHTML=stale.length?stale.map(s=>
   '<div class="study-diagnostic-row"><div><strong>'+safe(s.name)+'</strong><p>시작 '+safe(when(s.started_at))+' · '+(s.paused_at?'휴식 중':'진행 중')+'</p></div>'+
   '<button class="study-outline" data-flag="'+safe(s.id)+'" type="button">검토 대상으로 전환</button></div>'
@@ -19,7 +19,7 @@ function render(data){
  by('study-diagnostics-reviews').innerHTML=reviews.length?reviews.map(s=>
   '<div class="study-diagnostic-row"><div><strong>'+safe(s.name)+'</strong><p>'+safe(label(s.review_reason))+
   ' · 시작 '+safe(when(s.started_at))+
-  (s.review_outcome?' · 미인정 처리 완료':' · 검토 대기')+'</p></div>'+
+  (s.review_outcome?' · 미인정 처리 완료':' · 검토 대기')+'</p>'+(s.finish_client_at?'<p>학생 종료 요청 '+safe(when(s.finish_client_at))+' · 서버 수신 '+safe(when(s.finish_received_at))+(s.finish_candidate_seconds!=null?' · 검토 참고 '+safe(Math.floor(s.finish_candidate_seconds/60))+'분':'')+'</p>':'')+'</div>'+
   (s.review_outcome?'':('<div class="study-diagnostic-actions"><label>인정 시간(분) <input type="number" min="1" max="720" step="1" value="0" data-minutes="'+safe(s.id)+'"></label>'+
    '<button class="study-outline" type="button" data-review="'+safe(s.id)+'" data-decision="accepted">인정</button>'+
    '<button class="study-outline" type="button" data-review="'+safe(s.id)+'" data-decision="rejected">미인정</button></div>'))+
