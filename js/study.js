@@ -18,7 +18,7 @@ let sessionBusy=false,wasState='',lastKstDate='',lastSyncAttempt=0,loadedWeek=''
 function message(text,error=false){$('study-status').textContent=text;$('study-status').dataset.error=error?'true':'false';}
 let loaded=false,pending=null,finishBusy=false,retryAt=0,failures=0,blocked=false,queueReady=false,queueError=false,lastQueueCheck=0;
 const getSeconds=row=>row?.id===pending?.sessionId&&row.status==='active'?studySessionSeconds(row,Date.parse(pending.clickedAt)):studySessionSeconds(row);
-const finishHint=()=>queueError?'브라우저 저장소를 사용할 수 없습니다. 기록 새로고침 후 다시 시도해 주세요.':blocked?'종료 요청을 임시 보관했습니다. 로그인 또는 기록 상태를 확인한 후 다시 시도해 주세요.':finishBusy?'종료 기록을 서버에 저장 중입니다.':'종료 기록이 이 브라우저에 임시 저장되었습니다. 연결 복구 또는 재접속 시 자동 동기화합니다.';
+const finishHint=(sending=finishBusy)=>queueError?'브라우저 저장소를 사용할 수 없습니다. 기록 새로고침 후 다시 시도해 주세요.':blocked?'종료 요청을 임시 보관했습니다. 로그인 또는 기록 상태를 확인한 후 다시 시도해 주세요.':sending?'종료 기록을 서버에 저장 중입니다.':'종료 기록이 이 브라우저에 임시 저장되었습니다. 연결 복구 또는 재접속 시 자동 동기화합니다.';
 async function readQueue(){
  const user=globalThis.portalVerifiedUserId;
  if(!user)throw Error('OUTBOX_AUTH_REQUIRED');
@@ -51,7 +51,7 @@ async function syncFinish(force=false){
   if(!pending&&!queueError){message(describeStudyError(e).message,true);return;}
   failures++;blocked=permanentFinishError(e);retryAt=Date.now()+retryDelay(failures);
   if(pending)void reportError('finish',e);
-  message(finishHint(),queueError||blocked);
+  message(finishHint(false),queueError||blocked);
  }finally{
   finishBusy=false;
   // A timer render during the IndexedDB read may have disabled controls.
@@ -212,8 +212,8 @@ function render(){
 }
 function tick(){
  if(!uid||sessionBusy||globalThis.portalVerifiedUserId!==uid)return;
- if((loaded||pending||queueError)&&!finishBusy&&Date.now()-lastQueueCheck>=5000){lastQueueCheck=Date.now();void syncFinish();}
- if(pending)return;
+ const pollQueue=()=>{if((loaded||pending||queueError)&&!sessionBusy&&!finishBusy&&Date.now()-lastQueueCheck>=5000){lastQueueCheck=Date.now();void syncFinish();}};
+ if(pending){pollQueue();return;}
  const date=kstDate(Date.now());
  if(loadedWeek!==studyPlanningWeeks().thisWeek){loadedWeek=studyPlanningWeeks().thisWeek;void load().catch(e=>message(e.message,true));return;}
  if(date!==lastKstDate||stateKey()!==wasState)render();
@@ -226,6 +226,7 @@ function tick(){
    lastSyncAttempt=Date.now();void session('sync');
   }
  }
+ pollQueue();
 }
 async function reportError(action,error){
  const info=describeStudyError(error);
