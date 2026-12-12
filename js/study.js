@@ -22,14 +22,14 @@ const finishHint=()=>queueError?'브라우저 저장소를 사용할 수 없습�
 async function readQueue(){
  const user=globalThis.portalVerifiedUserId;
  if(!user)throw Error('OUTBOX_AUTH_REQUIRED');
- const rows=await listFinishes(user);
+ let rows;try{rows=await listFinishes(user);}catch(e){queueReady=false;queueError=true;throw e;}
  if(globalThis.portalVerifiedUserId!==user)throw Error('OUTBOX_ACCOUNT_CHANGED');
  pending=rows[0]||null;queueReady=true;queueError=false;return pending;
 }
 async function syncFinish(force=false){
  if(finishBusy||sessionBusy||!globalThis.portalVerifiedUserId)return;
  if(!force&&(blocked||Date.now()<retryAt))return;
- const previouslyPending=!!pending,previousError=queueError;
+ const previouslyPending=!!pending,previousError=queueError,wasLoaded=loaded;
  finishBusy=true;
  try{
   await readQueue();
@@ -52,7 +52,7 @@ async function syncFinish(force=false){
   failures++;blocked=permanentFinishError(e);retryAt=Date.now()+retryDelay(failures);
   if(pending)void reportError('finish',e);
   message(finishHint(),queueError||blocked);
- }finally{finishBusy=false;if(pending||previouslyPending||queueError||previousError||force)render();}
+ }finally{finishBusy=false;if(pending||previouslyPending||queueError||previousError||force||!wasLoaded)render();}
 }
 async function queueFinish(){
  if(sessionBusy||finishBusy||pending||!canWrite||!active||!queueReady||!loaded)return;
@@ -206,7 +206,7 @@ function render(){
  if(!weekly.length)history.textContent='이번 주 자율학습 기록이 없습니다.';
 }
 function tick(){
- if(!uid||sessionBusy)return;
+ if(!uid||sessionBusy||globalThis.portalVerifiedUserId!==uid)return;
  if(!finishBusy&&Date.now()-lastQueueCheck>=5000){lastQueueCheck=Date.now();void syncFinish();}
  if(pending)return;
  const date=kstDate(Date.now());
@@ -224,7 +224,9 @@ function tick(){
 }
 async function reportError(action,error){
  const info=describeStudyError(error);
- try{await db.rpc('study_report_client_error',{p_action:action,p_code:info.code,p_http_status:info.status});}
+ const detail=String(error?.message||'');
+ const code=/^STUDY_FINISH_(?:INVALID|CONFLICT|UNCONFIRMED)$/.test(detail)?detail:info.code;
+ try{await db.rpc('study_report_client_error',{p_action:action,p_code:code,p_http_status:info.status});}
  catch{/* Ignore diagnostic failure. */}
 }
 async function session(action){
