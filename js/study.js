@@ -2,6 +2,7 @@
 import {studyPlanningWeeks} from './study-week.mjs';
 import {studyWeeklyTotals} from './study-weekly-hours.mjs';
 import {isStaleSession,sessionDisposition,needsOvernightConfirmation,studySessionSeconds,describeStudyError,formatStudyTimer} from './study-session-state.mjs?v=20261130-midnight-1';
+import {makeFinishIntent,enqueueFinish,listFinishes,acknowledgeFinish,sendFinish,retryDelay,permanentFinishError} from './study-finish-outbox.mjs?v=20261212-1';
 const db=window.portalSupabaseClient;
 const $=id=>document.getElementById(id);
 const Z=9*3600000,DAY=86400000;
@@ -15,10 +16,58 @@ let uid='',week=studyPlanningWeeks().defaultWeek,selected=new Set(),plan=null,cu
 let canWrite=window.portalLearning?.write===true;
 let sessionBusy=false,wasState='',lastKstDate='',lastSyncAttempt=0,loadedWeek='';
 function message(text,error=false){$('study-status').textContent=text;$('study-status').dataset.error=error?'true':'false';}
-const getSeconds=row=>studySessionSeconds(row);
+let pending=null,finishBusy=false,retryAt=0,failures=0,blocked=false,queueReady=false,queueError=false,lastQueueCheck=0;
+const getSeconds=row=>row?.id===pending?.sessionId&&row.status==='active'?studySessionSeconds(row,Date.parse(pending.clickedAt)):studySessionSeconds(row);
+const finishHint=()=>queueError?'브라우저 저장소를 사용할 수 없습니다. 기록 새로고침 후 다시 시도해 주세요.':blocked?'종료 요청을 임시 보관했습니다. 로그인 또는 기록 상태를 확인한 후 다시 시도해 주세요.':finishBusy?'종료 기록을 서버에 저장 중입니다.':'종료 기록이 이 브라우저에 임시 저장되었습니다. 연결 복구 또는 재접속 시 자동 동기화합니다.';
+async function readQueue(){
+ const user=globalThis.portalVerifiedUserId;
+ if(!user)throw Error('OUTBOX_AUTH_REQUIRED');
+ const rows=await listFinishes(user);
+ if(globalThis.portalVerifiedUserId!==user)throw Error('OUTBOX_ACCOUNT_CHANGED');
+ pending=rows[0]||null;queueReady=true;queueError=false;return pending;
+}
+async function syncFinish(force=false){
+ if(finishBusy||sessionBusy||!globalThis.portalVerifiedUserId)return;
+ if(!force&&(blocked||Date.now()<retryAt))return;
+ finishBusy=true;
+ try{
+  await readQueue();
+  if(!pending){failures=0;blocked=false;return;}
+  const intent=pending;
+  render();
+  if(!canWrite||navigator.onLine===false){retryAt=Date.now()+5000;return;}
+  if(globalThis.portalVerifiedUserId!==intent.uid)return;
+  const receipt=await sendFinish(db,intent);
+  if(globalThis.portalVerifiedUserId!==intent.uid)return;
+  await acknowledgeFinish(intent);
+  sessions=[receipt,...sessions.filter(row=>row.id!==receipt.id)].sort((a,b)=>Date.parse(b.started_at)-Date.parse(a.started_at));
+  if(active?.id===receipt.id)active=null;
+  pending=null;failures=0;blocked=false;retryAt=0;
+  try{await readQueue();await load();}catch(e){console.warn('Finish saved; refresh failed',e);}
+  message(receipt.status==='completed'?'학습 종료 완료. 서버에 학습시간을 저장했습니다.':'종료 요청을 서버에 보관했습니다. 교수자 확인이 필요합니다.',receipt.status!=='completed');
+ }catch(e){
+  if(!queueReady||!pending){queueError=true;queueReady=false;}
+  failures++;blocked=permanentFinishError(e);retryAt=Date.now()+retryDelay(failures);
+  if(pending)void reportError('finish',e);
+  message(finishHint(),queueError||blocked);
+ }finally{finishBusy=false;render();}
+}
+async function queueFinish(){
+ if(sessionBusy||finishBusy||pending||!canWrite||!active||!queueReady)return;
+ const user=globalThis.portalVerifiedUserId;
+ const intent=makeFinishIntent(user,active);
+ sessionBusy=true;render();
+ try{
+  pending=await enqueueFinish(intent); // resolves only after the IndexedDB transaction commits
+  blocked=false;failures=0;retryAt=0;
+  message('학습 종료 기록을 이 브라우저에 임시 저장했습니다.');
+ }catch(e){queueError=true;queueReady=false;message('브라우저 임시 저장에 실패했습니다. 종료되지 않았습니다. 기록 새로고침 후 다시 시도해 주세요.',true);}
+ finally{sessionBusy=false;render();}
+ if(pending)void syncFinish(true);
+}
 const stateKey=()=>[sessionDisposition(active),needsOvernightConfirmation(active),kstDate(Date.now())].join(':');
-const timerDate=()=>active?kstDate(active.started_at):kstDate(Date.now());
-const timerSeconds=()=>sessions.filter(s=>kstDate(s.started_at)===timerDate()).reduce((sum,s)=>sum+getSeconds(s),0);
+const timerDate=()=>pending?kstDate(pending.startedAt):active?kstDate(active.started_at):kstDate(Date.now());
+const timerSeconds=()=>sessions.filter(s=>kstDate(s.started_at)===timerDate()).reduce((sum,s)=>sum+getSeconds(s),0)+(pending&&!sessions.some(s=>s.id===pending.sessionId)?studySessionSeconds({status:'active',started_at:pending.startedAt,paused_at:pending.pausedAt,break_seconds:pending.breakSeconds},Date.parse(pending.clickedAt)):0);
 function updateWeeklyHours(weekStart){
  const totals=studyWeeklyTotals(sessions,weekStart,getSeconds);
  for(let i=0;i<5;i++){
@@ -118,23 +167,23 @@ function render(){
  wasState=stateKey();lastKstDate=today;
  const displayDate=timerDate();
  $('study-today-heading').textContent=displayDate===today?'오늘의 자율학습':displayDate.slice(5).replace('-','월 ')+'일 자율학습'+(closing?' · 자동 종료 중':stale?' · 확인 필요':' · 이어서 공부 중');
- $('study-session-primary').textContent=closing?'학습시간 저장 중':stale?'새로운 학습 시작':active?(overnight?'계속 공부하기':active.paused_at?'학습 재개':'학습 진행 중'):'학습 시작';
- $('study-session-primary').disabled=!canWrite||sessionBusy||closing||!!(active&&!active.paused_at&&!stale&&!overnight);
+ $('study-session-primary').textContent=pending?'종료 동기화 대기':closing?'학습시간 저장 중':stale?'새로운 학습 시작':active?(overnight?'계속 공부하기':active.paused_at?'학습 재개':'학습 진행 중'):'학습 시작';
+ $('study-session-primary').disabled=!queueReady||!!pending||finishBusy||!canWrite||sessionBusy||closing||!!(active&&!active.paused_at&&!stale&&!overnight);
  $('study-pause').hidden=!active||!!active.paused_at||stale||closing;
  $('study-end').hidden=!active||stale||closing;
- $('study-pause').disabled=!canWrite||sessionBusy;
- $('study-end').disabled=!canWrite||sessionBusy;
+ $('study-pause').disabled=!queueReady||!!pending||finishBusy||!canWrite||sessionBusy;
+ $('study-end').disabled=!queueReady||!!pending||finishBusy||!canWrite||sessionBusy;
  const hint=$('study-action-note');
  hint.hidden=false;
- hint.dataset.warning=stale||overnight||closing?'true':'false';
- hint.textContent=sessionBusy?'학습 상태를 서버에 기록 중입니다. 중복으로 누르지 마세요.':
+ hint.dataset.warning=pending||queueError||stale||overnight||closing?'true':'false';
+ hint.textContent=pending||queueError?finishHint():sessionBusy?'학습 상태를 서버에 기록 중입니다. 중복으로 누르지 마세요.':
   !canWrite?'승인된 재학생만 학습시간을 기록할 수 있습니다. 학적 상태를 확인해 주세요.':
   closing?'휴식 시작 전까지의 공부시간을 자동 저장하고 있습니다.':
   overnight?'자정이 지났습니다. 계속 공부하고 계신가요? 종료 시 시작한 날짜에 전체 공부시간이 반영됩니다.':
   stale?'이전 학습이 종료되지 않았습니다. 새로 시작하면 이전 기록은 삭제하지 않고 교수자 확인 대상으로 보관합니다.':
   active?'진행 중인 학습은 새로 시작하지 않고 기존 기록을 이어갑니다.':'학습 시작을 누르면 서버에 시작 시각이 기록됩니다.';
  $('study-today-total').textContent=formatStudyTimer(timerSeconds());
- $('study-live-label').textContent=closing?'휴식 중 자동 종료 처리 중':stale?'이전 학습기록 확인 필요':active?(overnight?'자정 이후 공부시간 기록 중':active.paused_at?'휴식 중 · 공부시간 일시정지':displayDate!==today?'전날에 이어서 공부시간 기록 중':'공부시간 기록 중'):(todaysPlan?'오늘의 학습 기록':'학습 시작 전');
+ $('study-live-label').textContent=pending?'종료 임시 저장 · 서버 확인 전':closing?'휴식 중 자동 종료 처리 중':stale?'이전 학습기록 확인 필요':active?(overnight?'자정 이후 공부시간 기록 중':active.paused_at?'휴식 중 · 공부시간 일시정지':displayDate!==today?'전날에 이어서 공부시간 기록 중':'공부시간 기록 중'):(todaysPlan?'오늘의 학습 기록':'학습 시작 전');
  const weekly=sessions.filter(s=>kstDate(s.started_at)>=weeks.thisWeek&&kstDate(s.started_at)<addDays(weeks.thisWeek,5));
  const studyDays=new Set(weekly.filter(s=>getSeconds(s)>0).map(s=>kstDate(s.started_at)));
  const savedDays=currentPlan?.weekdays||[];
@@ -148,13 +197,15 @@ function render(){
  for(const s of weekly.slice(0,15)){
   const row=document.createElement('div');row.className='study-history-row';
   const stamp=new Date(s.started_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  row.innerHTML='<span>'+safe(stamp)+'</span><strong>'+safe(s.status==='active'?'진행 중':s.status==='needs_review'?'시간 확인 필요':mins(s.duration_seconds)+(s.review_reason==='midnight_pause_auto_closed'?' · 휴식 중 자동 종료':''))+'</strong>';
+  row.innerHTML='<span>'+safe(stamp)+'</span><strong>'+safe(s.id===pending?.sessionId&&s.status==='active'?'종료 동기화 대기':s.status==='active'?'진행 중':s.status==='needs_review'?'시간 확인 필요':mins(s.duration_seconds)+(s.review_reason==='midnight_pause_auto_closed'?' · 휴식 중 자동 종료':''))+'</strong>';
   history.append(row);
  }
  if(!weekly.length)history.textContent='이번 주 자율학습 기록이 없습니다.';
 }
 function tick(){
  if(!uid||sessionBusy)return;
+ if(!finishBusy&&Date.now()-lastQueueCheck>=5000){lastQueueCheck=Date.now();void syncFinish();}
+ if(pending)return;
  const date=kstDate(Date.now());
  if(loadedWeek!==studyPlanningWeeks().thisWeek){loadedWeek=studyPlanningWeeks().thisWeek;void load().catch(e=>message(e.message,true));return;}
  if(date!==lastKstDate||stateKey()!==wasState)render();
@@ -174,14 +225,15 @@ async function reportError(action,error){
  catch{/* Ignore diagnostic failure. */}
 }
 async function session(action){
- if(sessionBusy||!canWrite)return;
+ if(sessionBusy||finishBusy||pending||!queueReady||!canWrite)return;
  sessionBusy=true;render();
  message('학습기록을 서버에 저장 중입니다.');
  let timer;
  try{
   // Expected session ID protects a newer session from a delayed click on another device.
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('STUDY_TIMEOUT'),{code:'STUDY_TIMEOUT'})),12000);});
-  const {data,error}=await Promise.race([db.rpc('study_session_transition',{p_action:action,p_session_id:action==='start'?null:active?.id}),timeout]);
+  await readQueue();if(pending){message(finishHint());return;}
+   const {data,error}=await Promise.race([db.rpc('study_session_transition',{p_action:action,p_session_id:action==='start'?null:active?.id}),timeout]);
   if(error)throw error;
   if(!data?.id)throw Error('STUDY_EMPTY_RESPONSE');
   if(action==='restart'||data.status!=='active'){
@@ -242,19 +294,21 @@ $('study-session-primary').addEventListener('click',()=>{
  void session(action);
 });
 $('study-pause').addEventListener('click',()=>void session('pause'));
-$('study-end').addEventListener('click',()=>{if(confirm(needsOvernightConfirmation(active)?'자정 이후에도 계속 공부하셨나요? 실제로 지금 종료하는 경우에만 확인해 주세요.':'학습을 종료하고 귀가하시겠습니까?'))void session('finish');});
-$('study-reload').addEventListener('click',()=>void load().catch(e=>message(e.message,true)));
+$('study-end').addEventListener('click',()=>{if(confirm(needsOvernightConfirmation(active)?'자정 이후에도 계속 공부하셨나요? 실제로 지금 종료하는 경우에만 확인해 주세요.':'학습을 종료하고 귀가하시겠습니까?'))void queueFinish();});
+$('study-reload').addEventListener('click',()=>{blocked=false;retryAt=0;void syncFinish(true);if(!pending&&!finishBusy)void load().catch(e=>message(e.message,true));});
 setInterval(tick,1000);
 if(!canWrite)$('study-write-note').hidden=false;
 $('study-session-primary').disabled=true;
 let lastVisibleRefresh=Date.now();
+window.addEventListener('online',()=>{retryAt=0;void syncFinish();});
 document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)void syncFinish();
  if(!document.hidden&&!sessionBusy&&Date.now()-lastVisibleRefresh>=60000){lastVisibleRefresh=Date.now();void load().catch(error=>{
   void reportError('load',error);
   message('학습 상태를 다시 불러오지 못했습니다. 새로고침을 눌러 주세요.',true);
  });}
 });
-load().catch(error=>{
+(async()=>{uid=globalThis.portalVerifiedUserId||'';try{await readQueue();}catch(e){queueError=true;queueReady=false;}try{await load();}finally{void syncFinish(true);}})().catch(error=>{
  console.error('Study load failed',error);
  void reportError('load',error);
  message(describeStudyError(error).message,true);
