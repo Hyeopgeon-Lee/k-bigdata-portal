@@ -52,7 +52,12 @@ async function syncFinish(force=false){
   failures++;blocked=permanentFinishError(e);retryAt=Date.now()+retryDelay(failures);
   if(pending)void reportError('finish',e);
   message(finishHint(),queueError||blocked);
- }finally{finishBusy=false;if(pending||previouslyPending||queueError||previousError||force||!wasLoaded)render();}
+ }finally{
+  finishBusy=false;
+  // A timer render during the IndexedDB read may have disabled controls.
+  const expectedDisabled=!loaded||!queueReady||!!pending||!canWrite||sessionBusy;
+  if(pending||previouslyPending||queueError||previousError||force||!wasLoaded||$('study-end').disabled!==expectedDisabled)render();
+ }
 }
 async function queueFinish(){
  if(sessionBusy||finishBusy||pending||!canWrite||!active||!queueReady||!loaded)return;
@@ -207,7 +212,7 @@ function render(){
 }
 function tick(){
  if(!uid||sessionBusy||globalThis.portalVerifiedUserId!==uid)return;
- if(!finishBusy&&Date.now()-lastQueueCheck>=5000){lastQueueCheck=Date.now();void syncFinish();}
+ if((loaded||pending||queueError)&&!finishBusy&&Date.now()-lastQueueCheck>=5000){lastQueueCheck=Date.now();void syncFinish();}
  if(pending)return;
  const date=kstDate(Date.now());
  if(loadedWeek!==studyPlanningWeeks().thisWeek){loadedWeek=studyPlanningWeeks().thisWeek;void load().catch(e=>message(e.message,true));return;}
