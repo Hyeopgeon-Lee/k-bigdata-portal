@@ -105,12 +105,13 @@ try {
   await p.reload({waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#study-session-primary')?.textContent==='종료 동기화 대기');
   assert.equal((await getQueue())[0].requestId,queued[0].requestId);
+  await p.waitForFunction(()=>document.getElementById('study-status').textContent.includes('임시 저장되었습니다'));
   await p.evaluate(()=>{window.__qaFinishNetworkError=false;window.__qaFinishLostReceipt=true;});
   await p.locator('#study-reload').click();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('__qa_supabase_storage_v2')).study_sessions[0].status==='completed');
   assert.equal((await getQueue()).length,1,'lost receipt must not clear intent');
   await p.evaluate(()=>window.__qaFinishLostReceipt=false);
-  await p.waitForFunction(()=>!document.getElementById('study-reload').disabled);
+  await p.waitForFunction(()=>document.getElementById('study-status').textContent.includes('임시 저장되었습니다'));
   await p.locator('#study-reload').click();
   await p.waitForFunction(()=>document.querySelector('#study-session-primary')?.textContent==='학습 시작',{},{timeout:15000});
   assert.equal((await getQueue()).length,0);
