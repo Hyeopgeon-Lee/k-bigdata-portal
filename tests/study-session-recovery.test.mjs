@@ -63,3 +63,49 @@ test('live student timer updates in seconds without changing weekly minute total
  assert.ok(html.includes('study-count study-live-count'));
  assert.ok(html.includes('role="timer"'));
 });
+
+import {makeFinishIntent,finishArgs,isFinishReceipt,retryDelay,permanentFinishError,sendFinish} from '../js/study-finish-outbox.mjs';
+const sample={id:'session-a',user_id:'student-a',status:'active',started_at:'2026-12-12T09:00:00Z',paused_at:null,break_seconds:900};
+const click=Date.parse('2026-12-12T12:00:00Z');
+const intent=makeFinishIntent('student-a',sample,click,'request-a');
+test('finish intent preserves account, exact click time, pause and immutable session ID',()=>{
+ assert.equal(intent.key,'student-a:session-a');
+ assert.equal(intent.clickedAt,'2026-12-12T12:00:00.000Z');
+ assert.deepEqual(finishArgs(intent),{p_session_id:'session-a',p_request_id:'request-a',p_clicked_at:intent.clickedAt,p_started_at:sample.started_at,p_paused_at:null,p_break_seconds:900});
+ assert.throws(()=>makeFinishIntent('student-a',{...sample,status:'completed'},click,'request-a'));
+});
+test('finish receipts never acknowledge another account, another session or active record',()=>{
+ assert.ok(isFinishReceipt(intent,{...sample,status:'completed'}));
+ assert.ok(!isFinishReceipt(intent,{...sample,status:'completed',user_id:'student-b'}));
+ assert.ok(!isFinishReceipt(intent,{...sample,status:'completed',id:'session-b'}));
+ assert.ok(!isFinishReceipt(intent,sample));
+ assert.ok(!isFinishReceipt(intent,{...sample,status:'needs_review'}));
+ assert.ok(isFinishReceipt(intent,{...sample,status:'needs_review',finish_request_id:'request-a'}));
+});
+test('retry backoff and permanent errors are bounded',()=>{
+ assert.deepEqual([1,2,3,4,5,6,99].map(retryDelay),[5000,15000,30000,60000,120000,300000,300000]);
+ assert.equal(permanentFinishError({code:'22023'}),true);
+ assert.equal(permanentFinishError({code:'42501'}),true);
+ assert.equal(permanentFinishError({code:'STUDY_TIMEOUT'}),false);
+});
+test('RPC returns only confirmed terminal receipt; rejects transport and ambiguous responses',async()=>{
+ let actual;
+ const db={rpc:(name,args)=>{actual={name,args};return {abortSignal:async()=>({data:{...sample,status:'completed'},error:null})};}};
+ assert.equal((await sendFinish(db,intent)).status,'completed');
+ assert.deepEqual(actual,{name:'study_finish_recover',args:finishArgs(intent)});
+ await assert.rejects(()=>sendFinish({rpc:()=>({abortSignal:async()=>({data:sample,error:null})})},intent),/STUDY_FINISH_UNCONFIRMED/);
+ await assert.rejects(()=>sendFinish({rpc:()=>({abortSignal:async()=>({error:new Error('network')})})},intent),/network/);
+});
+test('durable enqueue precedes RPC and only verified receipts remove it',()=>{
+ const ui=read('js/study.js'),q=read('js/study-finish-outbox.mjs'),sql=read('supabase/migrations/20261212030000_study_finish_outbox.sql');
+ assert.match(ui,/pending=await enqueueFinish\(intent\)/);
+ assert.match(ui,/const receipt=await sendFinish\(db,intent\)[\s\S]*await acknowledgeFinish\(intent\)/);
+ assert.match(q,/t\.oncomplete=\(\)=>resolve\(result\)/);
+ assert.match(q,/q\.result\?\.requestId===intent\.requestId/);
+ assert.match(sql,/WHERE id=p_session_id AND user_id=v_uid FOR UPDATE/);
+ assert.match(sql,/pg_advisory_xact_lock/);
+ assert.match(sql,/v_row\.status='completed' OR v_row\.review_outcome IS NOT NULL OR v_row\.finish_request_id IS NOT NULL/);
+ assert.match(sql,/v_now-p_clicked_at>interval '5 minutes'/);
+ assert.match(sql,/p_paused_at IS DISTINCT FROM v_row\.paused_at/);
+ assert.match(sql,/REVOKE ALL ON FUNCTION public\.study_finish_recover/);
+});
