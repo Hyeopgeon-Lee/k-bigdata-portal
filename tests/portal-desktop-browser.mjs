@@ -239,12 +239,13 @@ async function run(c){
    if(path==='alumni/detail.html'){
     // Approved redesign: one page heading, one labeled introduction section.
     // All original headings must remain in their original order.
-    expectedHeadings.unshift('졸업생 상세 정보');
+    if(!expectedHeadings.includes('졸업생 상세 정보'))expectedHeadings.unshift('졸업생 상세 정보');
     const introIndex=expectedHeadings.indexOf(profile.name);
     assert.ok(introIndex>=0,'existing graduate name heading present');
-    expectedHeadings.splice(introIndex+1,0,'자기소개');
+    if(!expectedHeadings.includes('자기소개'))expectedHeadings.splice(introIndex+1,0,'자기소개');
     assert.deepEqual(after.headings,expectedHeadings,'only the two approved headings are added');
-    assert.deepEqual(after.headings.filter(h=>h!=='졸업생 상세 정보'&&h!=='자기소개'),before.headings,'original profile headings preserved');
+    const originalHeadings=headings=>headings.filter(h=>h!=='졸업생 상세 정보'&&h!=='자기소개');
+    assert.deepEqual(originalHeadings(after.headings),originalHeadings(before.headings),'original profile headings preserved');
     assert.ok(after.alumniProfileStyle,'actual profile component metrics recorded');
    }else{
     assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional language summaries');

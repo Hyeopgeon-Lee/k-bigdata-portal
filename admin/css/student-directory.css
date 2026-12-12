@@ -1,0 +1,26 @@
+/* Student directory uses the shared admin-member-list/row/identity/action layout
+   (READY student list is the reference). Only directory-specific badges and
+   wrapping are added; the global admin action tokens govern every detail button. */
+.admin-main .users-directory .users-directory-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--admin-border);padding:0 0 10px}
+.admin-main .users-directory .users-directory-heading h3{font-size:18px;line-height:1.4;margin:0;color:var(--admin-ink)}
+.admin-main .users-directory .users-directory-heading p{margin:0}
+.admin-main .users-directory #users-table{min-width:0}
+.admin-main .users-directory .users-directory-list{border-top:0}
+.admin-main .users-directory .users-directory-row{padding:10px 6px;gap:8px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto}
+.admin-main .users-directory .users-directory-row .admin-member-identity{gap:2px}
+.admin-main .users-directory .users-directory-row .admin-member-identity strong{line-height:1.4}
+.admin-main .users-directory .users-directory-row .users-sub{font-variant-numeric:tabular-nums}
+.admin-main .users-directory .users-directory-metrics{display:grid;gap:4px;min-width:0}
+.admin-main .users-directory :is(.users-directory-status,.users-directory-alerts){display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.admin-main .users-directory .users-directory-badge{display:inline-flex;align-items:center;max-width:100%;min-height:26px;border-radius:20px;padding:3px 8px;font-size:13px;line-height:20px;font-weight:700;white-space:normal;overflow-wrap:anywhere;background:#edf2f7;color:#475569}
+.admin-main .users-directory .users-directory-badge[data-tone="success"]{background:#dcfce7;color:#166534}
+.admin-main .users-directory .users-directory-badge[data-tone="warning"]{background:#fef3c7;color:#92400e}
+.admin-main .users-directory .users-directory-badge[data-tone="danger"]{background:#fee2e2;color:#991b1b}
+.admin-main .users-directory .users-directory-badge[data-tone="info"]{background:#dbeafe;color:#1d4ed8}
+.admin-main .users-directory .users-directory-row .admin-member-action{width:auto;justify-self:end;min-width:0;margin:0}
+.admin-main .users-directory .users-directory-row:focus-within{background:#f5f8fd}
+@media(hover:hover){.admin-main .users-directory .users-directory-row:hover{background:#f5f8fd}}
+@media(max-width:700px){
+ .admin-main .users-directory .users-directory-heading{align-items:flex-start;flex-direction:column}
+ .admin-main .users-directory .users-directory-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"identity action" "status action";gap:3px 8px;padding:10px 6px}
+}
