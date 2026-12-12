@@ -9,3 +9,84 @@
   #detail .detail-grid>.detail-card:only-child .detail-list{grid-template-columns:minmax(7rem,200px) minmax(0,1fr)}
   #detail .detail-list{line-height:1.65;gap:.65rem 1rem}
 }
+
+/* Profile content only. Match the admin-mobile.css workspace contract without
+   loading admin navigation/authorization styles into the member portal. */
+#detail.profile-detail {
+  --profile-primary:#245e9d;
+  --profile-ink:#142c49;
+  --profile-muted:#52667d;
+  --profile-border:#d8e3ef;
+  --profile-radius:12px;
+  color:var(--profile-ink);
+  min-width:0;
+}
+.alumni-detail-page .profile-page-heading {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px 16px;margin:0 0 16px;
+}
+.alumni-detail-page .profile-page-heading h1 {
+  margin:0;color:#102044;font-size:clamp(24px,3vw,32px);
+  font-weight:800;line-height:1.3;letter-spacing:-.035em;
+}
+#detail :is(.detail-head,.detail-card) {
+  min-width:0;padding:24px;border:1px solid var(--profile-border);
+  border-radius:var(--profile-radius);background:#fff;
+  box-shadow:0 3px 12px #153d8010;
+}
+#detail .detail-head {margin:0 0 16px}
+#detail .profile-summary {display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#detail .profile-name-row {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+#detail .profile-name {font-size:24px;line-height:1.4;letter-spacing:-.02em;margin:0;color:var(--profile-ink);overflow-wrap:anywhere}
+#detail .profile-meta {margin:4px 0 0;color:var(--profile-muted);font-size:14px;overflow-wrap:anywhere}
+#detail .profile-state {display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:13px;font-weight:700;line-height:1.5;background:#eef2f7;color:#52667d}
+#detail .profile-state[data-state="employed"] {background:#e7f6ed;color:#157347}
+#detail .profile-state[data-state="study"] {background:#e8f2ff;color:#194a86}
+#detail .profile-state[data-state="seeking"] {background:#fff6e8;color:#8a4b08}
+#detail .profile-links {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--profile-border)}
+#detail .profile-links .button,#detail .detail-actions .button,.alumni-detail-page .profile-back {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:48px;padding:10px 14px;border-radius:10px;
+  font-family:inherit;font-size:15px;font-weight:700;line-height:1.35;
+  white-space:normal;text-align:center;box-shadow:none;
+}
+#detail .profile-links .button,#detail .detail-actions .button--secondary,.alumni-detail-page .profile-back {background:#fff;color:#245e9d;border:1px solid #b6c9df}
+#detail .detail-actions .button:not(.button--secondary) {background:var(--profile-primary);border:1px solid var(--profile-primary);color:#fff}
+#detail .profile-links .button:hover,#detail .detail-actions .button--secondary:hover,.alumni-detail-page .profile-back:hover {background:#e8f1ff}
+#detail .detail-actions .button:not(.button--secondary):hover {background:#153d80}
+.alumni-detail-page main a:focus-visible {outline:3px solid #39a4d1;outline-offset:2px}
+#detail .profile-about {margin-bottom:16px}
+#detail .profile-introduction {margin:0;line-height:1.75}
+#detail .detail-grid {grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
+#detail .detail-card h2 {color:#143765;font-size:20px;line-height:1.4;letter-spacing:-.02em;margin:0 0 15px;padding-bottom:12px;border-bottom:1px solid var(--profile-border)}
+#detail .detail-list {display:grid;grid-template-columns:minmax(96px,28%) minmax(0,1fr);gap:10px 14px;line-height:1.65;margin:0}
+#detail .detail-list dt {font-size:14px;font-weight:700;color:var(--profile-muted);overflow-wrap:anywhere}
+#detail .detail-list dd {min-width:0;font-size:15px;overflow-wrap:anywhere}
+#detail .detail-list dd a {text-decoration:underline;text-underline-offset:3px}
+#detail .profile-tags {display:flex;flex-wrap:wrap;gap:6px;white-space:normal}
+#detail .profile-tags .chip {border-radius:8px;padding:4px 9px;overflow-wrap:anywhere;max-width:100%;font-weight:650}
+#detail .detail-actions {display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+#detail .detail-card--mentoring .profile-message {padding:12px;background:#f5f7fb;border-radius:9px}
+#detail :is(.profile-jobs,.profile-news) {padding:24px 0 0}
+#detail :is(.profile-jobs,.profile-news) .section-title {font-size:20px;line-height:1.4;letter-spacing:-.02em}
+#detail .profile-jobs .empty {grid-column:1/-1;margin:0;padding:14px;border:1px solid var(--profile-border);border-radius:var(--profile-radius);background:#fff;color:var(--profile-muted);font-size:14px}
+@media(min-width:768px) {
+  #detail .detail-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #detail .detail-grid > .detail-card:only-child,#detail .detail-grid > .detail-card:last-child:nth-child(odd) {grid-column:1/-1}
+}
+@media(max-width:767px) {
+  #detail :is(.detail-head,.detail-card) {padding:14px}
+  #detail .detail-grid {gap:12px}
+  #detail .profile-name {font-size:20px}
+  #detail .profile-links .button {flex:1 1 auto}
+  #detail .detail-actions .button {flex:1 1 100%}
+  #detail .detail-list {grid-template-columns:minmax(80px,30%) minmax(0,1fr);gap:8px 10px}
+}
+@media(max-width:380px) {
+  #detail .detail-list {grid-template-columns:minmax(0,1fr);gap:4px}
+  #detail .detail-list dd {margin:0 0 8px}
+}
+
+#detail .profile-summary>div {min-width:0;max-width:100%}
+#detail .detail-grid:empty {display:none}
+#detail .profile-links svg {flex:0 0 18px}

@@ -159,14 +159,20 @@ try{
       await page.locator(".room-my-card").nth(1).waitFor();
     }
     if(name==="help"){
-      await page.locator("#help-status-chart .admin-chart").waitFor();
-      assert.equal(await page.locator(".help-ticket").count(),2);
-      await page.locator("[data-admin-grade='1']").click();
-      await page.getByText("1학년 요청",{exact:true}).waitFor();
-      assert.equal(await page.locator(".help-ticket").count(),1);
-      await page.locator("[data-admin-grade='2']").click();
-      await page.locator(".help-ticket").nth(1).waitFor();
-    }
+       await page.locator("#help-status-chart .admin-chart").waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),1,"default excludes completed");
+       await page.locator("#help-status-all").click();
+       await page.locator(".help-ticket").nth(1).waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),2);
+       await page.locator("[data-admin-grade='1']").click();
+       await page.getByText("1학년 요청",{exact:true}).waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),1);
+       await page.locator("[data-admin-grade='2']").click();
+       await page.locator(".help-ticket").nth(1).waitFor();
+       await page.locator("#help-status-reset").click();
+       await page.locator("#help-admin-list-heading").filter({hasText:"미완료 요청글 · 1건"}).waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),1);
+     }
     if(name==="learning"){
       await page.locator(".lv-kpi").first().waitFor();
       assert.equal(await page.locator(".lv-kpi").count(),2);
