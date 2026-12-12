@@ -61,3 +61,53 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.study_finish_recover(uuid,uuid,timestamptz,timestamptz,timestamptz,integer) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.study_finish_recover(uuid,uuid,timestamptz,timestamptz,timestamptz,integer) TO authenticated;
+
+-- Existing faculty diagnostics, extended with received evidence (never unreceived device data).
+CREATE OR REPLACE FUNCTION public.study_admin_diagnostics(p_limit integer DEFAULT 40)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+BEGIN
+ IF public.portal_super_admin_allowed() IS NOT TRUE THEN
+  RAISE EXCEPTION 'STUDY_ADMIN_REQUIRED' USING ERRCODE='42501';
+ END IF;
+ RETURN jsonb_build_object(
+  'stale',(
+   SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) FROM (
+    SELECT jsonb_build_object('id',s.id,'name',p.full_name,
+      'started_at',s.started_at,'paused_at',s.paused_at,'review_reason',s.review_reason) AS item
+    FROM public.study_sessions s JOIN public.profiles p ON p.user_id=s.user_id
+    WHERE s.status='active' AND private.study_session_is_stale(s.started_at)
+    ORDER BY s.started_at LIMIT 100
+   ) x
+  ),
+  'reviews',(
+   SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) FROM (
+    SELECT jsonb_build_object('id',s.id,'name',p.full_name,
+      'started_at',s.started_at,'ended_at',s.ended_at,
+      'review_reason',s.review_reason,'review_outcome',s.review_outcome,
+      'reviewed_at',s.reviewed_at,'review_note',s.review_note,
+      'finish_client_at',s.finish_client_at,'finish_received_at',s.finish_received_at,'finish_candidate_seconds',s.finish_candidate_seconds) AS item
+    FROM public.study_sessions s JOIN public.profiles p ON p.user_id=s.user_id
+    WHERE s.status='needs_review'
+    ORDER BY (s.review_outcome IS NULL) DESC,s.started_at DESC LIMIT 100
+   ) x
+  ),
+  'finish_summary',(
+   SELECT jsonb_build_object('completed',count(*) FILTER (WHERE status='completed'),
+    'recovered',count(*) FILTER (WHERE status='completed' AND finish_received_at-finish_client_at>interval '12 seconds'),
+    'review',count(*) FILTER (WHERE status='needs_review' AND review_outcome IS NULL))
+   FROM public.study_sessions WHERE finish_received_at>=now()-interval '14 days'
+  ),
+  'errors',(
+   SELECT coalesce(jsonb_agg(x.item),'[]'::jsonb) FROM (
+    SELECT jsonb_build_object('name',p.full_name,'action',e.action,'code',e.code,
+      'http_status',e.http_status,'occurred_at',e.occurred_at) AS item
+    FROM private.study_client_errors e LEFT JOIN public.profiles p ON p.user_id=e.user_id
+    WHERE e.occurred_at>=now()-interval '14 days'
+    ORDER BY e.occurred_at DESC LIMIT least(greatest(coalesce(p_limit,40),1),100)
+   ) x
+  )
+ );
+END $fn$;
+REVOKE ALL ON FUNCTION public.study_admin_diagnostics(integer) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.study_admin_diagnostics(integer) TO authenticated;
