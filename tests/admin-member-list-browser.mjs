@@ -13,7 +13,7 @@ try{
   await page.goto(base+'/admin/accounts.html?view=students');
   await page.locator('#users-query').waitFor();
   const calls=name=>page.evaluate(name=>(window.__memberReadCalls||[]).filter(r=>r.name===name),name);
-  const list=page.locator('#users-table .admin-member-table tbody tr'),transfer=page.locator('#transfer-report-table .admin-member-table tbody tr');
+  const list=page.locator('#users-table .users-directory-row'),transfer=page.locator('#transfer-report-table .admin-member-table tbody tr');
   assert.equal((await calls('admin_user_list')).length,0);
   assert.equal(await list.count(),0);
   await page.locator('[data-admin-grade="1"]').click();
@@ -25,9 +25,16 @@ try{
   assert.equal((await calls('admin_user_list')).length,1);
   assert.equal(await list.count(),1);
   const geometry=async(selector)=>page.evaluate(selector=>({width:innerWidth,body:document.documentElement.scrollWidth,rows:[...document.querySelectorAll(selector)].map(r=>Math.round(r.getBoundingClientRect().height)),buttons:[...document.querySelectorAll(selector+' button')].every(b=>b.getBoundingClientRect().height>=44&&b.scrollWidth<=b.clientWidth+2)}),selector);
-  const g=await geometry('#users-table .admin-member-table tbody tr');assert.ok(g.body<=g.width+1);assert.ok(g.rows.every(h=>h<=116));assert.ok(g.buttons);
-  if([390,1280].includes(width))await page.locator('#users-table').screenshot({path:out+'/users-'+width+'.png'});
-  await list.first().getByRole('button',{name:'상세보기'}).click();await page.locator('#user-profile-form').waitFor();
+  const g=await geometry('#users-table .users-directory-row');assert.ok(g.body<=g.width+1);assert.ok(g.rows.every(h=>h<=116));assert.ok(g.buttons);
+  const profileMetrics=await page.evaluate(()=>{
+   const row=document.querySelector('#users-table .users-directory-row'),name=row.querySelector('.admin-member-identity strong'),button=row.querySelector('button[data-user]');
+   const measure=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {font:s.fontSize,line:s.lineHeight,padding:s.padding,borderRadius:s.borderRadius,height:r.height,width:r.width,display:s.display}};
+   return {row:measure(row),name:measure(name),button:measure(button),overflow:row.scrollWidth>row.clientWidth+2};
+  });
+  assert.equal(profileMetrics.row.display,'grid');assert.equal(profileMetrics.row.padding,'10px 6px');assert.equal(profileMetrics.name.font,'16px');assert.equal(profileMetrics.button.font,'15px');assert.equal(profileMetrics.button.borderRadius,'10px');assert.ok(profileMetrics.button.height>=48);assert.equal(profileMetrics.overflow,false);
+  writeFileSync(out+'/users-'+width+'.json',JSON.stringify(profileMetrics,null,2));
+  await page.locator('#users-table').screenshot({path:out+'/users-'+width+'.png'});
+  await list.first().locator('button[data-user]').click();await page.locator('#user-profile-form').waitFor();
   assert.ok(await page.locator('#user-profile-form input[name=email]').isVisible());
   await page.locator('#users-back').click();await list.first().waitFor();assert.equal((await calls('admin_user_list')).length,1);
   // Reproduce the reported case: previously queried user rows are still visible.

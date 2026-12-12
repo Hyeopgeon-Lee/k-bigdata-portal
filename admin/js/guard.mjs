@@ -23,8 +23,10 @@ try{
    if(samePath&&sameView)link.setAttribute("aria-current","page");
    else link.removeAttribute("aria-current");
  }
- const {setupAdminUI}=await import("./admin-ui.mjs?v=20261211-workflow-1");
+ const {setupAdminUI}=await import("./admin-ui.mjs?v=20261211-mail-1");
  setupAdminUI();
+ const {installAdminEditors}=await import("./admin-editor.mjs?v=20261212-editor-1");
+ installAdminEditors(panel);
  // Expose the ready state only after the protected content is no longer hidden.
  document.documentElement.dataset.adminAccess="approved";
  const moduleUrl=new URL("./"+name,import.meta.url);

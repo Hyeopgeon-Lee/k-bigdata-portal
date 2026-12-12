@@ -45,6 +45,7 @@ function card(request){
  const heading=node('div',null,'help-ticket-heading');
  const title=node('strong',request.title);
  const badge=node('span',statusText[request.status]||request.status,'help-status');
+ badge.dataset.helpStatus=request.status;
  const meta=node('p',readableDate(request.created_at)+' · '+request.category+' · '+request.location,'help-meta');
  heading.append(title,badge);
  const summary=document.createElement('details');
@@ -111,7 +112,9 @@ async function completionMail(request,mailHint,mailButton,action='send'){
 function adminEditor(request,badge){
  const panel=node('div',null,'help-editor');
  const label=node('label','처리 상태','help-field');
- const select=options(Object.keys(statusText),request.status);label.append(select);
+ const select=options(Object.keys(statusText),request.status);
+ select.classList.add('help-status-select');select.dataset.helpStatus=select.value;
+ select.addEventListener('change',()=>{select.dataset.helpStatus=select.value;});label.append(select);
  const replyLabel=node('label','관리자 처리 결과 · 완료 시 요청자에게 메일로 안내','help-field');
  const reply=document.createElement('textarea');reply.maxLength=3000;reply.rows=4;reply.value=request.admin_reply||'';
  replyLabel.append(reply);
@@ -139,7 +142,7 @@ function adminEditor(request,badge){
     status:newStatus,admin_reply:newReply,updated_at:new Date().toISOString()
    }).eq('id',request.id).select('id').single();
    if(error||!data)throw error||Error('HELP_UPDATE_FAILED');
-   request.status=newStatus;request.admin_reply=newReply;badge.textContent=statusText[newStatus]||newStatus;
+   request.status=newStatus;request.admin_reply=newReply;badge.textContent=statusText[newStatus]||newStatus;badge.dataset.helpStatus=newStatus;
    message.textContent='상태와 처리 결과를 저장했습니다.';
    mailButton.hidden=newStatus!=='COMPLETED'||!request.owner_id;
    if(newStatus==='COMPLETED'&&oldStatus!=='COMPLETED'){
@@ -214,12 +217,14 @@ async function openDetail(request,target,button){
 }
 const ui=window.portalAdminUI;
 const HELP_PAGE_SIZE=50;
-const validStatus=value=>Object.hasOwn(statusText,value)?value:'';
+const OPEN_STATUS='OPEN',ALL_STATUS='ALL';
+const validStatus=value=>value===ALL_STATUS||Object.hasOwn(statusText,value)?value:OPEN_STATUS;
+const filterLabel=status=>status===OPEN_STATUS?'미완료':status===ALL_STATUS?'전체':statusText[status];
 let helpPage=0,helpRequestId=0,helpStudents=null,chartGrade=null;
 let helpStatus=validStatus(new URLSearchParams(location.search).get('status'));
 function statusUrl(status,scroll=false){
  const url=new URL(location.href);
- if(status)url.searchParams.set('status',status);else url.searchParams.delete('status');
+ if(status===OPEN_STATUS)url.searchParams.delete('status');else url.searchParams.set('status',status);
  if(scroll)url.hash='help-admin-list-heading';
  return url;
 }
@@ -228,11 +233,12 @@ function updateChartSelection(){
   const status=link.dataset.helpStatus;
   const selected=helpStatus===status;
   if(selected)link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');
-  link.href=statusUrl(selected?'':status,true).href;
+  link.href=statusUrl(selected?OPEN_STATUS:status,true).href;
   const count=link.querySelector('.admin-chart-label strong')?.textContent||'';
   link.setAttribute('aria-label',statusText[status]+' '+count+(selected?' 필터 해제':' 요청글 보기'));
  }
- el('help-status-reset').hidden=!helpStatus;
+ el('help-status-reset').setAttribute('aria-pressed',String(helpStatus===OPEN_STATUS));
+ el('help-status-all').setAttribute('aria-pressed',String(helpStatus===ALL_STATUS));
 }
 function selectHelpStatus(status){
  helpStatus=validStatus(status);
@@ -244,15 +250,16 @@ function selectHelpStatus(status){
 function renderStatusChart(chart,counts){
  const keys=Object.keys(statusText);
  ui.renderBars(chart,'요청 처리 현황',keys.map(key=>[
-  statusText[key],counts[key],key==='RECEIVED'?'warning':undefined,statusUrl(helpStatus===key?'':key,true).href
+  statusText[key],counts[key],key==='RECEIVED'?'warning':undefined,statusUrl(helpStatus===key?OPEN_STATUS:key,true).href
  ]),{unit:'건',caption:'상태를 클릭하면 해당 요청글을 조회합니다. 선택 학년의 전체 집계입니다.'});
  chart.querySelectorAll('.admin-chart-drilldown').forEach((link,i)=>{
   const status=keys[i];
   link.dataset.helpStatus=status;
+  const bar=link.querySelector('.admin-chart-fill');if(bar)bar.style.background='var(--help-status-ink)';
   link.addEventListener('click',event=>{
    if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
    event.preventDefault();
-   selectHelpStatus(helpStatus===status?'':status);
+   selectHelpStatus(helpStatus===status?OPEN_STATUS:status);
   });
  });
  updateChartSelection();
@@ -266,8 +273,8 @@ async function loadRequests(all,scrollToList=false){
  const status=all?helpStatus:'';
  if(all){
   if(chartGrade!==grade){el('help-admin-counts').textContent='조회 중…';el('help-status-chart')?.replaceChildren();}
-  el('help-admin-list-heading').textContent=(status?statusText[status]:'전체')+' 요청글';
-  el('help-status-reset').hidden=!status;
+  el('help-admin-list-heading').textContent=filterLabel(status)+' 요청글';
+  updateChartSelection();
  }
  root.setAttribute('aria-busy','true');
  if(all&&grade&&!helpStudents){
@@ -279,7 +286,8 @@ async function loadRequests(all,scrollToList=false){
  const ids=(helpStudents||[]).filter(x=>ui.matchesGrade(x,grade)).map(x=>x.user_id);
  const scope=q=>grade?q.in("owner_id",ids):q;
  let query=scope(api.from('help_requests').select(cols,{count:"exact"}));
- if(status)query=query.eq('status',status);
+ if(all&&status===OPEN_STATUS)query=query.neq('status','COMPLETED');
+ else if(all&&status!==ALL_STATUS)query=query.eq('status',status);
  if(!all)query=query.eq('owner_id',user.id);
  query=query.order('created_at',{ascending:false}).order("id").range(helpPage*HELP_PAGE_SIZE,(helpPage+1)*HELP_PAGE_SIZE-1);
  const chart=all?ui.chartMount(el("help-admin-counts"),"help-status-chart"):null;
@@ -291,13 +299,13 @@ async function loadRequests(all,scrollToList=false){
  const pages=Math.max(1,Math.ceil(count/HELP_PAGE_SIZE));if(helpPage>=pages){helpPage=pages-1;return loadRequests(all,scrollToList);}
  cached=data||[];
  root.replaceChildren();
- if(!cached.length)root.append(node("p",all?(status?statusText[status]+' 상태의 요청글이 없습니다.':"요청이 없습니다."):"아직 등록한 요청이 없습니다.","help-meta"));
+ if(!cached.length)root.append(node("p",all?(status===ALL_STATUS?'요청이 없습니다.':filterLabel(status)+' 요청글이 없습니다.'):"아직 등록한 요청이 없습니다.","help-meta"));
  if(all){
   const counts=Object.fromEntries(Object.keys(statusText).map((key,i)=>[key,statusCounts[i].error?null:statusCounts[i].count??null]));
   const values=Object.values(counts);
-  const total=status?(values.some(v=>v===null)?'—':values.reduce((sum,v)=>sum+v,0)):count;
+  const total=status===ALL_STATUS?count:(values.some(v=>v===null)?'—':values.reduce((sum,v)=>sum+v,0));
   el('help-admin-counts').textContent=ui.gradeLabel(grade)+' · 총 '+total+'건'+(grade?' · 계정 연결 요청 기준':'');
-  el('help-admin-list-heading').textContent=(status?statusText[status]:'전체')+' 요청글'+(status?' · '+count+'건':'');
+  el('help-admin-list-heading').textContent=filterLabel(status)+' 요청글 · '+count+'건';
   chartGrade=grade;
   renderStatusChart(chart,counts);
  }
@@ -315,7 +323,8 @@ if(window.portalAdminAllowed!==true)throw Error("ADMIN_SESSION_REQUIRED");
 const {data:{user:active},error:authError}=await api.auth.getUser();
 if(authError||!active)throw Error("ADMIN_LOGIN_REQUIRED");
 user=active;
-el('help-status-reset').addEventListener('click',()=>selectHelpStatus(''));
+el('help-status-reset').addEventListener('click',()=>selectHelpStatus(OPEN_STATUS));
+el('help-status-all').addEventListener('click',()=>selectHelpStatus(ALL_STATUS));
 updateChartSelection();
 ui.onGrade(()=>{helpPage=0;void loadRequests(true);});
 document.getElementById("admin-help-refresh").addEventListener("click",()=>{helpStudents=null;helpPage=0;void loadRequests(true);});

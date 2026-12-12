@@ -11,7 +11,7 @@ const bases={before:process.env.PORTAL_BASELINE_URL||'http://127.0.0.1:8766',aft
 // Its before/after login component comparison runs in portal-qr-browser.mjs.
 const roots=['.','admin','alumni','notion'];
 const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file)).filter(file=>file!=='qr.html');
-const newPages=['apply.html','admin/apply.html'];
+const newPages=['apply.html','admin/apply.html','admin/mail.html'];
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -106,6 +106,37 @@ async function inspect(path,width,variant,role){
    assert.equal(await textarea.evaluate(e=>document.activeElement===e),true);
    await textarea.fill('테스트 입력');await textarea.fill('');await textarea.blur();
   }
+  // The alumni detail redesign is intentional, so verify its actual layout
+  // and the admin workspace contract instead of demanding identical geometry.
+  let alumniProfileStyle=null;
+  if(path==='alumni/detail.html'&&variant==='after'){
+   const profileRoot=page.locator('#detail.profile-detail');
+   assert.equal(await profileRoot.count(),1,'one visible detail root');
+   assert.equal(await profileRoot.locator('.profile-name').innerText(),profile.name);
+   assert.equal(await profileRoot.locator('.profile-about .profile-introduction').innerText(),profile.introduction);
+   assert.equal(await profileRoot.locator('a[data-contact-id]').getAttribute('data-contact-id'),profile.alumni_id);
+   alumniProfileStyle=await page.evaluate(()=>{
+    const card=document.querySelector('#detail .detail-head'),heading=document.querySelector('#detail .detail-card h2'),button=document.querySelector('#detail .detail-actions .button'),grid=document.querySelector('#detail .detail-grid');
+    const cs=e=>getComputedStyle(e),r=e=>e.getBoundingClientRect();
+    const metrics=e=>({radius:cs(e).borderRadius,background:cs(e).backgroundColor,border:cs(e).borderTopColor,padding:cs(e).padding,shadow:cs(e).boxShadow,font:cs(e).fontSize,line:cs(e).lineHeight,height:r(e).height,width:r(e).width});
+    return {card:metrics(card),heading:metrics(heading),button:metrics(button),columns:cs(grid).gridTemplateColumns.split(' ').length,
+     overflow:[...document.querySelectorAll('#detail .detail-card,#detail .detail-head,#detail .button')].filter(e=>r(e).right>innerWidth+1||r(e).left<-1||e.scrollWidth>e.clientWidth+2).map(e=>e.className)};
+   });
+   assert.equal(alumniProfileStyle.card.radius,'12px','admin card radius');
+   assert.equal(alumniProfileStyle.card.background,'rgb(255, 255, 255)','admin card surface');
+   assert.equal(alumniProfileStyle.card.border,'rgb(216, 227, 239)','admin card border');
+   assert.equal(alumniProfileStyle.card.padding,width<768?'14px':'24px','responsive card padding');
+   assert.equal(alumniProfileStyle.heading.font,'20px','admin section heading');
+   assert.equal(alumniProfileStyle.heading.line,'28px','admin section heading line height');
+   assert.equal(alumniProfileStyle.button.radius,'10px','admin button radius');
+   assert.equal(alumniProfileStyle.button.font,'15px','admin button font');
+   assert.ok(alumniProfileStyle.button.height>=48,'admin button minimum height');
+   assert.equal(alumniProfileStyle.columns,width<768?1:2,'profile responsive columns');
+   assert.deepEqual(alumniProfileStyle.overflow,[],'profile cards and buttons fit viewport');
+   const link=profileRoot.locator('a[data-contact-id]');
+   await link.focus();
+   assert.ok(await link.evaluate(e=>document.activeElement===e&&getComputedStyle(e).outlineStyle!=='none'),'contact action keyboard focus visible');
+  }
   const comparisons={};
   // Normalize only the intentional removal of the previous separate subject link.
   // Preserve the real screenshots and overflow checks for both versions.
@@ -164,7 +195,7 @@ async function inspect(path,width,variant,role){
    await oldQuizLink.evaluate(el=>el.style.removeProperty('display'));
    await quizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
   }
-  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,errors,path:page.url().split('/').slice(3).join('/')};
+  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,alumniProfileStyle,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
@@ -179,7 +210,7 @@ async function run(c){
    const after=await inspect(path,width,'after',role);
    assert.ok(after.scroll<=after.viewport+1,'new page horizontal overflow');
    assert.equal(after.errors.length,0,'new page runtime errors: '+after.errors.join('; '));
-   assert.ok(after.headings.some(h=>h.includes('입사지원')),'job application heading present');
+   assert.ok(after.headings.some(h=>h.includes(path==='admin/mail.html'?'이메일 관리':'입사지원')),'new page heading present');
    results.push({...c,after,status:'PASS'});
    console.log(path,width,role,'PASS (new page)');
    return;
@@ -205,9 +236,22 @@ async function run(c){
     assert.ok(after.headings.includes(SQL_HEADING),'new SQL summary present');
    }
    const comparable=added.length?after.comparisons[added.join(',')]:(after.comparisons.quizNav||after);
-   assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional language summaries');
-   assert.deepEqual(comparable.headings,before.headings,'original headings preserved');
-   if(mobile){
+   if(path==='alumni/detail.html'){
+    // Approved redesign: one page heading, one labeled introduction section.
+    // All original headings must remain in their original order.
+    if(!expectedHeadings.includes('졸업생 상세 정보'))expectedHeadings.unshift('졸업생 상세 정보');
+    const introIndex=expectedHeadings.indexOf(profile.name);
+    assert.ok(introIndex>=0,'existing graduate name heading present');
+    if(!expectedHeadings.includes('자기소개'))expectedHeadings.splice(introIndex+1,0,'자기소개');
+    assert.deepEqual(after.headings,expectedHeadings,'only the two approved headings are added');
+    const originalHeadings=headings=>headings.filter(h=>h!=='졸업생 상세 정보'&&h!=='자기소개');
+    assert.deepEqual(originalHeadings(after.headings),originalHeadings(before.headings),'original profile headings preserved');
+    assert.ok(after.alumniProfileStyle,'actual profile component metrics recorded');
+   }else{
+    assert.deepEqual(after.headings,expectedHeadings,'headings preserved except intentional language summaries');
+    assert.deepEqual(comparable.headings,before.headings,'original headings preserved');
+   }
+   if(mobile&&path!=='alumni/detail.html'){
     assert.equal(comparable.components.length,before.components.length,'mobile visible controls/panels unchanged');
     for(let i=0;i<comparable.components.length;i++){
      const a=comparable.components[i],b=before.components[i];assert.equal(a.key,b.key);

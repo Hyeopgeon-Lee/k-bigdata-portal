@@ -6,9 +6,19 @@
 #help-status-chart .admin-chart-drilldown:focus-visible{outline:3px solid #39a4d1;outline-offset:4px}
 #help-admin-list-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
 #help-admin-list-heading{margin:0;font-size:1.08rem;scroll-margin-top:100px;outline-offset:4px}
-#help-status-reset[hidden]{display:none!important}
+#help-admin-list-toolbar .help-filter-actions{display:flex;gap:8px;flex-wrap:wrap}
+#help-admin-list-toolbar .help-filter-actions button{margin:0}
+#help-admin-list-toolbar .help-filter-actions button[aria-pressed="true"]{background:#153e72;color:#fff;border-color:#153e72}
+[data-admin-page="help"] [data-help-status="RECEIVED"]{--help-status-ink:#92400e;--help-status-bg:#fef3c7}
+[data-admin-page="help"] [data-help-status="CHECKING"]{--help-status-ink:#6b21a8;--help-status-bg:#f3e8ff}
+[data-admin-page="help"] [data-help-status="PROCESSING"]{--help-status-ink:#1d4ed8;--help-status-bg:#dbeafe}
+[data-admin-page="help"] [data-help-status="COMPLETED"]{--help-status-ink:#166534;--help-status-bg:#dcfce7}
+[data-admin-page="help"] .help-status[data-help-status],
+[data-admin-page="help"] .help-field select.help-status-select[data-help-status]{background-color:var(--help-status-bg,#e5f0f9);color:var(--help-status-ink,#184a79)}
+#help-status-chart [data-help-status] .admin-chart-label{color:var(--help-status-ink)}
+
 </style><link rel="stylesheet" href="css/admin-workspace.css?v=20261211-workflow-1"></head>
-<body data-admin-module="help.js" data-admin-module-version="20261128-help-filter-1" data-admin-page="help"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
+<body data-admin-module="help.js" data-admin-module-version="20261212-help-status-1" data-admin-page="help"><p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
 <header class="admin-header site-header">
   <div class="admin-header-inner header-inner">
     <a class="admin-brand brand" href="index.html" aria-label="학과 관리자 포털 홈"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="admin-brand-copy brand-copy"><strong>빅데이터SW학과</strong><small>관리자 포털</small></span></a>
@@ -17,6 +27,6 @@
 </header>
 <main id="main-content" class="admin-main"><div class="admin-intro admin-intro--subpage"><div class="admin-intro-copy"><p class="admin-kicker">ADMIN PORTAL</p><h1>학과 요청 관리</h1><p>학생 요청을 완료 처리하면 작성자에게 관리자 처리 결과를 이메일로 안내합니다.</p></div><a class="admin-intro-link" href="index.html"><span aria-hidden="true">←</span> 관리자 홈</a></div>
 <section id="admin-denied" class="admin-message" hidden><p id="admin-gate-status" role="alert"></p><a href="../index.html">포털 홈으로 돌아가기</a></section>
-<div id="admin-secure" hidden><nav class="admin-menu" aria-label="관리자 업무 메뉴"><a class="admin-menu-home" href="index.html">관리자 홈</a><a href="accounts.html?view=approvals">가입 승인 요청</a><a href="accounts.html?view=students">통합 사용자 관리</a><a href="learning.html">학급 학습통계</a><a href="ready.html">취업 준비 관리</a><a href="apply.html">입사지원 관리</a><a href="competition.html">공모전 관리</a><a href="certifications.html">학생 자격증 관리</a><a href="mock-exam.html">실전 모의고사 생성</a><a href="rooms.html">프로젝트실 관리</a><a href="help.html">학과 요청 관리</a><a href="alumni.html">졸업생 네트워크 관리</a></nav><section class="admin-panel help-layout"><h2 class="admin-panel-heading">전체 요청 관리</h2><div class="admin-menu"><button id="admin-help-refresh" type="button">새로고침</button><a href="../help.html">학생 요청 화면</a></div><p id="help-feedback" role="status"></p><p id="help-admin-counts" class="admin-count"></p><div id="help-admin-list-toolbar"><h3 id="help-admin-list-heading" tabindex="-1">전체 요청글</h3><button type="button" id="help-status-reset" class="help-secondary" hidden>전체 보기</button></div><div id="help-admin-list" class="help-list" aria-live="polite"></div></section></div></main>
+<div id="admin-secure" hidden><nav class="admin-menu" aria-label="관리자 업무 메뉴"><a class="admin-menu-home" href="index.html">관리자 홈</a><a href="accounts.html?view=approvals">가입 승인 요청</a><a href="accounts.html?view=students">통합 사용자 관리</a><a href="learning.html">학급 학습통계</a><a href="ready.html">취업 준비 관리</a><a href="apply.html">입사지원 관리</a><a href="competition.html">공모전 관리</a><a href="certifications.html">학생 자격증 관리</a><a href="mock-exam.html">실전 모의고사 생성</a><a href="rooms.html">프로젝트실 관리</a><a href="help.html">학과 요청 관리</a><a href="alumni.html">졸업생 네트워크 관리</a></nav><section class="admin-panel help-layout"><h2 class="admin-panel-heading">학과 요청 관리</h2><div class="admin-menu"><button id="admin-help-refresh" type="button">새로고침</button><a href="../help.html">학생 요청 화면</a></div><p id="help-feedback" role="status"></p><p id="help-admin-counts" class="admin-count"></p><div id="help-admin-list-toolbar"><h3 id="help-admin-list-heading" tabindex="-1">미완료 요청글</h3><div class="help-filter-actions" role="group" aria-label="요청 조회 범위"><button type="button" id="help-status-reset" class="help-secondary" aria-pressed="true">미완료만 보기</button><button type="button" id="help-status-all" class="help-secondary" aria-pressed="false">전체 보기</button></div></div><div id="help-admin-list" class="help-list" aria-live="polite"></div></section></div></main>
 <script type="module" src="../js/portal-auth.mjs?v=20261208-home-cache-1"></script>
-<script type="application/x-learning" data-module="js/guard.mjs?v=20261211-workflow-1"></script></body></html>
+<script type="application/x-learning" data-module="js/guard.mjs?v=20261212-editor-1"></script></body></html>

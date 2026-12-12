@@ -29,3 +29,8 @@ assert.ok(!html.includes('content="index, follow"'));
 assert.ok(html.includes('rel="canonical" href="https://portal.k-bigdata.kr/docs.html"'));
 assert.ok(html.includes('property="og:url"'));
 console.log('PASS: 40 technologies, 8 groups, 14 local/portal search terms, related/job/interview references, SEO.');
+
+// Jekyll 3 exclusion uses prefix matching, so docs.html must be explicitly included.
+const pagesConfig=readFileSync(new URL('../_config.yml',import.meta.url),'utf8');
+assert.match(pagesConfig,/^include:\s*\n\s*- docs\.html\s*$/m,'publish the docs service despite the docs directory exclusion');
+assert.match(pagesConfig,/^exclude:\s*\n(?:[ \t]+- [^\n]+\n)*[ \t]+- docs\s*$/m,'keep internal docs excluded');

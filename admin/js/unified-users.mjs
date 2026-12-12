@@ -38,7 +38,7 @@ export async function renderUnifiedUsers(ctx){
  const searchParam=query.get("user");
  async function list(){
   const ticket=++generation;selected=null;
-  card("통합 사용자 관리",'<div class="users-layout"><p class="portal-auth-lead">학생과 졸업생의 계정·학적·학습·자격증·지도 현황을 관리합니다.</p>'+
+  card("통합 사용자 관리",'<div class="users-layout users-directory"><p class="portal-auth-lead">학생과 졸업생의 계정·학적·학습·자격증·지도 현황을 관리합니다.</p>'+
     '<details class="admin-filter-detail"><summary>전체 학적 구성 및 빠른 분류</summary><div id="users-grade-chart"></div><div id="users-kpis" class="users-kpis" aria-label="전체 학적별 인원"><p>목록 조회 후 인원이 표시됩니다.</p></div></details>'+
     '<div class="users-actions"><a class="users-link" href="accounts.html?view=approvals">가입 승인 요청</a><a class="users-link" href="alumni.html">졸업생 네트워크 관리</a><a class="users-link" id="users-stats" href="accounts.html?view=statistics">운영 통계 보기</a><a class="users-link" id="users-transfers" href="accounts.html?view=transfers">대학교 편입 현황</a></div>'+
     '<form id="users-query-form"><div class="admin-main-filter">'+field("search","사용자 검색",state.search,"search",'id="users-search" placeholder="이름 · 학번 · 이메일 · 연락처" autocomplete="off"')+
@@ -47,7 +47,7 @@ export async function renderUnifiedUsers(ctx){
     select("approval","가입 상태",approvalList,state.approval,'id="users-approval"')+
     select("type","가입 유형",[["all","전체"],["student","학생"],["alumni","졸업생"]],state.type,'id="users-type"')+
     select("attention","관리 대상",attentionList,state.attention,'id="users-attention"')+
-    '</div></details><div class="users-actions admin-query-actions"><button type="submit" id="users-query">조회</button></div></form><div class="users-list-meta" id="users-meta" aria-live="polite">조회 조건을 선택하고 조회 버튼을 눌러주세요.</div><div id="users-table"></div>'+
+    '</div></details><div class="users-actions admin-query-actions"><button type="submit" id="users-query">조회</button></div></form><div class="users-directory-heading"><h3>학생 · 사용자 목록</h3><p class="users-list-meta" id="users-meta" role="status" aria-live="polite">조회 조건을 선택하고 조회 버튼을 눌러주세요.</p></div><div id="users-table" aria-busy="false"></div>'+
     '<div class="users-pagination" id="users-pager" hidden><button type="button" id="users-prev" disabled>이전</button><span id="users-page"></span><button type="button" id="users-next" disabled>다음</button></div>'+
     '<p class="users-note">상세정보는 상세보기에서 확인할 수 있습니다.</p></div>');
   $(".portal-auth-card").classList.add("users-card");
@@ -55,7 +55,7 @@ export async function renderUnifiedUsers(ctx){
   let sequence=0;
   invalidateList=()=>{
    sequence++;listResult=null;state.page=1;
-   $("#users-table").replaceChildren();
+   $("#users-table").replaceChildren();$("#users-table").setAttribute("aria-busy","false");
    $("#users-pager").hidden=true;$("#users-query").disabled=false;
    $("#users-meta").textContent="조회 조건을 선택하고 조회 버튼을 눌러주세요.";
   };
@@ -73,25 +73,33 @@ export async function renderUnifiedUsers(ctx){
    ui.renderDonut($("#users-grade-chart"),"전체 재학 계정 학년 비교",[["1학년",c.grade1??0],["2학년",c.grade2??0]],{caption:"현재 검색과 별개인 전체 재학 계정"});
    const total=Number(result.total||0),pages=Math.max(1,Math.ceil(total/25));
    $("#users-meta").textContent=ui.gradeLabel(state.grade)+" · 검색 결과 "+int(total)+"명 · 전체 등록 "+int(c.all)+"명";
-   $("#users-table").innerHTML=compactTable(["이름 / 학번","학적 · 가입 상태","관리","상세"],(result.rows||[]).map(p=>[
-    identity(p),'<span class="users-pill">'+roleText(p)+'</span> <span class="admin-member-status">'+label(p.approval_status)+'</span>',
-    p.pending_academic?'<span class="users-warn">학적 요청</span>':p.mail_status==="failed"?'<span class="users-warn">메일 실패</span>':'',
-    '<button class="users-detail-btn" type="button" data-user="'+esc(p.user_id)+'">상세보기</button>'
-   ]));
+   const rows=result.rows||[];
+   $("#users-table").innerHTML=rows.length?'<div class="admin-member-list users-directory-list" role="list" aria-label="학생 및 사용자 목록">'+rows.map(p=>
+    '<div class="admin-member-row users-directory-row" role="listitem">'+
+     '<div class="admin-member-identity">'+identity(p)+'</div>'+
+     '<div class="admin-member-metrics users-directory-metrics"><div class="users-directory-status">'+
+      (p.academic_year&&["enrolled","early_employment"].includes(p.enrollment_status)?'<span class="users-directory-badge" data-tone="info">'+esc(p.academic_year)+'학년</span>':'')+
+      directoryBadge(p.enrollment_status,"academic")+directoryBadge(p.approval_status,"approval")+'</div>'+
+      (p.pending_academic||p.mail_status==="failed"?'<div class="users-directory-alerts">'+
+       (p.pending_academic?'<span class="users-directory-badge" data-tone="warning">학적 요청</span>':'')+
+       (p.mail_status==="failed"?'<span class="users-directory-badge" data-tone="danger">메일 실패</span>':'')+'</div>':'')+
+     '</div><button class="users-secondary users-detail-btn admin-member-action" type="button" data-user="'+esc(p.user_id)+'" aria-label="'+esc((p.full_name||"사용자")+" 상세보기")+'">상세</button></div>'
+   ).join("")+'</div>':'<p class="users-empty">조회 조건에 해당하는 사용자가 없습니다.</p>';
+   $("#users-table").setAttribute("aria-busy","false");
    $("#users-pager").hidden=pages<=1;$("#users-page").textContent=state.page+" / "+pages;
    $("#users-prev").disabled=state.page<=1;$("#users-next").disabled=state.page>=pages;
   }
   async function reload(){
    const run=++sequence,meta=$("#users-meta");if(!meta)return;
    const requested={...state};
-   $("#users-table").replaceChildren();meta.textContent="목록 조회 중…";$("#users-query").disabled=true;$("#users-prev").disabled=$("#users-next").disabled=true;
+   $("#users-table").replaceChildren();$("#users-table").setAttribute("aria-busy","true");meta.textContent="목록 조회 중…";$("#users-query").disabled=true;$("#users-prev").disabled=$("#users-next").disabled=true;
    try{
     const result=await rpc("admin_user_list",{p_search:requested.search.trim(),p_status:requested.status,p_grade:requested.grade?Number(requested.grade):null,p_approval:requested.approval,p_type:requested.type,p_attention:requested.attention,p_page:requested.page,p_size:25});
     if(ticket!==generation||run!==sequence)return;
     const pages=Math.max(1,Math.ceil(Number(result.total||0)/25));
     if(state.page>pages){state.page=pages;return reload();}
     listResult=result;displayResult(result);
-   }catch(e){if(ticket!==generation||run!==sequence)return;listResult=null;$("#users-pager").hidden=true;$("#users-table").replaceChildren();meta.textContent="사용자 목록을 불러오지 못했습니다. 다시 조회해 주세요.";}
+   }catch(e){if(ticket!==generation||run!==sequence)return;listResult=null;$("#users-pager").hidden=true;$("#users-table").replaceChildren();$("#users-table").setAttribute("aria-busy","false");meta.textContent="사용자 목록을 불러오지 못했습니다. 다시 조회해 주세요.";}
    finally{if(ticket===generation&&run===sequence)$("#users-query").disabled=false;}
   }
   if(listResult)displayResult(listResult);
@@ -152,6 +160,11 @@ export async function renderUnifiedUsers(ctx){
  }
  function identity(p){
   return '<strong>'+val(p.full_name)+'</strong><small class="users-sub">'+val(p.student_no||(p.graduation_year?p.graduation_year+"년 졸업":"학번 미등록"))+'</small>';
+ }
+ function directoryBadge(value,kind){
+  const tones={academic:{enrolled:"success",leave:"warning",withdrawn:"danger",graduated:"neutral",early_employment:"info"},approval:{approved:"success",pending:"warning",rejected:"danger",suspended:"neutral"}};
+  const tone=Object.hasOwn(tones[kind],value)?tones[kind][value]:"neutral";
+  return '<span class="users-directory-badge" data-tone="'+tone+'">'+label(value)+'</span>';
  }
  function compactTable(heads,rows){
   return table(heads,rows).replace('class="users-table"','class="users-table admin-member-table"');

@@ -296,7 +296,7 @@ async function renderApprovalRequests(){
 
 // The unified directory keeps the existing approval and explicit permanent-deletion flows.
 async function renderAdmin(){
-  await import("./unified-users.mjs?v=20261203-faculty-2").then(mod=>mod.renderUnifiedUsers({
+  await import("./unified-users.mjs?v=20261212-student-ui-2").then(mod=>mod.renderUnifiedUsers({
     client,root,card,status,renderAccount,approvePortalMember,retryApprovalEmail,renderWithdrawnDeletion
   }));
 }

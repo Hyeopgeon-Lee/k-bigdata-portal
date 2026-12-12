@@ -1,0 +1,7 @@
+# Portal mail management (development candidate)
+- Existing mail senders are unchanged. New dispatcher is disabled by the migration AND requires PORTAL_CAMPAIGN_SEND_ENABLED=true; never enable during testing.
+- Admin RPC verifies portal_super_admin_allowed; direct campaign tables are service-role-only.
+- Students: approved/enrolled, verified authentication address. Academic mail excludes alumni. Event mail requires existing event consent, including alumni.
+- Supports one-off, queued immediate, daily/weekly (90-day bound), and one event reminder on preceding day 10:00 KST. Worker runs on GitHub schedule, which may be delayed. No automatic retry of uncertain deliveries. UUID request idempotency prevents replay of the same schedule request. Stale running campaigns are marked partial and require manual review. Owner-only resume retains the separate deployment environment gate. Current batch limit 100; larger audiences block without sending.
+- Before production: verify global pause policy and provider usage, test migration in staging, exercise RLS/auth, inspect existing workflow costs, run UI/browser tests, add quota-concurrency tests, check provider delivery receipts and recover abandoned running rows. No production deployment or enabled sender until release gate passes.
+- Missing compared to full design: edit, templates, individual recipient selection, monthly recurrence, cross-service global pause, unified historical send logs, detailed delivery list, exact-time scheduler and automatic recovery.

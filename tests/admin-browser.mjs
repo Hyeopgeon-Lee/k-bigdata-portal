@@ -64,21 +64,21 @@ try{
       const filter=page.locator("#users-status");
       await filter.waitFor({state:"visible",timeout:15000});
       assert.equal(await page.locator("#users-grade").inputValue(),"2","grade preference persists across routes");
-      assert.equal(await page.locator(".users-table tbody tr").count(),0);
+      assert.equal(await page.locator("#users-table .users-directory-row").count(),0);
       await page.locator("#users-query").click();
-      await page.getByRole("button",{name:"상세보기"}).first().waitFor();
-      assert.equal(await page.locator(".users-table tbody tr").count(),2);
+      await page.locator("#users-table .users-directory-row button[data-user]").first().waitFor();
+      assert.equal(await page.locator("#users-table .users-directory-row").count(),2);
       await page.locator("[data-admin-grade='1']").click();
       await page.locator("#users-query").click();
       await page.getByText("테스트 학생",{exact:true}).waitFor();
-      assert.equal(await page.locator(".users-table tbody tr").count(),1);
+      assert.equal(await page.locator("#users-table .users-directory-row").count(),1);
       await page.locator("[data-admin-grade='2']").click();
       await page.locator("#users-query").click();
       await page.getByText("2학년 학생 A",{exact:true}).waitFor();
       assert.equal(await filter.inputValue(),"enrolled","student accounts must initially show current students");
       assert.equal(await filter.locator("option:checked").textContent(),"재학");
-      await page.getByRole("button",{name:"상세보기"}).first().waitFor({state:"visible",timeout:15000});
-      await page.getByRole("button",{name:"상세보기"}).first().click();
+      await page.locator("#users-table .users-directory-row button[data-user]").first().waitFor({state:"visible",timeout:15000});
+      await page.locator("#users-table .users-directory-row button[data-user]").first().click();
       await page.locator("#user-profile-form").waitFor({state:"visible"});
       await page.getByRole("button",{name:"학습현황",exact:true}).click();
       await page.getByText("서비스별 학습량 및 정답률").waitFor({state:"visible"});
@@ -159,14 +159,20 @@ try{
       await page.locator(".room-my-card").nth(1).waitFor();
     }
     if(name==="help"){
-      await page.locator("#help-status-chart .admin-chart").waitFor();
-      assert.equal(await page.locator(".help-ticket").count(),2);
-      await page.locator("[data-admin-grade='1']").click();
-      await page.getByText("1학년 요청",{exact:true}).waitFor();
-      assert.equal(await page.locator(".help-ticket").count(),1);
-      await page.locator("[data-admin-grade='2']").click();
-      await page.locator(".help-ticket").nth(1).waitFor();
-    }
+       await page.locator("#help-status-chart .admin-chart").waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),1,"default excludes completed");
+       await page.locator("#help-status-all").click();
+       await page.locator(".help-ticket").nth(1).waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),2);
+       await page.locator("[data-admin-grade='1']").click();
+       await page.getByText("1학년 요청",{exact:true}).waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),1);
+       await page.locator("[data-admin-grade='2']").click();
+       await page.locator(".help-ticket").nth(1).waitFor();
+       await page.locator("#help-status-reset").click();
+       await page.locator("#help-admin-list-heading").filter({hasText:"미완료 요청글 · 1건"}).waitFor();
+       assert.equal(await page.locator(".help-ticket").count(),1);
+     }
     if(name==="learning"){
       await page.locator(".lv-kpi").first().waitFor();
       assert.equal(await page.locator(".lv-kpi").count(),2);
@@ -478,7 +484,8 @@ try{
         tileHeight:Math.round(tile.getBoundingClientRect().height),
         scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
       });
-      assert.equal(result.tiles,12,"twelve management tasks including faculty management, competition and job applications");
+      assert.equal(result.tiles,13,"thirteen management tasks including email management");
+      assert.equal(await page.locator('a.admin-tile[href="mail.html"]').count(),1,"email management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="faculty.html"]').count(),1,"owner faculty management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="apply.html"]').count(),1,"job application management menu exists");
       assert.equal(await page.locator('a.admin-tile[href="ready.html"]').count(),1,"career readiness management menu exists");
