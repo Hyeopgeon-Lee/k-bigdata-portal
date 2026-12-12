@@ -85,7 +85,7 @@ END $$;
 CREATE TABLE public.profiles(user_id uuid PRIMARY KEY,full_name text);
 CREATE TABLE private.study_client_errors(user_id uuid,action text,code text,http_status integer,occurred_at timestamptz);
 \ir ../supabase/migrations/20261212030000_study_finish_outbox.sql
-DO $
+DO $recovery$
 DECLARE u uuid:='33333333-3333-4333-8333-333333333333';
  v uuid:='44444444-4444-4444-8444-444444444444';
  r public.study_sessions; a public.study_sessions; newer public.study_sessions;
@@ -148,5 +148,5 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
  RAISE NOTICE 'PASS: finish recovery timing, idempotence, review, pause, cron, ownership, clock validation, stale snapshot, eligibility, privileges';
-END $;
+END $recovery$;
 ROLLBACK;
