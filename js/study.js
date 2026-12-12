@@ -16,7 +16,7 @@ let uid='',week=studyPlanningWeeks().defaultWeek,selected=new Set(),plan=null,cu
 let canWrite=window.portalLearning?.write===true;
 let sessionBusy=false,wasState='',lastKstDate='',lastSyncAttempt=0,loadedWeek='';
 function message(text,error=false){$('study-status').textContent=text;$('study-status').dataset.error=error?'true':'false';}
-let pending=null,finishBusy=false,retryAt=0,failures=0,blocked=false,queueReady=false,queueError=false,lastQueueCheck=0;
+let loaded=false,pending=null,finishBusy=false,retryAt=0,failures=0,blocked=false,queueReady=false,queueError=false,lastQueueCheck=0;
 const getSeconds=row=>row?.id===pending?.sessionId&&row.status==='active'?studySessionSeconds(row,Date.parse(pending.clickedAt)):studySessionSeconds(row);
 const finishHint=()=>queueError?'브라우저 저장소를 사용할 수 없습니다. 기록 새로고침 후 다시 시도해 주세요.':blocked?'종료 요청을 임시 보관했습니다. 로그인 또는 기록 상태를 확인한 후 다시 시도해 주세요.':finishBusy?'종료 기록을 서버에 저장 중입니다.':'종료 기록이 이 브라우저에 임시 저장되었습니다. 연결 복구 또는 재접속 시 자동 동기화합니다.';
 async function readQueue(){
@@ -29,13 +29,14 @@ async function readQueue(){
 async function syncFinish(force=false){
  if(finishBusy||sessionBusy||!globalThis.portalVerifiedUserId)return;
  if(!force&&(blocked||Date.now()<retryAt))return;
+ const previouslyPending=!!pending,previousError=queueError;
  finishBusy=true;
  try{
   await readQueue();
-  if(!pending){failures=0;blocked=false;return;}
+  if(!pending){failures=0;blocked=false;if(previouslyPending||force||!loaded)await load();return;}
   const intent=pending;
   render();
-  if(!canWrite||navigator.onLine===false){retryAt=Date.now()+5000;return;}
+  if(!window.portalLearning?.write||!canWrite||navigator.onLine===false){retryAt=Date.now()+5000;return;}
   if(globalThis.portalVerifiedUserId!==intent.uid)return;
   const receipt=await sendFinish(db,intent);
   if(globalThis.portalVerifiedUserId!==intent.uid)return;
@@ -46,18 +47,19 @@ async function syncFinish(force=false){
   try{await readQueue();await load();}catch(e){console.warn('Finish saved; refresh failed',e);}
   message(receipt.status==='completed'?'학습 종료 완료. 서버에 학습시간을 저장했습니다.':'종료 요청을 서버에 보관했습니다. 교수자 확인이 필요합니다.',receipt.status!=='completed');
  }catch(e){
-  if(!queueReady||!pending){queueError=true;queueReady=false;}
+  if(!queueReady){queueError=true;queueReady=false;}
+  if(!pending&&!queueError){message(describeStudyError(e).message,true);return;}
   failures++;blocked=permanentFinishError(e);retryAt=Date.now()+retryDelay(failures);
   if(pending)void reportError('finish',e);
   message(finishHint(),queueError||blocked);
- }finally{finishBusy=false;render();}
+ }finally{finishBusy=false;if(pending||previouslyPending||queueError||previousError||force)render();}
 }
 async function queueFinish(){
- if(sessionBusy||finishBusy||pending||!canWrite||!active||!queueReady)return;
+ if(sessionBusy||finishBusy||pending||!canWrite||!active||!queueReady||!loaded)return;
  const user=globalThis.portalVerifiedUserId;
- const intent=makeFinishIntent(user,active);
  sessionBusy=true;render();
  try{
+  const intent=makeFinishIntent(user,active);
   pending=await enqueueFinish(intent); // resolves only after the IndexedDB transaction commits
   blocked=false;failures=0;retryAt=0;
   message('학습 종료 기록을 이 브라우저에 임시 저장했습니다.');
@@ -102,6 +104,7 @@ async function load(){
    .eq('user_id',uid).eq('status','active').maybeSingle()
  ]);
  const member=window.portalVerifiedContext?.profile;
+ if(globalThis.portalVerifiedUserId!==verified)throw Error('OUTBOX_ACCOUNT_CHANGED');
  if(p.error||s.error||a.error||!member)throw p.error||s.error||a.error||Error('PROFILE_NOT_FOUND');
  const rows=s.data||[];
  if(!a.data&&rows.some(item=>item.status==='active')){
@@ -126,7 +129,7 @@ async function load(){
   $('study-week').add(new Option(label+' · '+d,d));
  }
  $('study-week').value=week;
- render();
+ loaded=true;render();
  message(canWrite?'서버에서 학습기록을 불러왔습니다.':'재학생만 자율학습 계획과 출석을 새로 등록할 수 있습니다. 기존 기록은 조회 가능합니다.');
 }
 function render(){
@@ -168,11 +171,11 @@ function render(){
  const displayDate=timerDate();
  $('study-today-heading').textContent=displayDate===today?'오늘의 자율학습':displayDate.slice(5).replace('-','월 ')+'일 자율학습'+(closing?' · 자동 종료 중':stale?' · 확인 필요':' · 이어서 공부 중');
  $('study-session-primary').textContent=pending?'종료 동기화 대기':closing?'학습시간 저장 중':stale?'새로운 학습 시작':active?(overnight?'계속 공부하기':active.paused_at?'학습 재개':'학습 진행 중'):'학습 시작';
- $('study-session-primary').disabled=!queueReady||!!pending||finishBusy||!canWrite||sessionBusy||closing||!!(active&&!active.paused_at&&!stale&&!overnight);
+ $('study-session-primary').disabled=!loaded||!queueReady||!!pending||finishBusy||!canWrite||sessionBusy||closing||!!(active&&!active.paused_at&&!stale&&!overnight);
  $('study-pause').hidden=!active||!!active.paused_at||stale||closing;
  $('study-end').hidden=!active||stale||closing;
- $('study-pause').disabled=!queueReady||!!pending||finishBusy||!canWrite||sessionBusy;
- $('study-end').disabled=!queueReady||!!pending||finishBusy||!canWrite||sessionBusy;
+ $('study-pause').disabled=!loaded||!queueReady||!!pending||finishBusy||!canWrite||sessionBusy;
+ $('study-end').disabled=!loaded||!queueReady||!!pending||finishBusy||!canWrite||sessionBusy;
  const hint=$('study-action-note');
  hint.hidden=false;
  hint.dataset.warning=pending||queueError||stale||overnight||closing?'true':'false';
@@ -225,14 +228,14 @@ async function reportError(action,error){
  catch{/* Ignore diagnostic failure. */}
 }
 async function session(action){
- if(sessionBusy||finishBusy||pending||!queueReady||!canWrite)return;
+ if(sessionBusy||finishBusy||pending||!queueReady||!loaded||!canWrite)return;
  sessionBusy=true;render();
  message('학습기록을 서버에 저장 중입니다.');
  let timer;
  try{
   // Expected session ID protects a newer session from a delayed click on another device.
-  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('STUDY_TIMEOUT'),{code:'STUDY_TIMEOUT'})),12000);});
   await readQueue();if(pending){message(finishHint());return;}
+   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('STUDY_TIMEOUT'),{code:'STUDY_TIMEOUT'})),12000);});
    const {data,error}=await Promise.race([db.rpc('study_session_transition',{p_action:action,p_session_id:action==='start'?null:active?.id}),timeout]);
   if(error)throw error;
   if(!data?.id)throw Error('STUDY_EMPTY_RESPONSE');
@@ -295,7 +298,7 @@ $('study-session-primary').addEventListener('click',()=>{
 });
 $('study-pause').addEventListener('click',()=>void session('pause'));
 $('study-end').addEventListener('click',()=>{if(confirm(needsOvernightConfirmation(active)?'자정 이후에도 계속 공부하셨나요? 실제로 지금 종료하는 경우에만 확인해 주세요.':'학습을 종료하고 귀가하시겠습니까?'))void queueFinish();});
-$('study-reload').addEventListener('click',()=>{blocked=false;retryAt=0;void syncFinish(true);if(!pending&&!finishBusy)void load().catch(e=>message(e.message,true));});
+$('study-reload').addEventListener('click',()=>{blocked=false;retryAt=0;void syncFinish(true);});
 setInterval(tick,1000);
 if(!canWrite)$('study-write-note').hidden=false;
 $('study-session-primary').disabled=true;
@@ -303,12 +306,12 @@ let lastVisibleRefresh=Date.now();
 window.addEventListener('online',()=>{retryAt=0;void syncFinish();});
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)void syncFinish();
- if(!document.hidden&&!sessionBusy&&Date.now()-lastVisibleRefresh>=60000){lastVisibleRefresh=Date.now();void load().catch(error=>{
+ if(!document.hidden&&!sessionBusy&&!finishBusy&&!pending&&Date.now()-lastVisibleRefresh>=60000){lastVisibleRefresh=Date.now();void load().catch(error=>{
   void reportError('load',error);
   message('학습 상태를 다시 불러오지 못했습니다. 새로고침을 눌러 주세요.',true);
  });}
 });
-(async()=>{uid=globalThis.portalVerifiedUserId||'';try{await readQueue();}catch(e){queueError=true;queueReady=false;}try{await load();}finally{void syncFinish(true);}})().catch(error=>{
+(async()=>{uid=globalThis.portalVerifiedUserId||'';try{await readQueue();}catch(e){queueError=true;queueReady=false;}if(pending){render();await syncFinish(true);}else await load();})().catch(error=>{
  console.error('Study load failed',error);
  void reportError('load',error);
  message(describeStudyError(error).message,true);
