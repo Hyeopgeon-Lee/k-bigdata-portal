@@ -81,4 +81,72 @@ BEGIN
  ASSERT (SELECT schedule='*/5 * * * *' FROM cron.test_jobs WHERE name='kbigdata-study-midnight-reconcile');
  RAISE NOTICE 'PASS: midnight, automatic closure, overnight time, authorization, idempotence, concurrent-session guards, cron worker';
 END $$;
+-- Recovery migration exercised in the same disposable PostgreSQL database.
+CREATE TABLE public.profiles(user_id uuid PRIMARY KEY,full_name text);
+CREATE TABLE private.study_client_errors(user_id uuid,action text,code text,http_status integer,occurred_at timestamptz);
+\ir ../supabase/migrations/20261212030000_study_finish_outbox.sql
+DO $
+DECLARE u uuid:='33333333-3333-4333-8333-333333333333';
+ v uuid:='44444444-4444-4444-8444-444444444444';
+ r public.study_sessions; a public.study_sessions; newer public.study_sessions;
+ t timestamptz:=clock_timestamp(); request uuid:=gen_random_uuid();
+BEGIN
+ PERFORM set_config('test.uid',u::text,true);
+ PERFORM set_config('test.allowed','yes',true);
+ INSERT INTO public.study_sessions(user_id,started_at,break_seconds)
+ VALUES(u,t-interval '3 hours',900) RETURNING * INTO a;
+ r:=public.study_finish_recover(a.id,request,t-interval '60 seconds',a.started_at,NULL,900);
+ ASSERT r.status='completed' AND r.duration_seconds=9840;
+ ASSERT r.ended_at=t-interval '60 seconds';
+ ASSERT r.finish_request_id=request AND r.finish_client_at=r.ended_at;
+ newer:=public.study_session_transition('start',NULL);
+ r:=public.study_finish_recover(a.id,gen_random_uuid(),t,a.started_at,NULL,900);
+ ASSERT r.finish_request_id=request AND r.duration_seconds=9840;
+ ASSERT (SELECT status='active' FROM public.study_sessions WHERE id=newer.id);
+ r:=public.study_session_transition('finish',newer.id);
+ INSERT INTO public.study_sessions(user_id,started_at) VALUES(u,t-interval '2 hours') RETURNING * INTO a;
+ r:=public.study_finish_recover(a.id,gen_random_uuid(),t-interval '15 minutes',a.started_at,NULL,0);
+ ASSERT r.status='needs_review' AND r.duration_seconds=0 AND r.finish_candidate_seconds=6300;
+ INSERT INTO public.study_sessions(user_id,started_at,paused_at,break_seconds)
+ VALUES(u,t-interval '4 hours',t-interval '2 hours',600) RETURNING * INTO a;
+ r:=public.study_finish_recover(a.id,gen_random_uuid(),t-interval '10 minutes',a.started_at,a.paused_at,600);
+ ASSERT r.status='completed' AND r.duration_seconds=6600 AND r.ended_at=a.paused_at;
+ INSERT INTO public.study_sessions(user_id,started_at) VALUES(u,t-interval '13 hours') RETURNING * INTO a;
+ r:=private.study_reconcile_locked(a,t);
+ ASSERT r.status='needs_review';
+ r:=public.study_finish_recover(a.id,gen_random_uuid(),t-interval '3 hours',a.started_at,NULL,0);
+ ASSERT r.status='needs_review' AND r.duration_seconds=0 AND r.finish_client_at=t-interval '3 hours';
+ INSERT INTO public.study_sessions(user_id,started_at) VALUES(v,t-interval '1 hour') RETURNING * INTO a;
+ BEGIN
+  PERFORM public.study_finish_recover(a.id,gen_random_uuid(),t,a.started_at,NULL,0);
+  RAISE EXCEPTION 'foreign account must not be writable';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'STUDY_NO_ACTIVE_SESSION' THEN RAISE; END IF;
+ END;
+ INSERT INTO public.study_sessions(user_id,started_at) VALUES(u,t-interval '1 hour') RETURNING * INTO a;
+ BEGIN
+  PERFORM public.study_finish_recover(a.id,gen_random_uuid(),t+interval '1 hour',a.started_at,NULL,0);
+  RAISE EXCEPTION 'future clock must be rejected';
+ EXCEPTION WHEN invalid_parameter_value THEN ASSERT SQLERRM='STUDY_FINISH_INVALID';
+ END;
+ BEGIN
+  PERFORM public.study_finish_recover(a.id,gen_random_uuid(),t,a.started_at,NULL,42);
+  RAISE EXCEPTION 'different session snapshot must be rejected';
+ EXCEPTION WHEN invalid_parameter_value THEN ASSERT SQLERRM='STUDY_FINISH_CONFLICT';
+ END;
+ ASSERT (SELECT status='active' FROM public.study_sessions WHERE id=a.id);
+ PERFORM set_config('test.allowed','no',true);
+ BEGIN
+  PERFORM public.study_finish_recover(a.id,gen_random_uuid(),t,a.started_at,NULL,0);
+  RAISE EXCEPTION 'ineligible account must be rejected';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ ASSERT NOT has_function_privilege('anon','public.study_finish_recover(uuid,uuid,timestamptz,timestamptz,timestamptz,integer)','EXECUTE');
+ ASSERT has_function_privilege('authenticated','public.study_finish_recover(uuid,uuid,timestamptz,timestamptz,timestamptz,integer)','EXECUTE');
+ BEGIN
+  PERFORM public.study_admin_diagnostics(40);
+  RAISE EXCEPTION 'diagnostics must reject non-admin';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ RAISE NOTICE 'PASS: finish recovery timing, idempotence, review, pause, cron, ownership, clock validation, stale snapshot, eligibility, privileges';
+END $;
 ROLLBACK;
