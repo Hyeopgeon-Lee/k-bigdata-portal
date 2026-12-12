@@ -33,6 +33,7 @@ try {
   if(!baseline){
    await p.clock.setFixedTime(new Date('2026-11-30T15:00:05.000Z'));
    await p.getByRole('button',{name:'계속 공부하기'}).waitFor({timeout:10000});
+   await p.waitForFunction(()=>!document.getElementById('study-session-primary').disabled);
    assert.equal(await button.isEnabled(),true);
    assert.match(await p.locator('#study-live-label').innerText(),/자정/);
    assert.match(await p.locator('#study-today-total').innerText(),/5시간 00분/);
