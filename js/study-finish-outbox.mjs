@@ -47,3 +47,40 @@ export async function sendFinish(db,i){
   return data;
  }finally{clearTimeout(timer);}
 }
+
+/* Other authenticated portal pages may also recover this device's queued finish.
+   The study page owns its own UI/recovery loop. No network call when the queue is empty. */
+let backgroundStarted=false;
+export function startBackgroundFinishRecovery(db){
+ if(backgroundStarted||document.getElementById('study-end'))return;
+ backgroundStarted=true;
+ let busy=false,next=0,failures=0,blockedKey='',lastUser='';
+ async function run(force=false){
+  const uid=globalThis.portalVerifiedUserId;
+  if(uid!==lastUser){lastUser=uid;next=0;failures=0;blockedKey='';}
+  const profile=globalThis.portalVerifiedContext?.profile;
+  if(busy||!uid||!globalThis.portalLearning?.write||profile?.signup_type!=='student'||profile?.enrollment_status!=='enrolled'||navigator.onLine===false||(!force&&Date.now()<next))return;
+  busy=true;
+  let intent;
+  try{
+   const rows=await listFinishes(uid);
+   if(globalThis.portalVerifiedUserId!==uid)return;
+   intent=rows[0];
+   if(!intent){failures=0;blockedKey='';next=Date.now()+30000;return;}
+   if(blockedKey===intent.key&&!force)return;
+   await sendFinish(db,intent);
+   if(globalThis.portalVerifiedUserId!==uid)return;
+   await acknowledgeFinish(intent);
+   failures=0;blockedKey='';next=0;
+   document.dispatchEvent(new CustomEvent('portal-learning-sync',{detail:{state:'saved',kind:'study-finish'}}));
+  }catch(e){
+   if(intent&&permanentFinishError(e))blockedKey=intent.key;
+   next=Date.now()+retryDelay(++failures);
+  }finally{busy=false;}
+ }
+ window.addEventListener('online',()=>{next=0;void run();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void run();});
+ window.addEventListener('portal-learning-ready',()=>void run());
+ setInterval(()=>{if(!document.hidden)void run();},5000);
+ void run(true);
+}
