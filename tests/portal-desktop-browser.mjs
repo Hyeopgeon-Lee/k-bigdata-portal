@@ -11,7 +11,7 @@ const bases={before:process.env.PORTAL_BASELINE_URL||'http://127.0.0.1:8766',aft
 // Its before/after login component comparison runs in portal-qr-browser.mjs.
 const roots=['.','admin','alumni','notion'];
 const paths=roots.flatMap(dir=>readdirSync(dir).filter(file=>file.endsWith('.html')).sort().map(file=>dir==='.'?file:dir+'/'+file)).filter(file=>file!=='qr.html');
-const newPages=['apply.html','admin/apply.html','admin/mail.html'];
+const newPages=['apply.html','admin/apply.html','admin/mail.html','lunch.html','admin/lunch.html'];
 const changed=['mypage.html','study.html','my-learning.html','recruit.html','weekly-report.html','alumni/contact.html','alumni/detail.html'];
 const out='ui-screenshots/desktop-audit';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -65,13 +65,22 @@ async function inspect(path,width,variant,role){
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(bases[variant]+'/'+path+queryFor(path),{waitUntil:'domcontentloaded',timeout:30000});
-  if(role==='admin'&&path!=='mypage.html'){
+  if(path==='lunch.html'){
+   await page.locator('#lunch-items li').first().waitFor({state:'visible',timeout:20000});
+   await page.locator('#lunch-rating').waitFor({state:'visible'});
+   const btn=page.getByRole('button',{name:'전체 식단 좋아요',exact:true});
+   await btn.click();await page.locator('#lunch-feedback').getByText('평가를 저장했습니다.').waitFor();
+   assert.equal(await btn.getAttribute('aria-pressed'),'true');
+   await btn.click();await page.locator('#lunch-feedback').getByText('평가를 취소했습니다.').waitFor();
+   assert.equal(await btn.getAttribute('aria-pressed'),'false');
+  } else if(role==='admin'&&path!=='mypage.html'){
    await page.waitForFunction(()=>document.documentElement.dataset.adminAccess==='approved'&&!document.getElementById('learning-lock'),null,{timeout:20000});
    await page.locator('#admin-secure').waitFor({state:'visible'});
    if(['teacher-learning.html','admin/learning.html'].includes(path))await page.locator('#learning-grade-overview .learning-viz').waitFor({state:'visible'});
   }
   else if(path.startsWith('alumni/')&&path!=='alumni/event-unsubscribe.html')await page.waitForFunction(()=>document.documentElement.dataset.alumniPortalAuth==='approved',null,{timeout:20000});
   else if(!path.includes('/'))await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'&&!document.querySelector('script[data-module]')&&!document.getElementById('learning-lock'),null,{timeout:20000});
+  if(path==='admin/lunch.html'){await page.locator('#lunch-days table').waitFor({state:'visible'});assert.match(await page.locator('#lunch-summary').innerText(),/만족도 80%/);assert.equal(await page.locator('#lunch-csv').isEnabled(),true);}
   if(path==='alumni/contact.html')await page.locator('#contact-form').waitFor({state:'visible'});
   if(path==='alumni/detail.html')await page.locator('#detail').waitFor({state:'visible'});
   if(path==='mypage.html'){
@@ -199,6 +208,7 @@ async function inspect(path,width,variant,role){
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
+for(const path of ['lunch.html','admin/lunch.html'])for(const width of [360,390,768])cases.push({path,width,role:roleFor(path)});
 for(const path of changed)for(const width of [360,390,768])cases.push({path,width,role:roleFor(path)});
 for(const role of ['alumni','admin'])for(const width of [390,1280,1440])cases.push({path:'mypage.html',width,role});
 cases.push({path:'mypage.html',width:1024,role:'student'});
@@ -210,7 +220,7 @@ async function run(c){
    const after=await inspect(path,width,'after',role);
    assert.ok(after.scroll<=after.viewport+1,'new page horizontal overflow');
    assert.equal(after.errors.length,0,'new page runtime errors: '+after.errors.join('; '));
-   assert.ok(after.headings.some(h=>h.includes(path==='admin/mail.html'?'이메일 관리':'입사지원')),'new page heading present');
+   assert.ok(after.headings.some(h=>h.includes(path==='admin/mail.html'?'이메일 관리':path==='lunch.html'?'오늘의 학식':path==='admin/lunch.html'?'학식 관리':'입사지원')),'new page heading present');
    results.push({...c,after,status:'PASS'});
    console.log(path,width,role,'PASS (new page)');
    return;

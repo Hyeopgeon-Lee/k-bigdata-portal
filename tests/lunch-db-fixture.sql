@@ -1,0 +1,12 @@
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin;
+create schema auth;
+create schema private;
+grant usage on schema auth, public to anon,authenticated,service_role;
+grant usage on schema private to authenticated,service_role;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
+create table public.profiles(user_id uuid primary key,academic_year smallint,signup_type text,approval_status text,enrollment_status text);
+create function private.portal_access_flags() returns jsonb language sql stable as $$ select jsonb_build_object('write',coalesce(current_setting('test.session',true)='true',false)) $$;
+create function public.portal_super_admin_allowed() returns boolean language sql stable as $$ select coalesce(current_setting('test.admin',true)='true',false) $$;

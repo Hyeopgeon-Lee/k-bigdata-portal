@@ -22,6 +22,8 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
    const adminStudents=[fixtureMember,{...fixtureMember,user_id:"22222222-2222-4222-8222-222222222221",full_name:"2학년 학생 A",academic_year:2,student_no:"9000000101"},{...fixtureMember,user_id:"22222222-2222-4222-8222-222222222222",full_name:"2학년 학생 B",academic_year:2,student_no:"9000000102"}];
    const pendingStudents=adminStudents.slice(0,2).map((s,i)=>({...s,user_id:"33333333-3333-4333-8333-33333333333"+i,full_name:i?"2학년 가입 대기":"1학년 가입 대기",approval_status:"pending"}));
    const adminAlumni=[{alumni_id:"22222222-2222-4222-8222-222222222222",name:"졸업생 테스트",graduation_year:2025,company:"테스트 회사",employment_status:"취업",approval_status:"approved",career_mail_enabled:true,alumni_news_mail_enabled:false,profile_links_visible:true,profile_link_count:3,status:"APPROVED"},{alumni_id:"22222222-2222-4222-8222-222222222223",name:"2026 졸업생",graduation_year:2026,company:"다른 회사",employment_status:"구직",approval_status:"approved",career_mail_enabled:false,alumni_news_mail_enabled:false,profile_links_visible:false,profile_link_count:1,status:"APPROVED"}];
+   const lunchDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+   const lunchTables={lunch_menus:[{id:"fixture-lunch",served_on:lunchDay,registered:true,revision:2,checked_at:new Date().toISOString(),allergy:"계란",sync_status:"success"}],lunch_menu_items:[{id:"fixture-item-1",menu_id:"fixture-lunch",name:"쌀밥",position:0,active:true},{id:"fixture-item-2",menu_id:"fixture-lunch",name:"김치(배추,고춧가루 국산)",position:1,active:true}]};
    const adminTables={
     study_settings:[{setting_key:"absence_email",enabled:false}],
     student_certifications:adminStudents.map((s,i)=>({id:"cert-"+i,user_id:s.user_id,certificate_name:i?"정보처리산업기사":"SQLD",pass_status:"final",verification_status:i===2?"pending":"verified",final_pass_date:"2026-11-20",created_at:"2026-11-20"})),
@@ -38,7 +40,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
     function execute(){
      if(mode==="select"){const calls=window.__qaReadCalls??={};calls[table]=(calls[table]||0)+1;}
      if(table==="profiles")return {data:[{user_id:user.id,full_name:"Student",approval_status:"approved",enrollment_status:"enrolled",signup_type:"student",...profileOverride}].filter(match),error:null};
-     const db=database(),rows=db[table]||(superAdmin&&adminFixtures?adminTables[table]:null)||[];
+     const db=database(),rows=db[table]||lunchTables[table]||(superAdmin&&adminFixtures?adminTables[table]:null)||[];
      if(mode==="delete"){db[table]=rows.filter(row=>!match(row));save(db);return {data:[],error:null};}
      if(mode==="update"){
       const updated=rows.map(row=>match(row)?{...row,...values}:row);
@@ -116,6 +118,9 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
     async rpc(name,args){
+      if(name==="lunch_my_ratings")return {data:{eligible:!superAdmin,open:true,overall:0,items:{}},error:null};
+      if(name==="lunch_vote")return {data:{value:args.p_value},error:null};
+      if(name==="lunch_stats")return superAdmin?{data:{days:[{served_on:lunchDay,registered:true,menu:["쌀밥","김치"],likes:8,dislikes:2}],foods:[{name:"쌀밥",likes:8,dislikes:2}],logs:[{checked_at:new Date().toISOString(),status:"success",detail:"days=5"}]},error:null}:{data:null,error:{message:"ADMIN_REQUIRED"}};
       if(name==="portal_mail_admin"){(window.__qaMailCalls??=[]).push(args);if(!superAdmin)return {data:null,error:{message:"ADMIN_REQUIRED"}};return {data:args.p_action==="list"?{enabled:false,campaigns:[],events:[]}:args.p_action==="preview"?{count:3}:{scheduled:1},error:null};}
       const calls=window.__qaReadCalls??={};calls[name]=(calls[name]||0)+1;
       if(name.startsWith("competition_")&&window.__competitionFixture){

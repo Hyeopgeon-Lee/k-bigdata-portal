@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {qrService,qrAllowed,qrEntryURL} from "../js/portal-qr.mjs";
 const origin="https://portal.k-bigdata.kr";
-const cases={help:"/help.html",alumni:"/alumni/index.html",room:"/room.html"};
+const cases={lunch:"/lunch.html",help:"/help.html",alumni:"/alumni/index.html",room:"/room.html"};
 test("permanent, safe QR destinations",()=>{
   for(const [id,path] of Object.entries(cases)){
     const url=qrEntryURL(origin,id);
@@ -23,7 +23,7 @@ test("QR policy does not grant new access",()=>{
     assert.equal(qrAllowed(service,{read:false,write:true},true),false);
     assert.equal(qrAllowed(service,{read:true,write:true},false),true);
     assert.equal(qrAllowed(service,{read:true,write:false},false),id==="alumni");
-    assert.equal(qrAllowed(service,{read:true,write:false},true),id!=="help");
+    assert.equal(qrAllowed(service,{read:true,write:false},true),id!=="help"&&id!=="lunch");
   }
 });
 test("entry uses only existing auth, and root alumni route restores fixed return",()=>{
