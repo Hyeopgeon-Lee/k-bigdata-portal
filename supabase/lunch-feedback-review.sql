@@ -69,7 +69,7 @@ begin
   on conflict(user_id,item_id) do update set rating=excluded.rating,updated_at=now(); end if;
  end if;
  return jsonb_build_object('value',p_value);
-end; $;
+end; $$;
 create function public.lunch_vote(p_menu uuid,p_item uuid,p_revision integer,p_value integer)
 returns jsonb language sql set search_path='' as $$ select private.lunch_vote(p_menu,p_item,p_revision,p_value) $$;
 create function private.lunch_my_ratings(p_menu uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
@@ -81,7 +81,7 @@ begin
  return jsonb_build_object('eligible',true,'open',m.registered and (now() at time zone 'Asia/Seoul')::time>=time '11:40',
  'overall',coalesce((select rating from private.lunch_daily_ratings where user_id=auth.uid() and menu_id=m.id and revision=m.revision),0),
  'items',coalesce((select jsonb_object_agg(r.item_id,r.rating) from private.lunch_item_ratings r join public.lunch_menu_items i on i.id=r.item_id where r.user_id=auth.uid() and i.menu_id=m.id and i.active),'{}'::jsonb));
-end; $;
+end; $$;
 create function public.lunch_my_ratings(p_menu uuid) returns jsonb language sql stable set search_path='' as $$ select private.lunch_my_ratings(p_menu) $$;
 create function private.lunch_stats(p_from date,p_to date,p_grade integer) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
@@ -99,7 +99,7 @@ begin
  left join private.lunch_item_ratings r on r.item_id=i.id and (p_grade is null or r.grade=p_grade)
  where m.served_on between p_from and p_to and i.active group by i.name) x),'[]'::jsonb),
  'logs',coalesce((select jsonb_agg(x order by x.checked_at desc) from (select checked_at,status,detail from private.lunch_sync_logs order by checked_at desc limit 30) x),'[]'::jsonb));
-end; $;
+end; $$;
 create function public.lunch_stats(p_from date,p_to date,p_grade integer default null) returns jsonb language sql stable set search_path='' as $$ select private.lunch_stats(p_from,p_to,p_grade) $$;
 -- Batch accepts only a validated Monday-to-Friday payload; it retains old item rows and votes.
 create function private.lunch_sync(p_week date,p_days jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -136,9 +136,9 @@ begin
  end loop;
  insert into private.lunch_sync_logs(status,detail) values(case when populated=0 then 'empty' else 'success' end,'days='||populated);
  return jsonb_build_object('registered_days',populated);
-end; $;
+end; $$;
 create function public.lunch_sync(p_week date,p_days jsonb) returns jsonb language sql set search_path='' as $$ select private.lunch_sync(p_week,p_days) $$;
-create function private.lunch_sync_error(p_detail text) returns void language plpgsql security definer set search_path='' as $
+create function private.lunch_sync_error(p_detail text) returns void language plpgsql security definer set search_path='' as $$
 declare today date:=(now() at time zone 'Asia/Seoul')::date;
 begin
  perform pg_advisory_xact_lock(719262);
@@ -146,7 +146,7 @@ begin
  if extract(isodow from today)<6 then
  insert into public.lunch_menus(served_on,sync_status) values(today,'error') on conflict(served_on) do update set sync_status='error';
  end if;
-end; $;
+end; $$;
 create function public.lunch_sync_error(p_detail text) returns void language sql set search_path='' as $$ select private.lunch_sync_error(p_detail) $$;
 revoke all on function private.lunch_vote(uuid,uuid,integer,integer),public.lunch_vote(uuid,uuid,integer,integer),private.lunch_my_ratings(uuid),public.lunch_my_ratings(uuid),private.lunch_stats(date,date,integer),public.lunch_stats(date,date,integer),private.lunch_sync(date,jsonb),public.lunch_sync(date,jsonb),private.lunch_sync_error(text),public.lunch_sync_error(text) from public,anon,authenticated,service_role;
 -- Both roles already have private-schema usage in the existing portal.
