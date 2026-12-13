@@ -2,4 +2,4 @@
 .lunch-items li>span{min-width:0}.lunch-actions button{white-space:nowrap}.lunch-panel{min-width:0}.lunch-link{overflow-wrap:anywhere}
 
 /* This single read-only QR surface is intentionally public. Voting still requires server authorization. */
-html:not([data-portal-access="approved"]) body.lunch-body > main.lunch-main {visibility:visible !important;pointer-events:auto !important}
+html:not([data-portal-access="approved"]) body.lunch-body > main#lunch-public.lunch-main {visibility:visible !important;pointer-events:auto !important}

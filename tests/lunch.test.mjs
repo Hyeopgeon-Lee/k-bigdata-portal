@@ -4,4 +4,4 @@ test("ratings and cancellation",()=>{assert.equal(nextRating(1,1),0);assert.equa
 test("CSV spreadsheet injection",()=>{assert.equal(csvCell("=1+1"),'"\'=1+1"');assert.equal(csvCell('a"b'),'"a""b"')});
 
 import {readFileSync} from "node:fs";
-test("public QR surface never claims authenticated portal access",()=>{const html=readFileSync(new URL("../lunch.html",import.meta.url),"utf8"),css=readFileSync(new URL("../css/lunch.css",import.meta.url),"utf8");assert.doesNotMatch(html,/data-portal-access="approved"/);assert.match(css,/body\.lunch-body > main\.lunch-main \{visibility:visible !important;pointer-events:auto !important\}/);});
+test("public QR surface never claims authenticated portal access",()=>{const html=readFileSync(new URL("../lunch.html",import.meta.url),"utf8"),css=readFileSync(new URL("../css/lunch.css",import.meta.url),"utf8");assert.doesNotMatch(html,/data-portal-access="approved"/);assert.match(html,/main id="lunch-public"/);assert.match(css,/body\.lunch-body > main#lunch-public\.lunch-main \{visibility:visible !important;pointer-events:auto !important\}/);});
