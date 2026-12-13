@@ -1,0 +1,27 @@
+name: Lunch menu sync
+on:
+  schedule:
+    - cron: '30 22,23 * * 0'
+    - cron: '30 0,1 * * 1'
+    - cron: '0 2 * * 1'
+    - cron: '0 1 * * 2-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lunch-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install beautifulsoup4==4.13.4 soupsieve==2.7 typing-extensions==4.13.2
+      - run: python scripts/fetch-lunch.py
+        env:
+          SUPABASE_URL: https://zjsindkakjfzmjgrkaou.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
