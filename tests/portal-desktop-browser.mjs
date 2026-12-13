@@ -81,6 +81,25 @@ async function inspect(path,width,variant,role){
   else if(path.startsWith('alumni/')&&path!=='alumni/event-unsubscribe.html')await page.waitForFunction(()=>document.documentElement.dataset.alumniPortalAuth==='approved',null,{timeout:20000});
   else if(!path.includes('/'))await page.waitForFunction(()=>document.documentElement.dataset.portalAccess==='approved'&&!document.querySelector('script[data-module]')&&!document.getElementById('learning-lock'),null,{timeout:20000});
   if(path==='admin/lunch.html'){await page.locator('#lunch-days table').waitFor({state:'visible'});assert.match(await page.locator('#lunch-summary').innerText(),/만족도 80%/);assert.equal(await page.locator('#lunch-csv').isEnabled(),true);}
+  if(path==='admin/lunch.html'&&variant==='after'){
+   const select=page.locator('#lunch-grade');
+   const props=['fontFamily','fontSize','fontWeight','lineHeight','borderTopWidth','borderTopColor','borderRadius','backgroundColor','backgroundImage','padding','appearance','minHeight'];
+   const style=loc=>loc.evaluate((e,p)=>Object.fromEntries(p.map(k=>[k,getComputedStyle(e)[k]])),props);
+   const reference=await context.newPage();
+   try{
+    await reference.goto(bases.after+'/admin/mail.html',{waitUntil:'domcontentloaded'});
+    await reference.waitForFunction(()=>document.documentElement.dataset.adminAccess==='approved');
+    const refSelect=reference.locator('select[name="category"]');
+    await refSelect.waitFor({state:'visible'});
+    assert.deepEqual(await style(select),await style(refSelect),'shared admin select contract');
+    assert.deepEqual(await style(page.locator('#lunch-from')),await style(reference.locator('input[name="scheduled_at"]')),'shared date input contract');
+    await reference.screenshot({path:out+'/lunch-reference-mail-'+width+'.png',fullPage:true});
+   }finally{await reference.close();}
+   assert.equal(await page.locator('#lunch-kpis .admin-kpi').count(),4);
+   assert.equal(await page.locator('#lunch-trend .admin-chart').count(),1);
+   await select.selectOption('2');await page.locator('#lunch-query').click();await page.locator('#lunch-admin-status').getByText('조회 완료').waitFor();
+   await select.focus();assert.equal(await select.evaluate(e=>document.activeElement===e),true);
+  }
   if(path==='alumni/contact.html')await page.locator('#contact-form').waitFor({state:'visible'});
   if(path==='alumni/detail.html')await page.locator('#detail').waitFor({state:'visible'});
   if(path==='mypage.html'){
