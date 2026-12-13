@@ -8,3 +8,5 @@
 - 엑셀에서 열 수 있는 UTF-8 BOM CSV 제공; native XLSX와 포털 내부 배치 dispatch API는 미구현.
 
 - 2026-12-07~11 공식 과거 식단 HTML에서 음식명 내부 쉼표와 알러지유발 안내를 확인. 별도 안내 필드 및 날짜 행 검사 추가. QA workflow와 fixture 테스트 추가.
+
+- 회귀 실패 원인: QR 전용 공개 화면의 shell 생성 대상 제외 누락, 관리자 업무 타일 개수 변경 미반영. 기존 qr.html 예외와 동일하게 lunch.html을 별도 페이지로 지정하고 관리자 공통 메뉴에 추가. SQL의 dollar quote 오류를 수정하고 격리 PostgreSQL 16 테스트를 추가함. 운영 환경에는 적용하지 않음.

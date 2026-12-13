@@ -10,7 +10,7 @@ import {versions} from '../scripts/asset-versioning.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=file=>readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
 const discover=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.name.startsWith('.')||['node_modules','ui-screenshots','test-results','alumni','admin','supabase'].includes(entry.name)?[]:entry.isDirectory()?discover(path.join(dir,entry.name)):entry.name.endsWith('.html')?[path.relative(root,path.join(dir,entry.name)).replaceAll('\\','/')]:[]);
-const files=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html','qr.html'].includes(file)).sort();
+const files=discover(root).filter(file=>!['notion/callback.html','teacher-learning.html','qr.html','lunch.html'].includes(file)).sort();
 const navigationScriptVersion=versions['js/portal-navigation.js'];
 assert.ok(navigationScriptVersion,'the version registry declares the navigation script version');
 assert.equal(files.length,Object.keys(portalPages).filter(id=>id!=='teacher-learning').length,'all discovered HTML pages must have an explicit page identity');
