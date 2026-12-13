@@ -9,6 +9,8 @@ on:
       - 'scripts/fetch-lunch.py'
       - 'supabase/lunch-feedback-review.sql'
       - 'tests/*lunch*'
+      - 'supabase/functions/lunch-sync/**'
+      - '.github/workflows/lunch-update.yml'
       - '.github/workflows/lunch-qa.yml'
   workflow_dispatch:
 permissions:
@@ -36,7 +38,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install beautifulsoup4==4.13.4 soupsieve==2.7 typing-extensions==4.13.2
       - run: python tests/lunch_import_test.py
-      - run: node --test tests/lunch.test.mjs tests/portal-qr.test.mjs
+      - run: node --test tests/lunch.test.mjs tests/lunch-oidc.test.mjs tests/portal-qr.test.mjs
       - run: node --check js/lunch.mjs
       - run: node --input-type=module --check < admin/js/lunch.js
       - name: Disposable PostgreSQL migration and permission tests

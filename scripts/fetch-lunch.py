@@ -55,14 +55,14 @@ def parse(html, monday):
     return [{"date":(monday+dt.timedelta(days=i)).isoformat(),"items":result[d][0],"allergy":result[d][1]} for i,d in enumerate(DAYS[:5])]
 def request(url, payload=None, key=None):
     headers={"User-Agent":"KBigDataLunch/1.0 (campus meal information)","Accept":"text/html,application/json"}
-    if key: headers.update({"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+    if key: headers.update({"Authorization":"Bearer "+key,"Content-Type":"application/json"})
     req=urllib.request.Request(url,data=json.dumps(payload).encode() if payload is not None else None,headers=headers)
     with urllib.request.urlopen(req,timeout=20) as response:
         return response.read(2_000_001)
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--dry-run",action="store_true"); args=ap.parse_args()
     today=dt.datetime.now(ZoneInfo("Asia/Seoul")).date(); monday=today-dt.timedelta(days=today.weekday())
-    endpoint=os.environ.get("SUPABASE_URL","").rstrip("/"); key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","")
+    endpoint=os.environ.get("LUNCH_FUNCTION_URL","").rstrip("/"); key=os.environ.get("LUNCH_OIDC_TOKEN","")
     if not args.dry_run and not(endpoint and key): raise SystemExit("missing batch credentials")
     try:
         for attempt in range(3):
@@ -74,12 +74,12 @@ def main():
                 if attempt==2: raise
                 time.sleep(2**attempt)
         if args.dry_run: print(json.dumps(days,ensure_ascii=False)); return
-        response=request(endpoint+"/rest/v1/rpc/lunch_sync",{"p_week":monday.isoformat(),"p_days":days},key)
+        response=request(endpoint,{"mode":"sync","p_week":monday.isoformat(),"p_days":days},key)
         print(response.decode())
     except Exception as exc:
         # Log exception type only; never print headers or credentials.
         if not args.dry_run:
-            try: request(endpoint+"/rest/v1/rpc/lunch_sync_error",{"p_detail":type(exc).__name__},key)
+            try: request(endpoint,{"mode":"error","p_detail":type(exc).__name__},key)
             except Exception: pass
         raise SystemExit("Lunch synchronization failed: "+type(exc).__name__)
 if __name__=="__main__": main()
