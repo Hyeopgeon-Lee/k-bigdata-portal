@@ -1,0 +1,21 @@
+/* Lunch-specific layout; shared form controls (events.css), cards, chart and table styles remain unchanged. */
+[data-admin-page="lunch"] .lunch-admin-layout{display:grid;gap:16px;min-width:0}
+[data-admin-page="lunch"] .lunch-admin-layout>.admin-panel{margin:0;min-width:0}
+[data-admin-page="lunch"] .lunch-filter-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+[data-admin-page="lunch"] .lunch-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+[data-admin-page="lunch"] .lunch-toolbar button:disabled{opacity:.55;cursor:not-allowed}
+[data-admin-page="lunch"] .lunch-note{font-size:14px;line-height:1.6;color:var(--admin-muted);margin:0 0 12px}
+[data-admin-page="lunch"] .lunch-status{margin:12px 0 0}
+[data-admin-page="lunch"] .lunch-status[data-state="error"]{color:#b91c1c}
+[data-admin-page="lunch"] .lunch-section-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:15px}
+[data-admin-page="lunch"] .lunch-section-header h2{margin:0}
+[data-admin-page="lunch"] .lunch-empty{padding:18px 12px;background:var(--admin-bg);color:var(--admin-muted);border-radius:10px;text-align:center;margin:0}
+[data-admin-page="lunch"] .users-table td{overflow-wrap:anywhere}
+[data-admin-page="lunch"] .lunch-pill{display:inline-flex;align-items:center;max-width:100%;border-radius:7px;padding:4px 9px;font-size:13px;font-weight:700;line-height:1.5;background:#edf2f7;color:#40536a}
+[data-admin-page="lunch"] .lunch-pill[data-tone="success"]{color:#166534;background:#dcfce7}
+[data-admin-page="lunch"] .lunch-pill[data-tone="error"]{color:#991b1b;background:#fee2e2}
+[data-admin-page="lunch"] .lunch-pill[data-tone="empty"]{color:#92400e;background:#fef3c7}
+[data-admin-page="lunch"] #lunch-kpis .admin-kpi:nth-child(2) .admin-kpi-value{color:#166534}
+[data-admin-page="lunch"] #lunch-kpis .admin-kpi:nth-child(3) .admin-kpi-value{color:#991b1b}
+@media(max-width:1180px){[data-admin-page="lunch"] #lunch-kpis .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){[data-admin-page="lunch"] .lunch-filter-fields{grid-template-columns:1fr}[data-admin-page="lunch"] .lunch-toolbar button{flex:1 1 auto}[data-admin-page="lunch"] .lunch-section-header a{width:100%}[data-admin-page="lunch"] .lunch-admin-layout{gap:12px}}
