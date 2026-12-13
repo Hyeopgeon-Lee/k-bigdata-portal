@@ -3,7 +3,9 @@
 create table public.lunch_menus (
  id uuid primary key default gen_random_uuid(), served_on date not null unique,
  revision integer not null default 1 check(revision>0), registered boolean not null default false,
- checked_at timestamptz not null default now()
+ checked_at timestamptz not null default now(),
+ allergy text not null default '' check(length(allergy)<=1500),
+ sync_status text not null default 'empty' check(sync_status in ('success','empty','error'))
 );
 create table public.lunch_menu_items (
  id uuid primary key default gen_random_uuid(), menu_id uuid not null references public.lunch_menus(id),
@@ -110,6 +112,7 @@ begin
   served:=(d->>'date')::date; incoming:=d->'items';
   if served is null or served not between p_week and p_week+4 or jsonb_typeof(incoming) is distinct from 'array' or jsonb_array_length(incoming)>30
   or exists(select 1 from jsonb_array_elements(incoming) a where jsonb_typeof(a)<>'string' or length(a#>>'{}') not between 1 and 300) then raise exception 'INVALID_DAY'; end if;
+  if coalesce(length(d->>'allergy'),0)>1500 then raise exception 'INVALID_ALLERGY'; end if;
   if (select count(*) from jsonb_array_elements(p_days) e where e->>'date'=d->>'date')<>1 then raise exception 'DUPLICATE_DAY'; end if;
   if jsonb_array_length(incoming)>0 then populated:=populated+1; end if;
   insert into public.lunch_menus(served_on) values(served) on conflict(served_on) do nothing;
@@ -126,13 +129,21 @@ begin
     pos:=pos+1;
    end loop;
   end if;
-  update public.lunch_menus set registered=jsonb_array_length(incoming)>0,checked_at=now() where id=m.id;
+  update public.lunch_menus set registered=jsonb_array_length(incoming)>0,checked_at=now(),allergy=coalesce(d->>'allergy',''),sync_status=case when jsonb_array_length(incoming)>0 then 'success' else 'empty' end where id=m.id;
  end loop;
  insert into private.lunch_sync_logs(status,detail) values(case when populated=0 then 'empty' else 'success' end,'days='||populated);
  return jsonb_build_object('registered_days',populated);
 end $$;
 create function public.lunch_sync(p_week date,p_days jsonb) returns jsonb language sql set search_path='' as $$ select private.lunch_sync(p_week,p_days) $$;
-create function private.lunch_sync_error(p_detail text) returns void language sql security definer set search_path='' as $$ insert into private.lunch_sync_logs(status,detail) values('error',left(coalesce(p_detail,'unknown'),300)) $$;
+create function private.lunch_sync_error(p_detail text) returns void language plpgsql security definer set search_path='' as $
+declare today date:=(now() at time zone 'Asia/Seoul')::date;
+begin
+ perform pg_advisory_xact_lock(719262);
+ insert into private.lunch_sync_logs(status,detail) values('error',left(coalesce(p_detail,'unknown'),300));
+ if extract(isodow from today)<6 then
+ insert into public.lunch_menus(served_on,sync_status) values(today,'error') on conflict(served_on) do update set sync_status='error';
+ end if;
+end $;
 create function public.lunch_sync_error(p_detail text) returns void language sql set search_path='' as $$ select private.lunch_sync_error(p_detail) $$;
 revoke all on function private.lunch_vote(uuid,uuid,integer,integer),public.lunch_vote(uuid,uuid,integer,integer),private.lunch_my_ratings(uuid),public.lunch_my_ratings(uuid),private.lunch_stats(date,date,integer),public.lunch_stats(date,date,integer),private.lunch_sync(date,jsonb),public.lunch_sync(date,jsonb),private.lunch_sync_error(text),public.lunch_sync_error(text) from public,anon,authenticated,service_role;
 -- Both roles already have private-schema usage in the existing portal.

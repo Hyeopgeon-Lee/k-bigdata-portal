@@ -5,6 +5,25 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 URL = "https://www.kopo.ac.kr/kangseo/content.do?menu=262"
 DAYS = ["월요일","화요일","수요일","목요일","금요일","토요일","일요일"]
+def split_menu(raw):
+    match=re.search(r"(?:알러지|알레르기)\s*유발\s*[:：]",raw)
+    allergy=" ".join(raw[match.end():].split()) if match else ""
+    if match: raw=raw[:match.start()]
+    items=[]; current=[]; depth=0
+    for char in raw:
+        if char in "(（": depth+=1
+        elif char in ")）": depth=max(0,depth-1)
+        if char in ",，\n" and depth==0:
+            item=" ".join("".join(current).split())
+            if item: items.append(item)
+            current=[]
+        else: current.append(char)
+    item=" ".join("".join(current).split())
+    if item: items.append(item)
+    items=[x for x in items if x not in ("-","–","미운영","없음","미등록","휴무")]
+    if len(items)>30 or any(len(x)>300 for x in items) or len(allergy)>1500:
+        raise ValueError("invalid dish or allergy text")
+    return items,allergy
 def parse(html, monday):
     soup = BeautifulSoup(html, "html.parser")
     week = soup.select_one(".meal_box .week_move .week")
@@ -19,7 +38,7 @@ def parse(html, monday):
     if [c.get_text(strip=True) for c in table.select("thead th")] != ["구분","조식","중식","석식"]:
         raise ValueError("unexpected table header")
     rows = table.select("tbody > tr")
-    result = {d: [] for d in DAYS}
+    result = {d: ([], '') for d in DAYS}
     seen = set()
     for row in rows:
         cells = row.find_all(["th","td"],recursive=False)
@@ -28,15 +47,12 @@ def parse(html, monday):
         matches = [d for d in DAYS if d in label]
         if len(matches)!=1 or matches[0] in seen: raise ValueError("invalid weekday")
         day=matches[0]; seen.add(day)
-        # Preserve slash and origin information; comma and explicit line breaks separate dishes.
-        for br in cells[2].find_all("br"): br.replace_with("\n")
-        raw=cells[2].get_text(" ",strip=False)
-        items=[" ".join(x.split()) for x in re.split(r"[,，\n]+",raw) if x.strip()]
-        items=[x for x in items if x not in ("-","–","미운영","없음","미등록","휴무")]
-        if len(items)>30 or any(len(x)>300 for x in items): raise ValueError("invalid dish")
-        result[day]=items
+        expected=(monday+dt.timedelta(days=DAYS.index(day))).isoformat()
+        if expected not in label: raise ValueError('row date mismatch')
+        for br in cells[2].find_all('br'): br.replace_with('\n')
+        result[day]=split_menu(cells[2].get_text(' ',strip=False))
     if rows and not set(DAYS[:5]).issubset(seen): raise ValueError("incomplete weekdays")
-    return [{"date":(monday+dt.timedelta(days=i)).isoformat(),"items":result[d]} for i,d in enumerate(DAYS[:5])]
+    return [{"date":(monday+dt.timedelta(days=i)).isoformat(),"items":result[d][0],"allergy":result[d][1]} for i,d in enumerate(DAYS[:5])]
 def request(url, payload=None, key=None):
     headers={"User-Agent":"KBigDataLunch/1.0 (campus meal information)","Accept":"text/html,application/json"}
     if key: headers.update({"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json"})
@@ -51,7 +67,7 @@ def main():
     try:
         for attempt in range(3):
             try:
-                raw=request(URL)
+                raw=request(URL+'&day='+monday.strftime('%Y%m%d'))
                 if len(raw)>2_000_000: raise ValueError("response too large")
                 days=parse(raw,monday); break
             except Exception:
