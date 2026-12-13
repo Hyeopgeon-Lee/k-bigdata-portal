@@ -1,0 +1,8 @@
+# QR 학식 평가 — 검증용 브랜치
+- 학생: /lunch.html (공개 조회, 기존 QR 로그인 후 평가); 관리자: /admin/lunch.html.
+- DB migration draft: supabase/lunch-feedback-review.sql. **운영 DB 미적용**. 현재 관리자 권한 함수와 기존 포털 세션을 사용한다.
+- Importer: python scripts/fetch-lunch.py --dry-run. 공식 사이트 .meal_box .week_move .week 날짜와 table.tbl_table.menu의 열을 검증한다. 배치는 월요일 07:30, 08:30, 09:30, 10:30, 11:00 및 화~금요일 10:00 KST.
+- GitHub Actions secret SUPABASE_SERVICE_ROLE_KEY의 등록 여부/유효성 검증 필요. 비밀값을 브라우저에 전달하지 않는다. 수동 실행은 GitHub 권한 보유자가 Actions에서 수행한다.
+- 평가 시간: 한국시간 당일 11:40 이후, 승인된 재학생(1·2학년), 현재 메뉴 버전에 한함. 투표 원자료는 private schema에 유지. 메뉴 변경 시 전체 평가 이전 버전과 삭제 음식 평가를 보존하되 현행 통계에는 제외.
+- 검증 필요: 실제 정상 식단 HTML, 빈 식단/날짜 오류, DB migration과 RLS/권한/동시 투표, 로그인 후 QR 복귀, 관리자 UI/모바일 시각 회귀, Actions 실행/무료 사용량. 검증 완료 전 운영 브랜치 병합 금지.
+- 엑셀에서 열 수 있는 UTF-8 BOM CSV 제공; native XLSX와 포털 내부 배치 dispatch API는 미구현.

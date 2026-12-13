@@ -53,7 +53,7 @@ begin
  if auth.uid() is null or g is null then raise exception 'STUDENT_REQUIRED'; end if;
  if p_value is null or p_value not in(-1,0,1) then raise exception 'INVALID_RATING'; end if;
  select * into m from public.lunch_menus where id=p_menu for share;
- if not found or not m.registered or m.served_on<>(now() at time zone 'Asia/Seoul')::date
+ if not found or p_revision is null or not m.registered or m.served_on<>(now() at time zone 'Asia/Seoul')::date
  or (now() at time zone 'Asia/Seoul')::time < time '11:40' or m.revision<>p_revision
  then raise exception 'RATING_CLOSED_OR_MENU_CHANGED'; end if;
  if p_item is null then
@@ -88,14 +88,14 @@ begin
  return jsonb_build_object(
  'days',coalesce((select jsonb_agg(x order by x.served_on) from (
  select m.served_on,m.registered,m.revision,coalesce((select jsonb_agg(i.name order by i.position) from public.lunch_menu_items i where i.menu_id=m.id and i.active),'[]'::jsonb) menu,
- (select count(*) from private.lunch_daily_ratings r where r.menu_id=m.id and r.rating=1 and (p_grade is null or r.grade=p_grade)) likes,
- (select count(*) from private.lunch_daily_ratings r where r.menu_id=m.id and r.rating=-1 and (p_grade is null or r.grade=p_grade)) dislikes
+ (select count(*) from private.lunch_daily_ratings r where r.menu_id=m.id and r.revision=m.revision and r.rating=1 and (p_grade is null or r.grade=p_grade)) likes,
+ (select count(*) from private.lunch_daily_ratings r where r.menu_id=m.id and r.revision=m.revision and r.rating=-1 and (p_grade is null or r.grade=p_grade)) dislikes
  from public.lunch_menus m where m.served_on between p_from and p_to) x),'[]'::jsonb),
  'foods',coalesce((select jsonb_agg(x order by x.name) from (
  select i.name,count(*) filter(where r.rating=1) likes,count(*) filter(where r.rating=-1) dislikes
  from public.lunch_menu_items i join public.lunch_menus m on m.id=i.menu_id
  left join private.lunch_item_ratings r on r.item_id=i.id and (p_grade is null or r.grade=p_grade)
- where m.served_on between p_from and p_to group by i.name) x),'[]'::jsonb),
+ where m.served_on between p_from and p_to and i.active group by i.name) x),'[]'::jsonb),
  'logs',coalesce((select jsonb_agg(x order by x.checked_at desc) from (select checked_at,status,detail from private.lunch_sync_logs order by checked_at desc limit 30) x),'[]'::jsonb));
 end $$;
 create function public.lunch_stats(p_from date,p_to date,p_grade integer default null) returns jsonb language sql stable set search_path='' as $$ select private.lunch_stats(p_from,p_to,p_grade) $$;
@@ -104,18 +104,18 @@ create function private.lunch_sync(p_week date,p_days jsonb) returns jsonb langu
 declare d jsonb; served date; m public.lunch_menus%rowtype; incoming jsonb; previous jsonb; item jsonb; pos integer; populated integer:=0;
 begin
  if p_week is null or extract(isodow from p_week)<>1 or p_week<>date_trunc('week',now() at time zone 'Asia/Seoul')::date then raise exception 'INVALID_WEEK'; end if;
- if jsonb_typeof(p_days)<>'array' or jsonb_array_length(p_days)<>5 then raise exception 'INVALID_PAYLOAD'; end if;
+ if jsonb_typeof(p_days) is distinct from 'array' or jsonb_array_length(p_days)<>5 then raise exception 'INVALID_PAYLOAD'; end if;
  perform pg_advisory_xact_lock(719262);
  for d in select value from jsonb_array_elements(p_days) loop
   served:=(d->>'date')::date; incoming:=d->'items';
-  if served is null or served not between p_week and p_week+4 or jsonb_typeof(incoming)<>'array' or jsonb_array_length(incoming)>30
+  if served is null or served not between p_week and p_week+4 or jsonb_typeof(incoming) is distinct from 'array' or jsonb_array_length(incoming)>30
   or exists(select 1 from jsonb_array_elements(incoming) a where jsonb_typeof(a)<>'string' or length(a#>>'{}') not between 1 and 300) then raise exception 'INVALID_DAY'; end if;
   if (select count(*) from jsonb_array_elements(p_days) e where e->>'date'=d->>'date')<>1 then raise exception 'DUPLICATE_DAY'; end if;
   if jsonb_array_length(incoming)>0 then populated:=populated+1; end if;
   insert into public.lunch_menus(served_on) values(served) on conflict(served_on) do nothing;
   select * into m from public.lunch_menus where served_on=served for update;
   select coalesce(jsonb_agg(name order by position),'[]'::jsonb) into previous from public.lunch_menu_items where menu_id=m.id and active;
-  -- Do not replace today's already evaluated menu with an empty/withdrawn source response without review.
+  -- Revisions retain previous ratings; an empty official response disables current voting.
   if previous<>incoming then
    update public.lunch_menus set revision=revision+1 where id=m.id;
    update public.lunch_menu_items set active=false where menu_id=m.id;
@@ -135,6 +135,6 @@ create function public.lunch_sync(p_week date,p_days jsonb) returns jsonb langua
 create function private.lunch_sync_error(p_detail text) returns void language sql security definer set search_path='' as $$ insert into private.lunch_sync_logs(status,detail) values('error',left(coalesce(p_detail,'unknown'),300)) $$;
 create function public.lunch_sync_error(p_detail text) returns void language sql set search_path='' as $$ select private.lunch_sync_error(p_detail) $$;
 revoke all on function private.lunch_vote(uuid,uuid,integer,integer),public.lunch_vote(uuid,uuid,integer,integer),private.lunch_my_ratings(uuid),public.lunch_my_ratings(uuid),private.lunch_stats(date,date,integer),public.lunch_stats(date,date,integer),private.lunch_sync(date,jsonb),public.lunch_sync(date,jsonb),private.lunch_sync_error(text),public.lunch_sync_error(text) from public,anon,authenticated,service_role;
-grant usage on schema private to authenticated,service_role;
+-- Both roles already have private-schema usage in the existing portal.
 grant execute on function private.lunch_vote(uuid,uuid,integer,integer),public.lunch_vote(uuid,uuid,integer,integer),private.lunch_my_ratings(uuid),public.lunch_my_ratings(uuid),private.lunch_stats(date,date,integer),public.lunch_stats(date,date,integer) to authenticated;
 grant execute on function private.lunch_sync(date,jsonb),public.lunch_sync(date,jsonb),private.lunch_sync_error(text),public.lunch_sync_error(text) to service_role;
