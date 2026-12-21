@@ -98,6 +98,7 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
   head.append(el("strong","",g.grade+"학년"),el("b","lv-text-"+tone,pctText(participating,size)));
   const gradeCounts=el("div","lv-grade-count lv-roster-grade-links");
  for(const [label,value,status,color] of [["참여",participating,"active",tone],["재학생",size,"all","blue"],["미참여",Math.max(0,size-participating),"inactive","red"]]){
+   if(onRoster&&status!=="active"){const separator=el("span","lv-count-separator",status==="all"?" / ":" · ");separator.setAttribute("aria-hidden","true");gradeCounts.append(separator);}
    gradeCounts.append(rosterCount(label+" "+fmt(value)+"명","lv-text-"+color,value,{label:label+" 학생",status,grade:g.grade},onRoster));
  }
  card.append(head,bar(participating,size,tone),onRoster?gradeCounts:el("p","lv-grade-count","참여 "+fmt(participating)+"명 / 재학생 "+fmt(size)+"명 · 미참여 "+fmt(Math.max(0,size-participating))+"명"),el("p","lv-caption","문제 풀이 "+fmt(n(g.attempts))+"회"));
