@@ -5,7 +5,7 @@ const keys=buttons.map(b=>b.dataset.learningTab);
 let active="",generation=0;
 const modules=new Map();
 const loaders={
- problem:()=>import("../../js/teacher-learning.js?v=20261203-faculty-1").then(m=>m.activateLearning),
+ problem:()=>import("../../js/teacher-learning.js?v=20261221-roster-1").then(m=>m.activateLearning),
  study:()=>import("../../js/study-teacher.js?v=20261203-member-list-1").then(m=>m.activateStudy),
  written:()=>import("../../js/written-admin.js?v=20261203-member-list-1").then(m=>m.activateWritten),
  major:()=>import("../../js/major-quiz-admin.js?v=20261207-bigdata-1").then(m=>m.activateMajorQuiz),
