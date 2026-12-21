@@ -304,7 +304,7 @@ try{
       assert.match(await page.locator(".lv-grade-card[data-grade='1'] .lv-grade-count").textContent(),/참여 1명 \/ 재학생 1명/);
       assert.match(await page.locator(".lv-grade-card[data-grade='2'] .lv-grade-count").textContent(),/참여 2명 \/ 재학생 2명/);
       await page.screenshot({path:"ui-screenshots/admin/learning-grade-comparison-mobile.png",fullPage:true});
-      await page.locator(".lv-grade-card[data-grade='1'] button").click();
+      await page.locator(".lv-grade-card[data-grade='1']").getByRole("button",{name:"1학년 상세 보기",exact:true}).click();
       await page.waitForFunction(()=>document.querySelector(".lv-kpi-value")?.textContent.includes("1명"));
       assert.equal(await page.locator(".lv-grade-card").count(),0);
       await page.locator(".lv-columns").first().getByRole("button",{name:"필기 상세"}).last().click();

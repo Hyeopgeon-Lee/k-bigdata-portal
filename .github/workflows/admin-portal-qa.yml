@@ -22,6 +22,10 @@ on:
       - "alumni/js/config.js"
       - "alumni/css/jobs.css"
       - "tests/admin-*.mjs"
+      - "js/learning-participant-roster.mjs"
+      - "js/learning-visualization.mjs"
+      - "tests/learning-participant-roster*.mjs"
+      - "supabase/migrations/*admin_learning_participant_roster.sql"
       - "tests/transfer-scope-db.mjs"
       - "supabase/migrations/*transfer*"
       - "tests/learning-tracking.test.mjs"
@@ -39,6 +43,10 @@ on:
       - "js/written-admin.js"
       - "alumni/js/admin.js"
       - "tests/admin-*.mjs"
+      - "js/learning-participant-roster.mjs"
+      - "js/learning-visualization.mjs"
+      - "tests/learning-participant-roster*.mjs"
+      - "supabase/migrations/*admin_learning_participant_roster.sql"
       - "tests/transfer-scope-db.mjs"
       - "supabase/migrations/*transfer*"
       - "tests/fixtures/approved-student.mjs"
@@ -62,6 +70,7 @@ jobs:
           node tests/admin-mobile-ui.test.mjs
           node tests/admin-study-share.test.mjs
           node tests/admin-learning-visualization.test.mjs
+          node --test tests/learning-participant-roster.test.mjs
           node tests/admin-alumni-integration.test.mjs
           node tests/admin-alumni-overview.test.mjs
           node tests/admin-mock-exam.test.mjs
@@ -75,6 +84,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts @electric-sql/pglite@0.6.1
           node tests/transfer-scope-db.mjs
+          node tests/learning-participant-roster-db.mjs
       - name: Install isolated Chromium
         uses: ./.github/actions/setup-portal-browser
         with:
@@ -85,10 +95,13 @@ jobs:
           node tests/admin-browser.mjs
           node tests/admin-member-list-browser.mjs
           node tests/admin-mock-exam-browser.mjs
+          node tests/learning-participant-roster-browser.mjs
       - name: Save mobile and desktop admin previews
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: admin-home-design-preview
-          path: ui-screenshots/admin/
+          path: |
+            ui-screenshots/admin/
+            ui-screenshots/learning-participant-roster/
           if-no-files-found: ignore

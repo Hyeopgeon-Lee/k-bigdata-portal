@@ -11,7 +11,14 @@ function panel(title,description){const s=el("section","lv-panel");s.append(el("
 function bar(value,max,kind="blue"){const track=el("div","lv-track");const fill=el("span","lv-fill lv-"+kind);fill.style.width=percent(value,max)+"%";track.setAttribute("aria-hidden","true");track.append(fill);return track;}
 function metric(label,value,detail,tone){const tile=el("article","lv-kpi lv-kpi-"+tone);tile.append(el("span","lv-kpi-label",label),el("strong","lv-kpi-value",value),el("small","lv-kpi-detail",detail));return tile;}
 function legend(entries){const group=el("div","lv-legend");for(const [tone,label] of entries){const item=el("span","lv-legend-item");item.append(el("i","lv-swatch lv-"+tone),el("span","",label));group.append(item);}return group;}
-function renderQuestions(root,stats,topWrong=[]){
+function rosterCount(label,cls,count,filter,onRoster){
+ if(!onRoster)return el("span",cls,label);
+ const b=el("button",cls+" lv-roster-count",label);b.type="button";
+ b.setAttribute("aria-label",filter.label+" "+fmt(count)+"명 명단 보기");
+ b.setAttribute("aria-haspopup","dialog");
+ b.addEventListener("click",()=>onRoster({...filter,count},b));return b;
+}
+function renderQuestions(root,stats,topWrong=[],onRoster){
  const s=panel("문제별 학습 결과","학생 1명당 최근 판정 결과 · 정답률은 판정된 학생만 기준");
  root.append(s);
  if(stats.smallCohortHidden){s.append(el("p","lv-empty","집계 대상이 5명 미만인 경우 문제별 결과를 표시하지 않습니다."));return;}
@@ -38,7 +45,8 @@ function renderQuestions(root,stats,topWrong=[]){
    const total=n(q.participants),correct=n(q.correctStudents),wrong=n(q.incorrectStudents),pending=n(q.ungradedStudents),judged=correct+wrong;
    const item=el("article","lv-question"),header=el("div","lv-question-head"),qid=el("div","lv-question-id");
    qid.append(el("small","",names[q.subject]||q.subject),el("strong","",q.question));
-   header.append(qid,el("span","lv-badge","참여 "+fmt(total)+"명"));
+   header.append(qid,rosterCount("참여 "+fmt(total)+"명","lv-badge",total,
+    {label:q.question+" · 참여 학생",subject:q.subject,question:q.question,status:"active"},onRoster));
    const stat=el("div","lv-question-rate");
    const rate=el("strong",judged&&correct/judged<0.6?"lv-text-red":"lv-text-green",pctText(correct,judged));
    stat.append(el("span","","정답률"),rate);
@@ -47,7 +55,9 @@ function renderQuestions(root,stats,topWrong=[]){
    for(const [amount,tone] of [[correct,"green"],[wrong,"red"],[pending,"gray"]]){if(!amount)continue;const seg=el("span","lv-segment lv-"+tone);seg.style.flex=String(amount);stacked.append(seg);}
    const values=el("div","lv-question-values");
    for(const [amount,tone,text] of [[correct,"green","정답"],[wrong,"red","오답"],[pending,"gray","미판정"]]){
-    const item=el("span","lv-text-"+tone,text+" "+fmt(amount)+"명");values.append(item);
+    const status=tone==="green"?"correct":tone==="red"?"incorrect":"ungraded";
+    values.append(rosterCount(text+" "+fmt(amount)+"명","lv-text-"+tone,amount,
+      {label:q.question+" · "+text+" 학생",subject:q.subject,question:q.question,status},onRoster));
    }
    item.append(header,stat,stacked,values,el("p","lv-question-attempts","전체 "+fmt(n(q.attempts))+"회 풀이 · 오답 "+fmt(n(q.wrongAttempts))+"회"));
    grid.append(item);
@@ -57,7 +67,7 @@ function renderQuestions(root,stats,topWrong=[]){
  const shown=new Set(list.map(q=>String(q.question)));const unmatched=topWrong.filter(q=>!shown.has(String(q.question).split(":").slice(1).join(":")||String(q.question)));
  if(unmatched.length){const more=el("details","lv-more-wrong");more.append(el("summary","","추가 반복 오답 기록 ("+unmatched.length+"문제)"),el("p","lv-caption","오답 학생 수 상위 집계에 포함되지 않은 기록 · 참여 학생 수 미집계"));for(const q of unmatched)more.append(el("p","lv-caption",q.question+" · 오답 "+fmt(n(q.count))+"회"));s.append(more);}
 }
-export function renderLearningVisualization(root,stats,{grade="",period="week",range="",periodStart,periodEnd,basis="",onGrade,onSubject,onWritten,answerPanel,previousStats,legacy,previousLegacy,partial,topWrong=[]}={}){
+export function renderLearningVisualization(root,stats,{grade="",period="week",range="",periodStart,periodEnd,basis="",onGrade,onSubject,onWritten,answerPanel,previousStats,legacy,previousLegacy,partial,topWrong=[],onRoster}={}){
  root.replaceChildren();
  if(!stats||!stats.subjects){root.append(el("p","lv-empty","통계를 조회할 수 없습니다. 아래 상세 기록을 확인하세요."));return;}
  const wrap=el("div","learning-viz");
@@ -67,9 +77,17 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
  const scopeText=grade?grade+"학년":"전체 학년";
  const basisText=basis==="historical"?"과거 학적 명단 기준 추가 집계":basis==="snapshot"?"확정 통계":"실시간 집계";
  scope.append(el("strong","",scopeText+" · "+range),el("span","lv-basis",basisText));
+ if(onRoster)scope.append(el("small","lv-roster-hint","학생 수를 누르면 명단을 확인할 수 있습니다."));
  const kpis=el("div","lv-kpis");
- kpis.append(metric("학습 참여 학생",fmt(active)+"명 · "+pctText(active,cohort),"재학생 "+fmt(cohort)+"명 · 미참여 "+fmt(Math.max(0,cohort-active))+"명","green"),
-  metric("문제 풀이",fmt(attempts)+"회","8개 학습 서비스 전체 시도"+(stats.unique==null?"":" · 학생별 고유 풀이 "+fmt(n(stats.unique))+"건"),"purple"));
+ const participantTile=metric("학습 참여 학생",fmt(active)+"명 · "+pctText(active,cohort),"재학생 "+fmt(cohort)+"명 · 미참여 "+fmt(Math.max(0,cohort-active))+"명","green");
+ if(onRoster){
+  participantTile.querySelector(".lv-kpi-value").replaceWith(rosterCount(fmt(active)+"명 · "+pctText(active,cohort),"lv-kpi-value",active,{label:"참여 학생",status:"active"},onRoster));
+  const counts=el("div","lv-roster-kpi-links");
+  counts.append(rosterCount("재학생 "+fmt(cohort)+"명","lv-text-blue",cohort,{label:"전체 학생",status:"all"},onRoster),
+   rosterCount("미참여 "+fmt(Math.max(0,cohort-active))+"명","lv-text-red",Math.max(0,cohort-active),{label:"미참여 학생",status:"inactive"},onRoster));
+  participantTile.querySelector(".lv-kpi-detail").replaceWith(counts);
+ }
+ kpis.append(participantTile,metric("문제 풀이",fmt(attempts)+"회","전체 학습 서비스 시도"+(stats.unique==null?"":" · 학생별 고유 풀이 "+fmt(n(stats.unique))+"건"),"purple"));
  summary.append(scope,kpis);wrap.append(summary);
  const grades=Array.isArray(stats.grades)?stats.grades:[];
  const comparison=panel(grade?grade+"학년 참여 현황":"1·2학년 학습 참여율","학생 수와 비율을 동일한 기준으로 비교합니다.");
@@ -78,7 +96,12 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
   const tone=Number(g.grade)===1?"blue":"teal",size=n(g.cohortSize),participating=n(g.activeStudents);
   const card=el("article","lv-grade-card lv-grade-"+tone),head=el("div","lv-grade-head");card.dataset.grade=String(g.grade);
   head.append(el("strong","",g.grade+"학년"),el("b","lv-text-"+tone,pctText(participating,size)));
-  card.append(head,bar(participating,size,tone),el("p","lv-grade-count","참여 "+fmt(participating)+"명 / 재학생 "+fmt(size)+"명 · 미참여 "+fmt(Math.max(0,size-participating))+"명"),el("p","lv-caption","문제 풀이 "+fmt(n(g.attempts))+"회"));
+  const gradeCounts=el("div","lv-grade-count lv-roster-grade-links");
+ for(const [label,value,status,color] of [["참여",participating,"active",tone],["재학생",size,"all","blue"],["미참여",Math.max(0,size-participating),"inactive","red"]]){
+   if(onRoster&&status!=="active"){const separator=el("span","lv-count-separator",status==="all"?" / ":" · ");separator.setAttribute("aria-hidden","true");gradeCounts.append(separator);}
+   gradeCounts.append(rosterCount(label+" "+fmt(value)+"명","lv-text-"+color,value,{label:label+" 학생",status,grade:g.grade},onRoster));
+ }
+ card.append(head,bar(participating,size,tone),onRoster?gradeCounts:el("p","lv-grade-count","참여 "+fmt(participating)+"명 / 재학생 "+fmt(size)+"명 · 미참여 "+fmt(Math.max(0,size-participating))+"명"),el("p","lv-caption","문제 풀이 "+fmt(n(g.attempts))+"회"));
   if(!grade&&onGrade){const b=el("button","lv-detail-button",g.grade+"학년 상세 보기");b.type="button";b.addEventListener("click",()=>onGrade(String(g.grade)));card.append(b);}
   gradeGrid.append(card);
  }
@@ -87,7 +110,8 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
  const subjectPanel=panel("과목별 학습 참여 학생","막대는 재학생 대비 참여 인원 · 풀이 횟수 별도 표시");
  for(const [key,label] of Object.entries(names)){
   const v=stats.subjects[key]||{},row=el("div","lv-subject"),head=el("div","lv-subject-head"),counts=el("div","lv-subject-count");
-  counts.append(el("strong","lv-text-blue",fmt(n(v.participants))+"명"),el("small","",fmt(n(v.attempts))+"회 풀이"));
+  counts.append(rosterCount(fmt(n(v.participants))+"명","lv-text-blue lv-roster-subject-count",n(v.participants),
+    {label:label+" · 참여 학생",subject:key,status:"active"},onRoster),el("small","",fmt(n(v.attempts))+"회 풀이"));
   head.append(el("strong","",label),counts);row.append(head,bar(n(v.participants),cohort,"blue"));
   const written=key==="INDUSTRIAL"||key==="ENGINEER",handler=written?onWritten:onSubject;
   if(handler){const actions=el("div","lv-subject-actions");const detail=legacy?.subjects?.[key],wrong=v.wrongAttempts??detail?.wrong;if(wrong!=null||detail?.unique!=null)actions.append(el("small","lv-caption",[detail?.unique!=null?"고유 풀이 "+fmt(n(detail.unique))+"문제":null,wrong!=null?"오답 "+fmt(n(wrong))+"회":null].filter(Boolean).join(" · ")));const button=el("button","lv-detail-button",written?"필기 상세":"제출 답안");button.type="button";button.addEventListener("click",()=>handler(key));actions.append(button);row.append(actions);}
@@ -107,7 +131,7 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
    const row=el("div","lv-daily-row"),bars=el("div","lv-daily-bars");
    row.append(el("span","lv-day-label",caption));
    for(const g of visibleGrades){
-    const num=n(d["grade"+g]),line=el("div","lv-daily-line");line.append(bar(num,max,g===1?"blue":"teal"),el("strong","lv-text-"+(g===1?"blue":"teal"),fmt(num)+"명"));bars.append(line);
+    const num=n(d["grade"+g]),line=el("div","lv-daily-line");line.append(bar(num,max,g===1?"blue":"teal"),rosterCount(fmt(num)+"명","lv-text-"+(g===1?"blue":"teal"),num,{label:caption+" · 참여 학생",grade:g,day:d.date,status:"active"},onRoster));bars.append(line);
    }
    row.append(bars);chart.append(row);
   }
@@ -116,7 +140,7 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
  columns.append(dailyPanel);wrap.append(columns);
  attachLearningChartShare(wrap,learningShareModel(stats,{grade,period,range,periodStart,periodEnd,basis,partial,subjectNames:names}));
  if(answerPanel)wrap.append(answerPanel);
- renderQuestions(wrap,stats,topWrong);
+ renderQuestions(wrap,stats,topWrong,onRoster);
  const extra=el("div","lv-columns lv-extra-charts");
  if(legacy){
   const rates=panel("학습 정답률","판정 횟수 기준 · 미판정 제외 (기초·실기·NCP)");
