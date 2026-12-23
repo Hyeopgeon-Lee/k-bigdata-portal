@@ -5,7 +5,7 @@ window.AlumniAdminOnReady=callback=>{
 };
 let alumniCreateRevision=0;
 (function(){'use strict';const U=AlumniUI;let view='overview',data=[],page=1,total=0,sequence=0,debounce,directoryStats=null,directoryGroups=null,directoryCriteria=null,overviewResults=null;const st=()=>U.qs('#admin-status'),badge=v=>`<span class="admin-badge admin-badge--${U.esc(String(v||'').toLowerCase())}">${U.esc(stateLabel(v))}</span>`;
-const stateLabel=v=>({PENDING:'승인 대기',APPROVED:'승인·공개',HIDDEN:'숨김',REJECTED:'반려',EXPIRED:'마감',WAITING:'발송 대기',NOT_REQUESTED:'미요청',SENT:'발송 완료',PARTIAL_FAILED:'일부 실패',FAILED:'실패',QUOTA_BLOCKED:'한도 초과'})[v]||v||'-';
+const stateLabel=v=>({PENDING:'승인 대기',APPROVED:'승인·공개',HIDDEN:'숨김',DELETED:'삭제됨',REJECTED:'반려',EXPIRED:'마감',WAITING:'발송 대기',NOT_REQUESTED:'미요청',SENT:'발송 완료',PARTIAL_FAILED:'일부 실패',FAILED:'실패',QUOTA_BLOCKED:'한도 초과'})[v]||v||'-';
 const groupLabel=v=>({alumni:'졸업생',grade1:'1학년',grade2:'2학년'})[v]||v;
 const consent=v=>v===null||v===undefined||String(v).trim()===''?'미설정':/^(true|1|yes|on)$/i.test(String(v))?'동의':'거부';
 const paged=()=>['alumni','requests'].includes(view);
@@ -22,7 +22,7 @@ function clearResults(){
 }
 function setStatusOptions(){
  const el=U.qs('#admin-status-filter'),previous=el.value;
- const states=directoryMode()?['APPROVED','HIDDEN']:view==='requests'||view==='mail_logs'?['SENT','PARTIAL_FAILED','FAILED','QUOTA_BLOCKED']:['PENDING','APPROVED','REJECTED','HIDDEN',...(view==='jobs'?['EXPIRED']:[])];
+ const states=directoryMode()?['APPROVED','HIDDEN']:view==='requests'||view==='mail_logs'?['SENT','PARTIAL_FAILED','FAILED','QUOTA_BLOCKED']:['PENDING','APPROVED','REJECTED','HIDDEN',...(view==='jobs'?['EXPIRED']:view==='news'?['DELETED']:[])];
  el.innerHTML='<option value="">전체</option>'+states.map(value=>`<option value="${value}">${stateLabel(value)}</option>`).join('');
  el.value=states.includes(previous)?previous:'';
 }
@@ -92,7 +92,7 @@ async function loadOverview(current){
  await Promise.all(['news','jobs'].map(async kind=>{
   try{
    const result=await AlumniAPI.request('adminList',{method:'POST',data:{view:kind}});
-   if(current!==sequence)return;overviewResults[kind]={rows:sortContent(result.data||[])};
+   if(current!==sequence)return;overviewResults[kind]={rows:sortContent((result.data||[]).filter(x=>x.status!=='DELETED'))};
   }catch(error){if(current!==sequence)return;overviewResults[kind]={error:true};}
  }));
  if(current===sequence){renderOverview();st().hidden=true;}
@@ -143,6 +143,8 @@ function contentActions(x,kind){
  const button=(action,label,style='button--secondary')=>`<button type="button" class="${style}" data-${key}-id="${U.esc(id)}" data-action="${action}">${label}</button>`;
  const expired=job&&!x.always_open&&x.deadline&&x.deadline<new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
  let html=button('review','내용 확인');
+ if(!job&&x.status==='DELETED')return '<div class="admin-actions">'+html+button('restoreNews','복구')+'</div>';
+ if(!job)html+=button('editNews','수정')+button('deleteNews','삭제','button--danger');
  if(x.status==='PENDING')html+=(!expired?button(prefix+'Publish','승인·게시','button'):'')+button(prefix+'Reject','반려','button--ghost');
  if(x.status==='APPROVED')html+=(!expired?button('mail','메일 발송','button'):'')+button(prefix+'Hide','숨김','button--ghost');
  if(x.status==='HIDDEN'&&!expired)html+=button(prefix+'Publish','다시 게시');
@@ -189,6 +191,40 @@ function showContent(item,job){
  </article>`;
  if(!d.open)d.showModal();
  detail.scrollTop=0;
+}
+let editingNews=null,newsEditBusy=false;
+const newsEditDialog=()=>U.qs('#admin-news-edit-dialog');
+const newsEditForm=()=>U.qs('#admin-news-edit-form');
+const newsEditFields=['news_type','title','content','company','job_title','organization','position_title','school_name','degree_or_program','event_date','location','relationship','external_url'];
+function syncEditRelationship(){
+ const form=newsEditForm(),obituary=form.elements.news_type.value==='OBITUARY';
+ U.qs('#edit-news-relationship-field').hidden=!obituary;form.elements.relationship.required=obituary;
+ if(!obituary)form.elements.relationship.value='';
+}
+function openNewsEdit(item){
+ if(item.status==='DELETED'||newsEditBusy)return;
+ editingNews=item;const form=newsEditForm();form.reset();
+ for(const key of newsEditFields)form.elements[key].value=String(item[key]??'');
+ syncEditRelationship();U.qs('#admin-news-edit-subject').textContent='대상: '+(item.target_name_admin||'정보 없음')+' · '+stateLabel(item.status);
+ U.qs('#admin-news-edit-status').hidden=true;newsEditDialog().showModal();form.elements.title.focus();
+}
+function closeNewsEdit(){if(!newsEditBusy)newsEditDialog().close();}
+async function saveNewsEdit(event){
+ event.preventDefault();if(newsEditBusy||!editingNews)return;
+ const form=newsEditForm(),item=editingNews,button=form.querySelector('button[type="submit"]');
+ const error=U.qs('#admin-news-edit-status'),patch=Object.fromEntries(new FormData(form).entries());
+ newsEditBusy=true;U.busy(button,true,'저장 중…');error.hidden=true;
+ try{
+  const r=await AlumniAPI.request('adminNewsEdit',{method:'POST',data:{news_id:item.news_id,expected_updated_at:item.updated_at??null,changes:patch}});
+  newsEditDialog().close();editingNews=null;await load();U.status(st(),r.message||'동문소식을 수정했습니다.','success');
+ }catch(e){U.status(error,e.message,'error');}
+ finally{newsEditBusy=false;U.busy(button,false)}
+}
+async function changeNewsDeletion(item,button,restore){
+ const question=restore?'삭제한 소식을 비공개 상태로 복구할까요? 다시 게시하기 전에는 공개되지 않습니다.':'「'+item.title+'」 소식을 삭제할까요? 공개 목록에서 제외되며, 삭제됨 상태에서 복구할 수 있습니다. 이미 보낸 메일은 회수할 수 없습니다.';
+ if(!confirm(question))return;U.busy(button,true);
+ try{const r=await AlumniAPI.request(restore?'adminNewsRestore':'adminNewsDelete',{method:'POST',data:{news_id:item.news_id,expected_updated_at:item.updated_at??null}});await load();U.status(st(),r.message,'success');}
+ catch(e){U.status(st(),e.message,'error')}finally{U.busy(button,false)}
 }
 let mailItem=null,mailPreview=null,mailBusy=false,previewGeneration=0;
 const mailDialog=()=>U.qs('#admin-mail-dialog'),mailMessage=()=>U.qs('#admin-mail-message');
@@ -333,7 +369,7 @@ function render(){
  U.qs('#admin-summary').hidden=false;U.qs('#admin-table').hidden=false;
  if(view==='mail_logs'){renderMailLogs();return;}
  const q=U.qs('#admin-query').value.toLowerCase(),status=U.qs('#admin-status-filter').value,year=U.qs('#admin-year').value;
- const rows=paged()?data:data.filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!status||x.status===status)&&(!year||String(x.graduation_year)===year));
+ const rows=paged()?data:data.filter(x=>(!q||JSON.stringify(x).toLowerCase().includes(q))&&(!status?(view!=='news'||x.status!=='DELETED'):x.status===status)&&(!year||String(x.graduation_year)===year));
  const renderers={alumni:alumniTable,jobs:jobsTable,news:newsTable,requests:requestsTable};
  U.qs('#admin-table').innerHTML=rows.length?renderers[view](rows):'<p class="empty">조건에 맞는 데이터가 없습니다.</p>';
  U.qs('#admin-pagination').hidden=!paged();U.qs('#admin-page').textContent=page+' / '+Math.max(1,Math.ceil(total/25));U.qs('#admin-prev').disabled=page<=1;U.qs('#admin-next').disabled=page*25>=total;
@@ -371,6 +407,11 @@ window.AlumniAdminOnReady(()=>{
   employment.innerHTML='<option value="">전체 취업 상태</option>'+U.options.employmentStatus.map(x=>`<option value="${U.esc(x)}">${U.esc(x)}</option>`).join('');
   syncView();
   U.qs('#admin-close-content').onclick=()=>U.qs('#admin-content-dialog').close();
+   U.qs('#admin-close-news-edit').onclick=closeNewsEdit;
+   U.qs('#admin-cancel-news-edit').onclick=closeNewsEdit;
+   newsEditDialog().addEventListener('cancel',event=>{if(newsEditBusy)event.preventDefault()});
+   newsEditForm().elements.news_type.onchange=syncEditRelationship;
+   newsEditForm().onsubmit=saveNewsEdit;
   U.qs('#admin-close-mail').onclick=()=>mailDialog().close();
   mailDialog().addEventListener('cancel',event=>{if(mailBusy)event.preventDefault()});
   U.qs('#admin-mail-all').onchange=event=>{groupInputs().forEach(x=>x.checked=event.target.checked);invalidatePreview()};
@@ -396,7 +437,7 @@ window.AlumniAdminOnReady(()=>{
   document.addEventListener('alumni-admin-content-created',e=>{if(view==='overview'||view===e.detail)load();else switchView(e.detail);});
   U.qs('#admin-app').addEventListener('click',e=>{const b=e.target.closest('button[data-open-view]');if(b)switchView(b.dataset.openView);});
   U.qs('#send-consent-invites').onclick=e=>utility('adminSendCareerConsentInvites',e.currentTarget,'채용메일 수신 여부가 미설정인 졸업생에게 안내 메일을 1회 발송할까요?');U.qs('#send-news-consent-invites').onclick=e=>utility('adminSendNewsConsentInvites',e.currentTarget,'동문소식 수신 여부가 미설정인 졸업생에게 안내 메일을 1회 발송할까요?');U.qs('#run-job-digest').onclick=()=>U.qs('[data-view=jobs]').click();const handleRecordAction=async e=>{const b=e.target.closest('button[data-action]');if(!b)return;const action=b.dataset.action,job=!!b.dataset.jobId;
- if(['review','mail'].includes(action)){const records=view==='overview'?(overviewResults?.[job?'jobs':'news']?.rows||[]):data;const item=records.find(x=>job?String(x.job_id)===b.dataset.jobId:String(x.news_id)===b.dataset.newsId);if(item){if(action==='review')showContent(item,job);else openMail(item,job)}return}
+ if(['review','mail','editNews','deleteNews','restoreNews'].includes(action)){const records=view==='overview'?(overviewResults?.[job?'jobs':'news']?.rows||[]):data;const item=records.find(x=>job?String(x.job_id)===b.dataset.jobId:String(x.news_id)===b.dataset.newsId);if(item){if(action==='review')showContent(item,job);else if(action==='mail')openMail(item,job);else if(!job&&action==='editNews')openNewsEdit(item);else if(!job)await changeNewsDeletion(item,b,action==='restoreNews')}return}
  if(!confirm(action.endsWith('Publish')?'등록 정보를 승인·공개할까요? 메일은 자동으로 발송되지 않습니다.':action.endsWith('Reject')?'이 등록을 반려할까요?':'이 상태로 변경하시겠습니까?'))return;U.busy(b,true);try{if(b.dataset.action==='followup'){const row=b.closest('tr');await rpc('admin_alumni_request_followup',{p_request_id:b.dataset.contactId,p_state:row.querySelector('[data-followup-state]').value,p_note:row.querySelector('[data-followup-note]').value});U.status(st(),'후속 조치를 저장했습니다.','success');await load();return;}const payload={};if(b.dataset.jobId)payload.job_id=b.dataset.jobId;else if(b.dataset.newsId)payload.news_id=b.dataset.newsId;else payload.alumni_id=b.dataset.id;const r=await AlumniAPI.request(b.dataset.action,{method:'POST',data:payload});U.status(st(),r.message||'처리되었습니다.','success');await load()}catch(err){U.status(st(),err.message,'error')}finally{U.busy(b,false)}};
   U.qs('#admin-table').onclick=handleRecordAction;U.qs('#admin-overview-content').onclick=handleRecordAction;
 })})();

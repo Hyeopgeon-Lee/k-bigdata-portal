@@ -305,3 +305,9 @@
 
 /* A selected alumni workspace owns its controls; hidden flex/grid controls must not leak. */
 .alumni-admin :is(#admin-filter-panel,.admin-create-actions,.admin-create-panel,.admin-utilities)[hidden],.alumni-admin :is(.admin-create-actions,.admin-utilities)>button[hidden]{display:none!important}
+
+/* News maintenance uses the shared admin button and dialog contracts. */
+.alumni-admin .button--danger{background:#fff0ee;color:#b42318;border-color:#f2bdb6}
+.alumni-admin .admin-badge--deleted{background:#f1f5f9;color:#475569}
+.alumni-admin #admin-news-edit-subject{color:var(--admin-muted);font-weight:700;margin:0 0 16px}
+@media(max-width:700px){.alumni-admin #admin-news-edit-dialog .form-grid{grid-template-columns:1fr}}

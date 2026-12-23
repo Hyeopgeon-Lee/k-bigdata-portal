@@ -12,15 +12,23 @@ try{
  for(const admin of [false,true]){
   const context=await browser.newContext({viewport:{width:390,height:850}});
   await approvedStudent(context,{signup_type:"student",enrollment_status:"enrolled",academic_year:2},false,admin,admin);
-  const newsFixture={news_id:"NTEST",title:"테스트 동문소식",content:"승인 전 관리자 검토용 내용",status:"PENDING",news_type_label:"취업",mail_status:"WAITING",mail_requested:true,created_at:"2026-11-28"};
+  const newsFixture={news_id:"NTEST",title:"테스트 동문소식",content:"승인 전 관리자 검토용 내용",status:"PENDING",news_type:"EMPLOYMENT",news_type_label:"취업",updated_at:"v1",mail_status:"WAITING",mail_requested:true,created_at:"2026-11-28"};
   const jobFixture={job_id:"JTEST",company:"테스트 채용 회사",job_title:"개발자 채용",status:"PENDING",recruit_type:"신입",employment_type:"정규직",always_open:true,created_at:"2026-11-28"};
   const recentNews={...newsFixture,news_id:"NOLDER",title:"최근 공개된 동문소식",status:"APPROVED",created_at:"2026-11-29"};
-  const mailRequests=[],listRequests=[];
+  const mailRequests=[],listRequests=[],newsMutations=[];
   // All legacy alumni requests reuse the logged-in portal session; mock only the Edge response.
   await context.route("https://zjsindkakjfzmjgrkaou.supabase.co/functions/v1/alumni-network-api",route=>{
    const payload=route.request().postDataJSON()||{};
    if(payload.action==="adminList")listRequests.push(payload.data.view);
    if(payload.action==="adminNewsPublish")newsFixture.status="APPROVED";
+   if(["adminNewsEdit","adminNewsDelete","adminNewsRestore"].includes(payload.action)){
+    newsMutations.push(payload);
+    const item=[newsFixture,recentNews].find(n=>n.news_id===payload.data.news_id);
+    if(!item||item.updated_at!==payload.data.expected_updated_at)return route.fulfill({status:400,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*"},body:JSON.stringify({success:false,message:"stale version"})});
+    if(payload.action==="adminNewsEdit")Object.assign(item,payload.data.changes,{updated_at:"v2"});
+    if(payload.action==="adminNewsDelete")Object.assign(item,{status:"DELETED",updated_at:"v3"});
+    if(payload.action==="adminNewsRestore")Object.assign(item,{status:"HIDDEN",updated_at:"v4"});
+   }
    if(payload.action==="adminMailPreview"||payload.action==="adminNewsSendMail"){
     mailRequests.push(payload);
     const result=payload.action==="adminMailPreview"?{token:"mock",counts:payload.data.groups.map(group=>({group,total:3,sent:1,sending:0,available:2})),available:payload.data.groups.length*2,quota:{allowed:true,available:85,daily:{used:15,limit:100,remaining:85,resets_at:"2027-01-01T00:00:00Z"},monthly:{used:15,limit:3000,remaining:2985,resets_at:"2027-01-01T00:00:00Z"}}}:{sent:4,failed:0,done:true,next_cursor:4};
@@ -459,6 +467,39 @@ try{
       assert.deepEqual(mailRequests.at(-1).data.groups,["alumni","grade2"]);
       assert.equal(mailRequests.at(-1).data.confirmed,true);
       await page.locator("#admin-close-mail").click();
+
+      // A full edit/delete/restore flow on the actual compiled UI, with a simulated API only.
+      const sentBeforeMaintenance=mailRequests.filter(x=>x.action==="adminNewsSendMail").length;
+      await page.locator('[data-news-id="NOLDER"][data-action="editNews"]').click();
+      const dialog=page.locator("#admin-news-edit-dialog");
+      await dialog.waitFor({state:"visible"});
+      assert.equal(await dialog.locator("#edit-news-title").inputValue(),"최근 공개된 동문소식");
+      assert.equal(await dialog.locator("#edit-news-type").inputValue(),"EMPLOYMENT");
+      for(const width of [360,390,768,1280,1440]){
+       await page.setViewportSize({width,height:900});
+       assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"news edit dialog "+width+"px no horizontal overflow");
+       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+       await page.screenshot({path:"ui-screenshots/admin/alumni-news-edit-"+width+".png"});
+      }
+      await page.setViewportSize({width:390,height:850});
+      await dialog.locator("#edit-news-title").fill("수정한 동문소식");
+      await dialog.getByRole("button",{name:"수정 저장"}).click();
+      await dialog.waitFor({state:"hidden"});
+      await page.getByText("수정한 동문소식",{exact:true}).waitFor();
+      assert.equal(newsMutations.at(-1).data.expected_updated_at,"v1");
+      assert.equal(recentNews.status,"APPROVED");
+      await page.locator('[data-news-id="NOLDER"][data-action="deleteNews"]').click();
+      await page.locator('[data-news-id="NOLDER"][data-action="deleteNews"]').waitFor({state:"detached"});
+      await page.locator("#admin-status-filter").selectOption("DELETED");
+      await page.locator('[data-news-id="NOLDER"][data-action="restoreNews"]').waitFor({state:"visible"});
+      assert.equal(await page.locator('[data-news-id="NOLDER"][data-action="mail"]').count(),0);
+      await page.screenshot({path:"ui-screenshots/admin/alumni-news-deleted-390.png",fullPage:true});
+      await page.locator('[data-news-id="NOLDER"][data-action="restoreNews"]').click();
+      await page.locator('[data-news-id="NOLDER"][data-action="restoreNews"]').waitFor({state:"detached"});
+      await page.locator("#admin-status-filter").selectOption("");
+      await page.locator('[data-news-id="NOLDER"][data-action="adminNewsPublish"]').waitFor({state:"visible"});
+      assert.equal(recentNews.status,"HIDDEN");
+      assert.equal(mailRequests.filter(x=>x.action==="adminNewsSendMail").length,sentBeforeMaintenance);
 
       await page.getByRole("button",{name:"채용정보 관리"}).click();
       await page.locator('[data-job-id="JTEST"][data-action="review"]').waitFor({state:"visible",timeout:15000});
