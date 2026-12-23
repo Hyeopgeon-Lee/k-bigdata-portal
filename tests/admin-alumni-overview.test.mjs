@@ -12,7 +12,8 @@ function element(name){
   replaceChildren(){this.innerHTML="";},append(){},remove(){nodes.delete(name);},
   addEventListener(event,fn){this.events[event]=fn;},setAttribute(key,value){this[key]=value;},
   querySelectorAll(){return [];},showModal(){this.open=true;},close(){this.open=false;},
-  elements:{always_open:{checked:false}}};
+  querySelector(){return element("button");},reset(){for(const field of Object.values(this.elements))field.value="";},
+  elements:{always_open:{checked:false},...Object.fromEntries(["news_type","title","content","company","job_title","organization","position_title","school_name","degree_or_program","event_date","location","relationship","external_url"].map(k=>[k,{value:"",focus(){}}]))}};
 }
 const node=name=>{if(!nodes.has(name))nodes.set(name,element(name));return nodes.get(name);};
 const tabNames=["overview","news","jobs","alumni","requests","mail_logs"];
@@ -37,6 +38,9 @@ const api={async request(action,{data}){
  apiCalls.push({action,data:{...data}});
  if(action==="adminList")return {data:data.view==="news"?news:data.view==="jobs"?jobs:data.view==="mail_logs"?mailLogs:[]};
  if(action==="adminNewsPublish")news.find(n=>n.news_id===data.news_id).status="APPROVED";
+ if(action==="adminNewsEdit")Object.assign(news.find(n=>n.news_id===data.news_id),data.changes,{updated_at:"v2"});
+ if(action==="adminNewsDelete")Object.assign(news.find(n=>n.news_id===data.news_id),{status:"DELETED",updated_at:"v3"});
+ if(action==="adminNewsRestore")Object.assign(news.find(n=>n.news_id===data.news_id),{status:"HIDDEN",updated_at:"v4"});
  return {message:"완료"};
 }};
 const window={AlumniUI:UI,portalSupabaseClient:{async rpc(name,args){
@@ -46,7 +50,7 @@ const window={AlumniUI:UI,portalSupabaseClient:{async rpc(name,args){
  return {data:{rows:result.slice((args.p_page-1)*args.p_size,args.p_page*args.p_size),total:result.length,employment_values:["취업 중"],companies:1,mentor_count:0}};
 }},portalAdminUI:{chartMount(){return node("#alumni-admin-charts");},renderKPIs(){},renderBars(){},groupCounts(){return [];}}};
 const document={readyState:"complete",addEventListener(event,fn){listeners.set(event,fn);},createElement(){return element("chart");}};
-const sandbox={window,document,AlumniUI:UI,AlumniAPI:api,confirm:()=>true,console,setTimeout,clearTimeout};
+const sandbox={window,document,AlumniUI:UI,AlumniAPI:api,confirm:()=>true,console,setTimeout,clearTimeout,FormData:class{constructor(form){this.entries=()=>Object.entries(form.elements).filter(([k])=>k!=="always_open").map(([k,v])=>[k,v.value]);}[Symbol.iterator](){return this.entries()[Symbol.iterator]();}}};
 vm.runInNewContext(source,sandbox,{filename:"alumni/js/admin.js"});
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const submit=()=>node("#admin-search-form").onsubmit({preventDefault(){}});
@@ -142,3 +146,19 @@ assert.equal(node("#admin-mail-log-filters").hidden,true);assert.equal(node("#ad
 assert.equal(node("#show-admin-job-form").hidden,true);assert.equal(node("#show-admin-news-form").hidden,false);assert.equal(node(".admin-utilities").hidden,true);
 assert.equal(apiCalls.filter(x=>x.action==="adminNewsSendMail"||x.action==="adminJobSendMail").length,0);
 console.log("PASS: mail history date groups, missing dates, KST boundary, default expansion, numeric totals, status/kind/date/title filters, reset, and no send side effect");
+
+// News maintenance: edit in place, soft-delete, filter and restore to hidden (no mail).
+const editItem=news.find(n=>n.news_id==="n-new");Object.assign(editItem,{news_type:"OTHER",content:"원래 내용",updated_at:"v1"});
+const act=action=>node("#admin-table").onclick({target:{closest:()=>({dataset:{action,newsId:"n-new"}})}});
+assert.match(node("#admin-table").innerHTML,/data-action="editNews"/);
+assert.match(node("#admin-table").innerHTML,/data-action="deleteNews"/);
+await act("editNews");assert.equal(node("#admin-news-edit-dialog").open,true);
+const editForm=node("#admin-news-edit-form");assert.equal(editForm.elements.title.value,"최신 공개 소식");assert.equal(editForm.elements.content.value,"원래 내용");
+editForm.elements.title.value="수정한 소식";await editForm.onsubmit({preventDefault(){}});
+assert.equal(node("#admin-news-edit-dialog").open,false);assert.equal(editItem.status,"APPROVED");
+assert.equal(apiCalls.find(x=>x.action==="adminNewsEdit").data.expected_updated_at,"v1");assert.match(node("#admin-table").innerHTML,/수정한 소식/);
+await act("deleteNews");assert.equal(editItem.status,"DELETED");assert.doesNotMatch(node("#admin-table").innerHTML,/수정한 소식/);
+change("#admin-status-filter","DELETED");assert.match(node("#admin-table").innerHTML,/수정한 소식/);assert.match(node("#admin-table").innerHTML,/data-action="restoreNews"/);assert.doesNotMatch(node("#admin-table").innerHTML,/data-action="mail"/);
+await act("restoreNews");assert.equal(editItem.status,"HIDDEN");change("#admin-status-filter","");assert.match(node("#admin-table").innerHTML,/수정한 소식/);
+assert.equal(apiCalls.filter(x=>x.action==="adminNewsSendMail").length,0);
+console.log("PASS: news edit, deletion, deleted filter, hidden restoration, version and no automatic mail");
