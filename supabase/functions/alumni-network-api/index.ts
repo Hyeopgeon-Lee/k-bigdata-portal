@@ -637,7 +637,7 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
    const am=new Map((await allAlumni()).map(r=>[r.source_id,r.data]));
    return okay((await allNews()).map(r=>{
     const d=cleanNews(r.data,am.get(text(r.data.alumni_id))||{});
-    return {...d,status:r.data.status,mail_requested:yes(r.data.mail_requested),
+    return {...d,status:r.data.status,updated_at:r.data.updated_at??null,mail_requested:yes(r.data.mail_requested),
       mail_status:r.data.mail_status,
       target_name_admin:am.get(text(r.data.alumni_id))?.name||"",
       submitter_name_admin:am.get(text(r.data.submitted_by_alumni_id))?.name||text(r.data.submitted_by_alumni_id)};
@@ -657,6 +657,38 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
   }
   throw Error("관리 목록이 올바르지 않습니다.");
  }
+ case "adminNewsEdit":case "adminNewsDelete":case "adminNewsRestore":{
+  await adminOnly(a);
+  const newsId=text(b.news_id,120);
+  if(!newsId||!Object.hasOwn(b,"expected_updated_at")||(b.expected_updated_at!==null&&typeof b.expected_updated_at!=="string"))
+   throw Error("등록 정보 또는 수정 버전이 올바르지 않습니다. 새로고침해 주세요.");
+  const changes:Record<string,string>={};
+  if(action==="adminNewsEdit"){
+   if(!b.changes||typeof b.changes!=="object"||Array.isArray(b.changes))throw Error("수정 내용을 입력해 주세요.");
+   const patch=b.changes as Record<string,unknown>;
+   const limits:Record<string,number>={news_type:40,title:120,content:2000,company:100,job_title:100,organization:100,position_title:100,school_name:100,degree_or_program:100,event_date:10,location:200,relationship:40,external_url:2000};
+   for(const [key,max] of Object.entries(limits)){
+    if(typeof patch[key]!=="string"||String(patch[key]).trim().length>max)throw Error("수정 항목의 값 또는 길이가 올바르지 않습니다.");
+    changes[key]=String(patch[key]).trim();
+   }
+   if(Object.keys(patch).some(key=>!Object.hasOwn(limits,key)))throw Error("변경할 수 없는 항목입니다.");
+   if(!Object.hasOwn(NEWS_LABELS,changes.news_type)||!changes.title||!changes.content)throw Error("소식 종류와 제목, 내용을 입력해 주세요.");
+   if(changes.external_url&&!validUrl(changes.external_url))throw Error("유효한 외부 링크를 입력해 주세요.");
+   if(changes.event_date){
+    const date=new Date(changes.event_date+"T00:00:00.000Z");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(changes.event_date)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==changes.event_date)throw Error("관련 날짜가 올바르지 않습니다.");
+   }
+   if(changes.news_type==="OBITUARY"&&!["본인","부친","모친","배우자","자녀","조부","조모","장인","장모","기타"].includes(changes.relationship))throw Error("고인과의 관계를 선택해 주세요.");
+   if(changes.news_type!=="OBITUARY")changes.relationship="";
+  }
+  const {data:changed,error}=await admin.rpc("admin_mutate_alumni_news",{
+   p_news_id:newsId,p_action:action,p_expected_updated_at:b.expected_updated_at,
+   p_actor_user_id:a.id,p_changes:changes
+  });
+  if(error){console.error("Alumni maintenance",error.code);throw Error("동문소식 처리에 실패했습니다. 새로고침 후 다시 시도해 주세요.");}
+  if(changed!==true)throw Error("동문소식이 이미 변경되었거나 처리할 수 없는 상태입니다. 새로고침해 주세요.");
+  return {success:true,message:action==="adminNewsEdit"?"동문소식을 수정했습니다.":action==="adminNewsDelete"?"동문소식을 삭제했습니다. 기존 발송 이력은 유지됩니다.":"비공개 상태로 복구했습니다."};
+ }
  case "adminHide":case "adminShow":
  case "adminJobHide":case "adminJobPublish":case "adminJobReject":
  case "adminNewsHide":case "adminNewsReject":
@@ -668,6 +700,7 @@ async function handle(action:string,b:Record<string,unknown>,a:Actor){
   const record=await one(kind,text(b[key]));
   if(!record)throw Error("대상 등록 정보를 찾을 수 없습니다.");
   const previousStatus=text(record.data.status);
+  if(kind==="alumni_news"&&previousStatus==="DELETED")throw Error("삭제된 동문소식은 복구 후 처리할 수 있습니다.");
   const after=action.includes("Reject")?"REJECTED":action.includes("Hide")?"HIDDEN":"APPROVED";
   if(after==="REJECTED"&&previousStatus!=="PENDING")throw Error("승인 대기 중인 등록만 반려할 수 있습니다.");
   if(after==="HIDDEN"&&!isAlumni&&previousStatus!=="APPROVED")throw Error("공개된 등록만 숨길 수 있습니다.");
