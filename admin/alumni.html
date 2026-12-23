@@ -6,9 +6,9 @@
 <link rel="stylesheet" href="../css/portal-ux.css?v=20261112-page-intro-2">
 <link rel="stylesheet" href="css/admin.css?v=20261128-ui-1">
 <link rel="stylesheet" href="../alumni/css/jobs.css?v=20261201-cleanup-2">
-<link rel="stylesheet" href="css/alumni.css?v=20261201-cleanup-2">
+<link rel="stylesheet" href="css/alumni.css?v=20261223-news-edit-1">
 <link rel="stylesheet" href="css/admin-mobile.css?v=20261201-cleanup-2"><link rel="stylesheet" href="css/member-list.css?v=20261203-member-list-1"><link rel="stylesheet" href="css/admin-workspace.css?v=20261211-workflow-1"></head>
-<body data-admin-module="alumni.js" data-admin-module-version="20261210-profile-links-1" data-admin-page="alumni">
+<body data-admin-module="alumni.js" data-admin-module-version="20261223-news-edit-1" data-admin-page="alumni">
 <p id="learning-notice" role="status">관리자 로그인 및 권한 확인 중입니다.</p>
 <header class="admin-header site-header">
   <div class="admin-header-inner header-inner">
@@ -78,6 +78,21 @@
     <dialog id="admin-content-dialog" class="admin-work-dialog" aria-labelledby="admin-content-title">
       <div class="review-dialog-head"><div class="review-dialog-heading"><span>CONTENT REVIEW</span><h2 id="admin-content-title">등록 내용 확인</h2></div><button id="admin-close-content" type="button" class="button--ghost" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>닫기</button></div>
       <div id="admin-content-detail"></div>
+    </dialog>
+    <dialog id="admin-news-edit-dialog" class="admin-work-dialog" aria-labelledby="admin-news-edit-heading">
+      <div class="admin-create-heading"><h2 id="admin-news-edit-heading">동문소식 수정</h2><button id="admin-close-news-edit" type="button" class="button--ghost">닫기</button></div>
+      <p id="admin-news-edit-subject"></p>
+      <form id="admin-news-edit-form"><div class="form-grid">
+        
+        <div class="field"><label for="edit-news-type">소식 종류 *</label><select id="edit-news-type" name="news_type" required><option value="EMPLOYMENT">취업</option><option value="JOB_CHANGE">이직</option><option value="PROMOTION">승진·보직</option><option value="STARTUP">창업</option><option value="GRADUATE_SCHOOL">대학원·학위</option><option value="ACHIEVEMENT">수상·성과</option><option value="MARRIAGE">결혼</option><option value="BIRTH_SON">득남</option><option value="BIRTH_DAUGHTER">득녀</option><option value="OBITUARY">부고</option><option value="OTHER">기타</option></select></div><div class="field"><label for="edit-news-date">관련 날짜</label><input id="edit-news-date" name="event_date" type="date"></div>
+        <div class="field field--full"><label for="edit-news-title">제목 *</label><input id="edit-news-title" name="title" maxlength="120" required></div>
+        <div class="field"><label for="edit-news-company">회사·서비스명</label><input id="edit-news-company" name="company" maxlength="100"></div><div class="field"><label for="edit-news-job">직무</label><input id="edit-news-job" name="job_title" maxlength="100"></div><div class="field"><label for="edit-news-organization">관련 기관</label><input id="edit-news-organization" name="organization" maxlength="100"></div><div class="field"><label for="edit-news-position">직책·성과명</label><input id="edit-news-position" name="position_title" maxlength="100"></div><div class="field"><label for="edit-news-school">대학원명</label><input id="edit-news-school" name="school_name" maxlength="100"></div><div class="field"><label for="edit-news-degree">학위·과정</label><input id="edit-news-degree" name="degree_or_program" maxlength="100"></div>
+        <div class="field"><label for="edit-news-location">장소·빈소</label><input id="edit-news-location" name="location" maxlength="200"></div><div class="field" id="edit-news-relationship-field" hidden><label for="edit-news-relationship">고인과의 관계 *</label><select id="edit-news-relationship" name="relationship"><option value="">선택</option><option>본인</option><option>부친</option><option>모친</option><option>배우자</option><option>자녀</option><option>조부</option><option>조모</option><option>장인</option><option>장모</option><option>기타</option></select></div>
+        <div class="field field--full"><label for="edit-news-url">외부 안내 URL</label><input id="edit-news-url" name="external_url" type="url" inputmode="url" placeholder="https://"></div><div class="field field--full"><label for="edit-news-content">내용 *</label><textarea id="edit-news-content" name="content" maxlength="2000" rows="7" required></textarea></div>
+      </div>
+      <p class="hint">소식 대상, 현재 공개 상태 및 기존 메일 발송 기록은 유지됩니다. 이미 보낸 메일은 변경되지 않습니다.</p>
+      <p id="admin-news-edit-status" class="status" role="alert" hidden></p>
+      <div class="actions"><button type="submit">수정 저장</button><button id="admin-cancel-news-edit" type="button" class="button--ghost">취소</button></div></form>
     </dialog>
     <dialog id="admin-mail-dialog" class="admin-work-dialog" aria-labelledby="admin-mail-title">
       <div class="admin-create-heading"><h2 id="admin-mail-title">메일 발송 대상 선택</h2><button id="admin-close-mail" type="button" class="button--ghost">닫기</button></div>
