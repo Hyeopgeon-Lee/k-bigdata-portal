@@ -38,6 +38,7 @@ function renderIntroExtras(id){
   };
   const manual=manuals[id];
   if(manual)return `<a class="button button-secondary written-manual-download" href="${manual.path}" download="${manual.label}_필기_문제풀이_사용설명서.pdf" aria-label="${manual.label} 필기 사용설명서 PDF 다운로드"><span aria-hidden="true">↓</span> 사용설명서 PDF</a>`;
+  if(id==='practical-rounds')return '<a class="button button-secondary written-manual-download" href="practical.html">코딩·SQL 집중학습 →</a>';
   if(id==='coding')return '<a class="kh-shortcut kh-coding-link" href="k-bigdata-hub.html"><span class="kh-shortcut-mark" aria-hidden="true">K↑</span><span><strong>내 풀이를 GitHub에 저장하기</strong><small>K-BigData Hub 설치 및 사용 방법</small></span><span class="kh-shortcut-arrow" aria-hidden="true">→</span></a>';
   if(id==='interview')return '<p id="interview-stats" class="interview-stats" aria-live="polite"></p>';
   if(id==='project-guide')return '<div class="guide-actions"><a class="button button-primary" href="#process">주제 선정 시작하기 <span aria-hidden="true">↓</span></a><a class="button button-secondary" href="https://portfolio.k-bigdata.kr/">선배 작품 살펴보기 <span aria-hidden="true">↗</span></a></div>';
@@ -48,7 +49,7 @@ export function renderPageIntro(page,id){
   if(!page.eyebrow)return '';
   const headingId=page.headingId||'portal-intro-title-'+id;
   const title=id==='project-guide'?'기술보다 <em>문제에서 시작하세요</em>':esc(page.title);
-  const introId=['practical','industrial-written','engineer-written'].includes(id)?' id="study-intro"':'';
+  const introId=['practical','practical-rounds','industrial-written','engineer-written'].includes(id)?' id="study-intro"':'';
   return focusable(`<section${introId} class="container portal-page-intro${page.quiz?' portal-page-intro--quiz':''}" aria-labelledby="${esc(headingId)}">
   <a class="portal-page-back" href="index.html">← 포털 홈</a>
   <p class="portal-page-eyebrow">${esc(page.eyebrow)}</p>
