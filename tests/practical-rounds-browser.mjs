@@ -4,7 +4,7 @@ import {approvedStudent} from "./fixtures/approved-student.mjs";
 import {mkdirSync} from "node:fs";
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:["--no-sandbox"]});
 mkdirSync("ui-screenshots/practical-rounds",{recursive:true});
-const measure=async(page,selectors)=>Object.fromEntries(await Promise.all(Object.entries(selectors).map(async ([role,selector])=>[role,await page.locator(selector).first().evaluate(el=>{const c=getComputedStyle(el);return Object.fromEntries(["fontFamily","fontSize","fontWeight","lineHeight","color","backgroundColor","borderColor","borderRadius","minHeight","padding"].map(k=>[k,c[k]]));})])));
+const measure=async(page,selectors)=>{await page.mouse.move(0,0);await page.evaluate(()=>document.activeElement?.blur());await page.waitForTimeout(220);return Object.fromEntries(await Promise.all(Object.entries(selectors).map(async ([role,selector])=>[role,await page.locator(selector).first().evaluate(el=>{const c=getComputedStyle(el);return Object.fromEntries(["fontFamily","fontSize","fontWeight","lineHeight","color","backgroundColor","borderColor","borderRadius","minHeight","padding"].map(k=>[k,c[k]]));})])));};
 const listSelectors={nav:".written-common-nav [data-view=bank]",heading:".qb-heading",filters:".qb-controls",row:".qb-list li button",search:".qb-search input"};
 const detailSelectors={list:".quiz-nav-list",jump:".quiz-nav-jump",heading:".quiz-title",hint:".quiz-solve-action--hint",next:".study-nav button:last-child"};
 const synthetic=Array.from({length:20},(_,i)=>({number:i+1,hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
@@ -26,7 +26,8 @@ try{
    }});
   },{synthetic});
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
-  const base="http://127.0.0.1:8765/practical-rounds.html";
+  const origin=process.env.PORTAL_BASE_URL||"http://127.0.0.1:8765";
+  const base=origin+"/practical-rounds.html";
   await page.goto(base,{waitUntil:"domcontentloaded"});
   await page.locator(".question-browser .qb-list li button").first().waitFor({state:"visible",timeout:20000});
   assert.equal(await page.locator(".qb-list [role=status]").textContent(),"20문제");
@@ -77,7 +78,7 @@ try{
   assert.equal(errors.length,0,errors.join(";"));
   const example=Array.from({length:3},(_,i)=>({id:"ENG-W-2025-R1-Q00"+(i+1),examType:"engineer",year:2025,round:1,roundLabel:"1회",number:i+1,sourceType:"provided",sourceVerified:true,answerVerified:true,visuals:[],subject:"소프트웨어 설계",question:"화면 검증용 예시 문항",options:["가","나","다","라"],answer:1,hint:"예시 힌트",explanation:"예시 해설"}));
   await ctx.route("**/js/written-exam-data.mjs?v=*",r=>r.fulfill({contentType:"application/javascript",body:"export const loadWrittenExamQuestions=async()=>"+JSON.stringify(example)+";export const loadWrittenDetails=async()=>"+JSON.stringify(example)+";"}));
-  await page.goto("http://127.0.0.1:8765/engineer-written.html",{waitUntil:"domcontentloaded"});
+  await page.goto(origin+"/engineer-written.html",{waitUntil:"domcontentloaded"});
   await page.locator(".qb-list li button").first().waitFor({state:"visible",timeout:20000});
   assert.deepEqual(listStyles,await measure(page,listSelectors),"written bank list visual contract "+width);
   await page.screenshot({path:"ui-screenshots/practical-rounds/reference-list-"+width+".png"});
