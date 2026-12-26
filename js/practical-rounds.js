@@ -1,106 +1,80 @@
 import {quizNavigation,quizHeading,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
-const root=document.querySelector("#private-round-root");
+import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
+const root=document.querySelector("#bank-content"), nav=document.querySelector("#practical-rounds-nav");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const btn=(label,action,kind="secondary",extra="")=>'<button type="button" class="button button-'+kind+'" data-round-action="'+action+'" '+extra+'>'+esc(label)+'</button>';
-let rounds=[],round=null,questions=[],mode=null,index=0,answers={},results={},busy=false,attemptId=null,deadline=0,timer=null,request=0,expiredAutoSubmitted=false;
-const title=r=>r.exam_year+"년 "+r.round_number+"회";
-const message=msg=>{const status=root.querySelector("#round-status");if(status)status.textContent=msg;};
-const rpc=async(name,args={})=>{
- const db=window.portalSupabaseClient;
- if(!db||typeof db.rpc!=="function")throw Error("DB unavailable");
- const {data,error}=await db.rpc(name,args);
- if(error)throw error;
- return data;
-};
+const button=(label,action,attrs="",kind="secondary")=>'<button type="button" class="button button-'+kind+'" data-round-action="'+action+'" '+attrs+'>'+esc(label)+'</button>';
+const key=(y,r,n)=>'IND-P-'+y+'-R'+r+'-Q'+String(n).padStart(3,'0');
+const title=q=>q.year+"년 "+q.round+"회";
+const label=q=>title(q)+" "+q.number+"번";
+const stem=q=>q.parts.find(p=>p.type==="text")?.lines.join(" ")||"";
+const subjects=q=>q.parts.flatMap(p=>p.type==="text"?p.lines:[]).find(s=>["C","JAVA","PYTHON","SQL"].includes(s))||"필답형";
+let rounds=[],bank=[],records=new Map(),browser,view="bank",mode=null,queue=[],index=0,answers={},results={},busy=false,attemptId=null,deadline=0,timer=null,expiredAutoSubmitted=false;
+const curr=()=>queue[index];
+const msg=t=>{const el=root.querySelector("#round-status");if(el)el.textContent=t;};
+async function rpc(name,args={}){const {data,error}=await window.portalSupabaseClient.rpc(name,args);if(error)throw error;return data;}
 function clearTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
-function clearState(){clearTimer();round=null;questions=[];mode=null;index=0;answers={};results={};attemptId=null;deadline=0;expiredAutoSubmitted=false;}
-function errorView(){clearState();root.innerHTML='<section class="round-card"><h2>실기 학습 자료</h2><p>이용 권한을 확인할 수 없거나 자료를 불러오지 못했습니다.</p>'+btn("다시 시도","reload")+'</section>';}
-async function loadList(){
- const seq=++request;clearState();root.innerHTML='<p role="status">회차를 불러오고 있습니다.</p>';
- try{
-  const data=await rpc("portal_practice_round_list");
-  if(seq!==request)return;
-  if(!Array.isArray(data))throw Error("Invalid list");
-  rounds=data;renderList();
- }catch{if(seq===request)errorView();}
-}
-function renderList(){
- root.innerHTML='<div class="round-list">'+(rounds.length?rounds.map((r,i)=>'<article class="round-card"><h2>'+esc(title(r))+'</h2><p>정보처리산업기사 실기 · '+esc(r.question_count)+'문항 · 풀이 '+esc(r.solved_count??0)+'문항</p><div class="round-buttons">'+btn("회차별 학습","study","primary",'data-i="'+i+'"')+btn("실전 모의고사","mock","secondary",'data-i="'+i+'"')+'</div></article>').join(""):'<article class="round-card"><p>등록된 회차가 없습니다.</p></article>')+'</div><p class="round-status">복원 자료의 문제와 제공 정답을 기준으로 학습합니다.</p>';
-}
-async function startRound(i,newMode){
- if(!rounds[i])return;
- const seq=++request;clearState();round=rounds[i];mode=newMode;
- root.innerHTML='<p role="status">문제지를 불러오고 있습니다.</p>';
- try{
-  const data=await rpc("portal_practice_round_questions",{p_year:round.exam_year,p_round:round.round_number});
-  if(seq!==request)return;
-  if(!Array.isArray(data)||data.length!==20||data.some((q,i)=>q.number!==i+1||!Array.isArray(q.parts)))throw Error("Invalid question set");
-  questions=data;attemptId=crypto.randomUUID();
-  if(mode==="mock"){deadline=Date.now()+150*60*1000;renderQuestion();timer=setInterval(updateTimer,1000);}
-  else renderStudyList();
- }catch{if(seq===request)errorView();}
-}
-function renderStudyList(){
- root.innerHTML='<section class="round-card"><h2>'+esc(title(round))+' · 회차별 학습</h2><p>원하는 문제 번호를 선택하세요.</p><div class="round-questions">'+questions.map((q,i)=>btn(q.number+"번"+(results[q.number]?" ✓":""),"pick",results[q.number]?"primary":"secondary",'data-i="'+i+'"')).join("")+'</div>'+btn("회차 목록","back")+'</section>';
-}
-function renderParts(parts){
- return parts.map(p=>{
-  if(p.type==="code"&&Array.isArray(p.lines))return '<pre class="round-code"><code>'+esc(p.lines.join("\n"))+'</code></pre>';
-  if(p.type==="table"&&Array.isArray(p.rows))return '<div class="round-table-wrap" tabindex="0" role="region" aria-label="문제 표"><table class="round-table"><tbody>'+p.rows.map((r,i)=>'<tr>'+r.map(c=>i===0&&p.rows.length>1?'<th scope="col">'+esc(c)+'</th>':'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
-  if(p.type==="text"&&Array.isArray(p.lines))return '<div class="round-text">'+esc(p.lines.join("\n"))+'</div>';
-  throw Error("Invalid question part");
- }).join("");
-}
-function remember(){const field=root.querySelector("#round-answer");if(field&&questions[index])answers[questions[index].number]=field.value;}
-function updateTimer(){if(!deadline)return;const t=root.querySelector("#round-timer");const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(t)t.textContent=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,"0")).join(":");if(!left){clearTimer();if(mode==="mock"&&!busy&&!expiredAutoSubmitted){expiredAutoSubmitted=true;remember();void submit(true);}}}
-function renderQuestion(){
- const q=questions[index];if(!q)return;const result=results[q.number];
- const time=mode==="mock"?'<p class="round-time" role="status">남은 시간 <span id="round-timer"></span></p>':'';
- root.innerHTML='<article class="round-card round-detail">'+quizNavigation({count:q.number+" / "+questions.length,listAction:"round-list",jumpAction:"round-jump"})+
- quizHeading({title:title(round)+" · "+q.number+"번",badges:["정보처리산업기사","실기"]})+time+renderParts(q.parts)+
- '<form class="quiz-answer" id="round-answer-form"><label for="round-answer">내가 생각한 정답</label><textarea id="round-answer" maxlength="10000" '+(busy?'disabled':'')+'>'+esc(answers[q.number]??"")+'</textarea>'+
- (mode==="study"?btn("정답 확인","submit","primary"):'<p class="round-status">제출 전에는 정답이 표시되지 않습니다.</p>')+
+function resetSolve(){clearTimer();mode=null;queue=[];index=0;answers={};results={};attemptId=null;deadline=0;expiredAutoSubmitted=false;root.classList.remove("study-split");document.body.classList.remove("is-solving");}
+function updateNav(){for(const b of nav.querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",String(b.dataset.view===view));}
+async function refreshProgress(){const data=await rpc("portal_practice_round_progress");if(!Array.isArray(data))throw Error("Invalid records");records=new Map(data.map(x=>[key(x.exam_year,x.round_number,x.number),x]));browser?.refresh();}
+function selectView(v){if(busy)return;if(mode==="mock"&&!confirm("실전 모의고사를 종료할까요?"))return;resetSolve();view=v;updateNav();const url=new URL(location.href);url.searchParams.delete("id");history.replaceState(history.state,"",url);if(v==="bank"){root.replaceChildren();browser.show(false);}else{document.querySelector(".question-browser").hidden=true;document.querySelector("main").classList.remove("qb-browsing");({random:renderRandom,mock:renderMock,wrong:renderWrong,progress:renderProgress}[v])();window.scrollTo({top:0});}}
+function progressFor(q){const r=records.get(q.id);return r?{kind:"done",text:"풀이 "+r.attempts+"회 · "+(r.latest_match?"최근 일치":"최근 불일치")+" · "+String(r.latest_at||"").slice(0,10)}:{kind:"unseen",text:"미풀이"};}
+function renderRandom(){root.innerHTML='<section class="bank-empty"><h2>랜덤 실기 풀이</h2><div class="bank-filter-grid"><label>시험 회차<select id="random-round"><option value="">전체</option>'+rounds.map(r=>'<option value="'+r.exam_year+'-'+r.round_number+'">'+r.exam_year+'년 '+r.round_number+'회</option>').join("")+'</select></label><label>문제 수<select id="random-count"><option>5</option><option>10</option><option>20</option></select></label></div>'+button("랜덤 연습 시작","random","","primary")+'</section>';}
+function renderMock(){root.innerHTML='<section class="written-dashboard"><h2>실전 모의고사</h2><div class="written-kpis"><article><small>전체 문항</small><strong>20문항</strong></article><article><small>시험시간</small><strong>150분</strong></article><article><small>채점 기준</small><strong>제공 정답 비교</strong><p>공식 부분점수는 직접 확인</p></article></div><div class="written-round-list">'+rounds.map((r,i)=>'<article class="written-round"><h3>'+r.exam_year+'년 '+r.round_number+'회</h3><p>20문항 · 150분</p>'+button("실전 모의고사 시작","mock",'data-i="'+i+'"',"primary")+'</article>').join("")+'</div></section>';}
+const unresolved=()=>bank.filter(q=>records.has(q.id)&&!records.get(q.id).latest_match);
+function renderWrong(){const wrong=unresolved(),recovered=bank.filter(q=>records.get(q.id)?.latest_match&&records.get(q.id)?.wrong>0);root.innerHTML='<section class="wrong-dashboard"><header class="wrong-heading"><div><h2>오답노트</h2><p>정답과 불일치한 문제를 다시 학습하세요.</p></div></header><div class="written-kpis"><article><small>미해결 오답</small><strong>'+wrong.length+'문항</strong></article><article><small>복습 후 일치</small><strong>'+recovered.length+'문항</strong></article></div><section class="wrong-list-panel"><h3>오답 문제 목록</h3>'+(wrong.length?button("오답 다시 풀기","wrong-all","","primary"):'<p>미해결 오답이 없습니다.</p>')+'<div class="wrong-items">'+wrong.map(q=>'<article class="wrong-item"><header><span class="wrong-number">'+q.number+'</span><div class="wrong-item-meta"><strong>'+esc(title(q))+'</strong><small>'+esc(subjects(q))+'</small></div><span class="wrong-badge">미해결</span></header><p class="wrong-stem">'+esc(stem(q).slice(0,130))+'</p><div class="wrong-item-footer"><span>불일치 '+records.get(q.id).wrong+'회</span>'+button("다시 풀기 →","wrong-one",'data-id="'+q.id+'"')+'</div></article>').join("")+'</div></section></section>';}
+function renderProgress(){const solved=bank.filter(q=>records.has(q.id)),right=solved.filter(q=>records.get(q.id).latest_match);root.innerHTML='<section class="written-dashboard written-overview"><h2>학습현황</h2><div class="written-kpis"><article><small>전체 문항</small><strong>'+bank.length+'문항</strong></article><article><small>풀이 완료</small><strong>'+solved.length+'문항</strong></article><article><small>최근 정답 일치</small><strong>'+right.length+'문항</strong></article><article><small>미해결 불일치</small><strong>'+unresolved().length+'문항</strong></article></div><h3>회차별 학습 진행</h3><div class="written-round-list">'+rounds.map(r=>{const count=solved.filter(q=>q.year===r.exam_year&&q.round===r.round_number).length;return '<article class="written-round"><h3>'+r.exam_year+'년 '+r.round_number+'회</h3><p>'+count+' / 20문항</p><progress value="'+count+'" max="20" aria-label="풀이 진도"></progress></article>';}).join("")+'</div></section>';}
+function shuffle(items){items=[...items];for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items;}
+function begin(q,items,newMode="study"){if(!q)return;resetSolve();mode=newMode;queue=items;index=queue.indexOf(q);attemptId=crypto.randomUUID();document.body.classList.add("is-solving");document.querySelector(".question-browser").hidden=true;document.querySelector("main").classList.remove("qb-browsing");if(newMode==="study")browser.enterDetail(q.id,queue,view);if(newMode==="mock"){deadline=Date.now()+150*60*1000;timer=setInterval(updateTimer,1000);}renderQuestion();}
+function renderParts(parts){return parts.map(p=>{
+ if(p.type==="code"&&Array.isArray(p.lines))return '<div class="code-scroll round-code" tabindex="0" role="region" aria-label="문제 코드"><pre><code>'+esc(p.lines.join("\n"))+'</code></pre></div>';
+ if(p.type==="table"&&Array.isArray(p.rows))return '<div class="round-table-wrap" tabindex="0" role="region" aria-label="문제 표"><table class="round-table"><tbody>'+p.rows.map((row,i)=>'<tr>'+row.map(c=>i===0&&p.rows.length>1?'<th scope="col">'+esc(c)+'</th>':'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+ if(p.type==="text"&&Array.isArray(p.lines))return '<p class="solve-question round-text">'+esc(p.lines.join("\n"))+'</p>';throw Error("Invalid part");
+}).join("");}
+function remember(){const el=root.querySelector("#round-answer");if(el&&curr())answers[curr().id]=el.value;}
+function updateTimer(){if(!deadline)return;const t=root.querySelector("#round-timer"),left=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(t)t.textContent=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,"0")).join(":");if(!left){clearTimer();if(mode==="mock"&&!busy&&!expiredAutoSubmitted){expiredAutoSubmitted=true;remember();void submit(true);}}}
+function renderQuestion(){const q=curr(),result=results[q.id];if(mode!=="mock"){const url=new URL(location.href);url.searchParams.set("id",q.id);history.replaceState(history.state,"",url);}
+ root.classList.add("study-split");
+ root.innerHTML='<article class="bank-solve round-detail">'+quizNavigation({count:(index+1)+" / "+queue.length,listAction:"round-list",jumpAction:"round-jump"})+
+ quizHeading({title:"정보처리산업기사 "+label(q),titleId:"solve-title",badges:["실기",subjects(q),title(q)]})+
+ (mode==="mock"?'<p class="round-time">남은 시간 <span id="round-timer"></span></p>':'')+renderParts(q.parts)+
+ '<form id="answer-form" class="quiz-answer"><label for="round-answer">내가 생각한 정답</label><textarea id="round-answer" maxlength="10000" placeholder="정답을 입력하세요.">'+esc(answers[q.id]??"")+'</textarea>'+
+ (mode==="study"?'<div class="quiz-solve-actions" role="group" aria-label="문제 풀이 도움말"><button type="button" class="quiz-solve-action quiz-solve-action--hint" data-round-action="hint" aria-controls="solve-hint" aria-expanded="false">힌트 보기</button><button type="submit" class="study-open quiz-solve-action quiz-solve-action--answer" id="submit-answer">정답·해설 보기</button></div>':'')+
  '<p id="round-status" class="round-status" role="status"></p></form>'+
- (result?quizFeedback({label:result.matches?"정답 일치":"정답 비교 필요",kind:result.matches?"correct":"neutral"})+'<p class="round-answer-text"><strong>제공 정답:</strong> '+esc(result.answer)+'</p><p class="round-status">표기 차이와 부분점수는 직접 비교하세요.</p>':'')+
- '<div class="round-buttons">'+btn("이전 문제","prev","secondary",index===0?"disabled":"")+btn("다음 문제","next","primary",index===questions.length-1?"disabled":"")+(mode==="mock"?btn("전체 제출","submit","primary"):"")+'</div>'+
- (mode==="mock"?'<div class="round-questions" aria-label="문항 이동">'+questions.map((x,i)=>btn(x.number+"번","pick",i===index?"primary":"secondary",'data-i="'+i+'"')).join("")+'</div>':'')+'</article>';
+ (mode==="study"?'<section id="solve-hint" class="quiz-solve-panel" hidden><h3>힌트</h3><p>'+esc(q.hint||"문제에서 주어진 개념과 조건을 순서대로 정리해 보세요.")+'</p></section>':'')+
+ (result?'<div id="answer-result">'+quizFeedback({label:result.matches?"정답 일치":"정답 비교 필요",kind:result.matches?"correct":"neutral"})+'<section class="quiz-solve-panel"><h3>정답</h3><p class="round-answer-text">'+esc(result.answer)+'</p><p class="round-status">제공 정답과 문자열 비교 결과입니다. 표기 차이·부분점수는 직접 확인하세요.</p></section></div>':'')+
+ '<nav class="study-nav">'+button("이전 문제","prev",index===0?"disabled":"")+button(index===queue.length-1&&mode==="study"?"학습 완료":"다음 문제","next",index===queue.length-1&&mode==="mock"?"disabled":"","primary")+'</nav>'+
+ (mode==="mock"?'<div class="written-question-numbers round-questions">'+queue.map((x,i)=>button(x.number+"번","pick",'data-i="'+i+'" aria-pressed="'+(index===i)+'" data-answered="'+Boolean(answers[x.id]?.trim())+'"')).join("")+'</div>'+button("전체 제출","submit","","primary"):'')+'</article>';
+ if(mode==="study"){const side=document.createElement("aside");side.className="study-side-list";side.innerHTML='<h2>문제 목록</h2><p>풀이 '+queue.filter(x=>records.has(x.id)).length+' / '+queue.length+'문항</p><progress value="'+queue.filter(x=>records.has(x.id)).length+'" max="'+queue.length+'"></progress><div role="list">'+queue.map((x,i)=>'<button type="button" data-round-action="pick" data-i="'+i+'" '+(i===index?'aria-current="true"':'')+'>'+esc(label(x))+' '+(records.has(x.id)?'✓':'')+'</button>').join("")+'</div>';root.prepend(side);}
  if(mode==="mock")updateTimer();
 }
-async function submit(auto=false){
- if(busy||!round||!mode)return;remember();
- const q=questions[index];if(mode==="study"&&!String(answers[q.number]??"").trim()){message("답안을 입력해 주세요.");return;}
- const payload=mode==="mock"?Object.fromEntries(questions.map(x=>[x.number,answers[x.number]??""])):{[q.number]:answers[q.number]};
+async function submit(auto=false){if(busy||!curr()||!mode)return;remember();const q=curr();if(mode==="study"&&!String(answers[q.id]??"").trim()){msg("답안을 입력해 주세요.");return;}
+ const payload=mode==="mock"?Object.fromEntries(queue.map(x=>[x.number,answers[x.id]??""])):{[q.number]:answers[q.id]};
  if(mode==="mock"&&!auto&&Object.values(payload).some(v=>!v.trim())&&!confirm("공란이 있습니다. 현재 답안으로 제출할까요?"))return;
- busy=true;const seq=request;const token=attemptId;
- root.querySelectorAll("button,textarea").forEach(e=>e.disabled=true);
- message("채점 중입니다.");
- try{
-  const r=await rpc("portal_practice_round_submit",{p_year:round.exam_year,p_round:round.round_number,p_mode:mode,p_attempt_id:token,p_answers:payload});
-  if(seq!==request)return;
-  if(!r||!Array.isArray(r.items)||r.items.length!==(mode==="mock"?20:1))throw Error("Invalid result");
-  for(const item of r.items)results[item.number]=item;
-  attemptId=crypto.randomUUID();
-  if(mode==="mock"){clearTimer();renderResult(r);}
-  else{busy=false;renderQuestion();}
- }catch{if(seq===request){busy=false;renderQuestion();message("제출하지 못했습니다. 같은 답안으로 다시 시도해 주세요.");}}
- finally{busy=false;}
+ busy=true;root.querySelectorAll("button,textarea").forEach(e=>e.disabled=true);msg("채점 중입니다.");
+ try{const r=await rpc("portal_practice_round_submit",{p_year:q.year,p_round:q.round,p_mode:mode,p_attempt_id:attemptId,p_answers:payload});if(!r||!Array.isArray(r.items)||r.items.length!==(mode==="mock"?20:1))throw Error("Invalid result");
+ for(const item of r.items)results[key(q.year,q.round,item.number)]=item;
+ attemptId=crypto.randomUUID();await refreshProgress().catch(()=>{});busy=false;if(mode==="mock"){clearTimer();renderResult(r);}else renderQuestion();
+ }catch{busy=false;renderQuestion();msg("제출하지 못했습니다. 같은 답안으로 다시 시도해 주세요.");}
 }
-function renderResult(r){
- mode="result";
- root.innerHTML='<section class="round-card"><h2>'+esc(title(round))+' · 실전 결과</h2><p><strong>제공 정답과 일치: '+esc(r.matched)+' / '+esc(r.total)+'</strong></p><p class="round-status">공식 점수가 아닌 문자열 비교 결과입니다. 동의어·부분점수는 직접 검토하세요.</p><div class="round-review">'+r.items.map(x=>'<details><summary>'+esc(x.number)+'번 · '+(x.matches?"정답 일치":"직접 확인")+'</summary><p class="round-answer-text"><strong>제출 답안:</strong> '+esc(x.submitted)+'</p><p class="round-answer-text"><strong>제공 정답:</strong> '+esc(x.answer)+'</p>'+renderParts(questions[x.number-1].parts)+'</details>').join("")+'</div><div class="round-buttons">'+btn("회차 목록","back","primary")+'</div></section>';
-}
+function renderResult(r){mode="result";root.classList.remove("study-split");root.innerHTML='<section class="written-dashboard"><h2>'+esc(title(queue[0]))+' · 실전 결과</h2><div class="written-kpis"><article><small>제공 정답과 일치</small><strong>'+r.matched+' / '+r.total+'</strong></article></div><p>공식 점수가 아닌 문자열 비교 결과입니다.</p><div class="round-review">'+r.items.map(x=>'<details class="written-round"><summary>'+x.number+'번 · '+(x.matches?"정답 일치":"직접 확인")+'</summary><p class="round-answer-text"><strong>제출 답안:</strong> '+esc(x.submitted)+'</p><p class="round-answer-text"><strong>제공 정답:</strong> '+esc(x.answer)+'</p>'+renderParts(queue[x.number-1].parts)+'</details>').join("")+'</div>'+button("문제 목록","back","","primary")+'</section>';}
+function move(target){remember();if(target>=queue.length){selectView(view);return;}if(target<0)return;index=target;if(mode==="study"){attemptId=crypto.randomUUID();browser.enterDetail(curr().id,queue,view);}renderQuestion();document.querySelector("#solve-title")?.focus({preventScroll:true});window.scrollTo({top:0});}
 root.addEventListener("submit",e=>{e.preventDefault();if(mode==="study")void submit();});
-root.addEventListener("click",e=>{
- const shared=e.target.closest("[data-action]");
- if(shared?.dataset.action==="round-jump"){scrollToQuizAnswer(root);return;}
- if(shared?.dataset.action==="round-list"){if(busy)return;if(mode==="mock"&&!confirm("실전 모의고사를 종료하고 회차 목록으로 돌아갈까요?"))return;if(mode==="study")renderStudyList();else void loadList();return;}
- const b=e.target.closest("[data-round-action]");if(!b||busy)return;
- const a=b.dataset.roundAction;
- if(a==="reload"||a==="back")void loadList();
- if(a==="study"||a==="mock")void startRound(Number(b.dataset.i),a);
- if(a==="pick"||a==="prev"||a==="next"){remember();index=a==="pick"?Number(b.dataset.i):index+(a==="prev"?-1:1);if(mode==="study")attemptId=crypto.randomUUID();renderQuestion();root.scrollIntoView({block:"start"});}
- if(a==="submit")void submit();
+root.addEventListener("click",e=>{const shared=e.target.closest("[data-action]")?.dataset.action;if(shared==="round-jump"){scrollToQuizAnswer(root);return;}if(shared==="round-list"){if(view==="bank"&&mode==="study")browser.returnToList();else selectView(view);return;}const b=e.target.closest("[data-round-action]");if(!b||busy)return;const a=b.dataset.roundAction;
+ if(a==="hint"){const h=root.querySelector("#solve-hint");h.hidden=!h.hidden;b.textContent=h.hidden?"힌트 보기":"힌트 닫기";b.setAttribute("aria-expanded",String(!h.hidden));}
+ if(a==="prev")move(index-1);if(a==="next")move(index+1);if(a==="pick")move(Number(b.dataset.i));if(a==="submit")void submit();if(a==="back")selectView("bank");if(a==="reload")location.reload();
+ if(a==="mock"){const r=rounds[Number(b.dataset.i)],items=bank.filter(q=>q.year===r.exam_year&&q.round===r.round_number);begin(items[0],items,"mock");}
+ if(a==="random"){const filter=root.querySelector("#random-round").value,items=shuffle(bank.filter(q=>!filter||q.year+"-"+q.round===filter)).slice(0,Number(root.querySelector("#random-count").value));begin(items[0],items);}
+ if(a==="wrong-all"||a==="wrong-one"){const items=unresolved();begin(a==="wrong-all"?items[0]:items.find(q=>q.id===b.dataset.id),items);}
 });
-window.addEventListener("pagehide",()=>{++request;clearState();rounds=[];root.replaceChildren();});
-window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
-void loadList();
+nav.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b&&browser)selectView(b.dataset.view);});
+window.addEventListener("pagehide",()=>{clearTimer();bank=[];queue=[];records.clear();root.replaceChildren();document.querySelector(".question-browser")?.replaceChildren();});
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
+async function init(){
+ const requested=new URLSearchParams(location.search).get("id");
+ rounds=await rpc("portal_practice_round_list");if(!Array.isArray(rounds))throw Error("Invalid rounds");
+ const sets=await Promise.all(rounds.map(async r=>{const data=await rpc("portal_practice_round_questions",{p_year:r.exam_year,p_round:r.round_number});if(!Array.isArray(data)||data.length!==20||data.some((q,i)=>q.number!==i+1||!Array.isArray(q.parts)))throw Error("Invalid questions");return data.map(q=>({...q,year:r.exam_year,round:r.round_number,id:key(r.exam_year,r.round_number,q.number)}));}));bank=sets.flat();await refreshProgress();
+ browser=createQuestionBrowser({title:"전체 문제",questions:bank,navigation:{canNavigate:()=>mode!=="mock"&&!busy,onReturn:()=>selectView("bank"),onForward:(q,items)=>{view="bank";updateNav();begin(q,items);}},category:q=>String(q.year),categoryLabel:y=>y+"년",secondaryFilter:{label:"시험 회차",categoryLabel:"출제연도",options:rounds.map(r=>({value:r.exam_year+"-"+r.round_number,label:r.exam_year+"년 "+r.round_number+"회"})),matches:(q,k)=>q.year+"-"+q.round===k},additionalFilter:{label:"문제 유형",options:[...new Set(bank.map(subjects))].map(s=>({value:s,label:s})),matches:(q,s)=>subjects(q)===s},describe:q=>q.number+"번 · "+stem(q).slice(0,85),searchText:q=>[q.id,label(q),subjects(q),...q.parts.flatMap(p=>p.lines||p.rows?.flat()||[])].join(" "),metaText:q=>label(q)+" · "+subjects(q),progressFor,openQuestion:(q,items)=>begin(q,items)});
+ document.querySelector(".question-browser").before(document.querySelector(".practical-modes"),nav);
+ const q=bank.find(q=>q.id===requested);if(q){updateNav();begin(q,bank);}else selectView("bank");
+}
+init().catch(()=>{root.innerHTML='<div class="bank-empty"><h2>자료를 불러오지 못했습니다.</h2><p>학습 권한을 확인하거나 다시 시도해 주세요.</p>'+button("다시 시도","reload")+'</div>';});

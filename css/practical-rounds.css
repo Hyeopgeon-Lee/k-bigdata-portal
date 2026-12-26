@@ -24,3 +24,13 @@
 .private-round-content .round-review details{padding:12px;border:1px solid #dce5ef;border-radius:10px;background:#fff}
 .private-round-content .round-review summary{cursor:pointer;font-weight:700}
 @media(max-width:760px){.practical-modes,.private-round-page .private-round-content{width:calc(100% - 24px)}.practical-modes .button{font-size:14px;min-height:44px}.private-round-content .round-card{padding:14px}.private-round-content .round-buttons>.button{flex:1 1 120px}}
+.private-round-content .bank-solve .round-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.private-round-content .bank-solve .round-code{padding:0;background:transparent;border:0}
+.private-round-content .bank-solve .round-code pre{margin:0}
+.private-round-content .round-detail textarea{display:block;min-height:112px}
+.private-round-page .quiz-actions:empty{display:none}
+.private-round-page.is-solving #practical-rounds-nav{display:none!important}
+.private-round-page .round-answer-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.private-round-page main.qb-browsing > .practical-modes{display:grid!important}
+.private-round-page main.qb-browsing > #practical-rounds-nav{display:grid!important}
+.private-round-page main > .practical-modes{margin-inline:auto}
