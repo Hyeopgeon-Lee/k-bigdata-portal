@@ -1,3 +1,4 @@
+import {formatRoundText} from "./practical-round-text.mjs?v=20261227-rounds-5";
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
 import {reviewControls} from "./study-review.js?v=20261201-cleanup-2";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
@@ -29,7 +30,7 @@ function begin(q,items,newMode="study"){if(!q)return;resetSolve();mode=newMode;q
 function renderParts(parts){return parts.map(p=>{
  if(p.type==="code"&&Array.isArray(p.lines))return '<div class="code-scroll round-code" tabindex="0" role="region" aria-label="문제 코드"><pre><code>'+esc(p.lines.join("\n"))+'</code></pre></div>';
  if(p.type==="table"&&Array.isArray(p.rows))return '<div class="round-table-wrap" tabindex="0" role="region" aria-label="문제 표"><table class="round-table"><tbody>'+p.rows.map((row,i)=>'<tr>'+row.map(c=>i===0&&p.rows.length>1?'<th scope="col">'+esc(c)+'</th>':'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
- if(p.type==="text"&&Array.isArray(p.lines))return '<p class="solve-question round-text">'+esc(p.lines.join("\n"))+'</p>';throw Error("Invalid part");
+ if(p.type==="text"&&Array.isArray(p.lines))return formatRoundText(p.lines).map(g=>g.kind==="output"?'<div class="code-scroll round-code" tabindex="0" role="region" aria-label="문제 실행 화면"><pre class="round-output">'+esc(g.text)+'</pre></div>':'<p class="solve-question round-text round-text--'+g.kind+'">'+esc(g.text)+'</p>').join("");throw Error("Invalid part");
 }).join("");}
 function remember(){const el=root.querySelector("#round-answer");if(el&&curr())answers[curr().id]=el.value;}
 function updateTimer(){if(!deadline)return;const t=root.querySelector("#round-timer"),left=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(t)t.textContent=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,"0")).join(":");if(!left){clearTimer();if(mode==="mock"&&!busy&&!expiredAutoSubmitted){expiredAutoSubmitted=true;remember();void submit(true);}}}

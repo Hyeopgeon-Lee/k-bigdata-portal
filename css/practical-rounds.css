@@ -31,3 +31,12 @@
 .private-round-page .quiz-actions:empty{display:none}
 .private-round-page .round-answer-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .private-round-page main.qb-browsing > #practical-rounds-nav{display:grid!important}
+
+/* Source line wrapping is reflowed only for prose; visual groups preserve the source order. */
+.private-round-page .private-round-content .bank-solve .round-text{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.8;margin:0 0 12px}
+.private-round-page .private-round-content .bank-solve .round-text--stem{font-weight:650;margin-bottom:18px}
+.private-round-page .private-round-content .bank-solve .round-text--item{padding-inline-start:1em;text-indent:-1em;margin:0 0 9px}
+.private-round-page .private-round-content .bank-solve .round-text--heading{font-weight:650;margin:16px 0 8px}
+.private-round-page .private-round-content .bank-solve .round-text--heading + .round-code,
+.private-round-page .private-round-content .bank-solve .round-text--heading + .round-table-wrap{margin-top:6px}
+.private-round-page .private-round-content .round-code .round-output{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;max-width:100%;font-family:monospace}
