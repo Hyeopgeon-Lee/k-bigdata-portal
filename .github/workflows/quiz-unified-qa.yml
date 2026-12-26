@@ -9,6 +9,10 @@ on:
       - "js/coding.js"
       - "ncp.html"
       - "practical.html"
+      - "practical-rounds.html"
+      - "js/practical-rounds.js"
+      - "css/practical-rounds.css"
+      - "tests/practical-rounds-browser.mjs"
       - "coding.html"
       - "tests/quiz-unified.test.mjs"
       - "tests/quiz-unified-browser.mjs"
@@ -50,6 +54,10 @@ on:
       - "js/coding.js"
       - "ncp.html"
       - "practical.html"
+      - "practical-rounds.html"
+      - "js/practical-rounds.js"
+      - "css/practical-rounds.css"
+      - "tests/practical-rounds-browser.mjs"
       - "coding.html"
       - "tests/quiz-unified.test.mjs"
       - "tests/quiz-unified-browser.mjs"
@@ -116,6 +124,7 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/quiz-unified.log 2>&1 &
           node tests/quiz-unified-browser.mjs
+          node tests/practical-rounds-browser.mjs
       - name: Compare all seven learning services against industrial written
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/portal-learning-design.log 2>&1 &
@@ -127,5 +136,6 @@ jobs:
           name: unified-quiz-mobile-desktop
           path: |
             ui-screenshots/quiz-unified
+            ui-screenshots/practical-rounds
             ui-screenshots/portal-learning-design
           if-no-files-found: ignore

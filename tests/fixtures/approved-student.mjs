@@ -141,6 +141,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        }
       }
 
+      if(name==="portal_practice_round_list")return {data:[{exam_year:2099,round_number:1,question_count:20,solved_count:0}],error:null};
       if(name==="portal_major_quiz_progress"){const rows=(database().major_quiz_attempts||[]).filter(r=>!r.subject||r.subject===args.p_subject);const m=new Map();for(const a of rows)m.set(a.question_id,a);return {data:[...m.values()],error:null};}
       if(name==="portal_major_quiz_submit"){
        const d=database(),rows=d.major_quiz_attempts||[],correct_index=springKeys[args.p_question_id];
