@@ -40,3 +40,10 @@
 .private-round-page .private-round-content .bank-solve .round-text--heading + .round-code,
 .private-round-page .private-round-content .bank-solve .round-text--heading + .round-table-wrap{margin-top:6px}
 .private-round-page .private-round-content .round-code .round-output{white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;max-width:100%;font-family:monospace}
+@media(max-width:767px){
+  /* Soft-wrap long lines, preserving the original whitespace and indentation. */
+  .private-round-page .private-round-content .round-code pre{
+    min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
+  }
+  .private-round-page .private-round-content .round-code .round-output{word-break:keep-all}
+}
