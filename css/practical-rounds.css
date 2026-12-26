@@ -39,4 +39,4 @@
 .private-round-page .private-round-content .bank-solve .round-text--heading{font-weight:650;margin:16px 0 8px}
 .private-round-page .private-round-content .bank-solve .round-text--heading + .round-code,
 .private-round-page .private-round-content .bank-solve .round-text--heading + .round-table-wrap{margin-top:6px}
-.private-round-page .private-round-content .round-code .round-output{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;max-width:100%;font-family:monospace}
+.private-round-page .private-round-content .round-code .round-output{white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;max-width:100%;font-family:monospace}
