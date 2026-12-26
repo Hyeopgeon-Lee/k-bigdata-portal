@@ -2,13 +2,17 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {approvedStudent} from "./fixtures/approved-student.mjs";
 import {mkdirSync} from "node:fs";
+import {formatRoundText} from "../js/practical-round-text.mjs";
+const sampleLines=["1. 테스트 문제의 첫 줄과","다음 줄을 확인하시오.","1. 항목 첫 줄과","연속된 설명","2. 다른 항목","[보기]","ㄱ. 예시 A","ㄴ. 예시 B","PYTHON"];
+assert.deepEqual(formatRoundText(sampleLines),[{kind:"stem",text:"1. 테스트 문제의 첫 줄과 다음 줄을 확인하시오."},{kind:"item",text:"1. 항목 첫 줄과 연속된 설명"},{kind:"item",text:"2. 다른 항목"},{kind:"heading",text:"[보기]"},{kind:"item",text:"ㄱ. 예시 A"},{kind:"item",text:"ㄴ. 예시 B"},{kind:"heading",text:"PYTHON"}]);
+assert.deepEqual(formatRoundText(["1. 명령을 쓰시오.","C:\\> echo test","  test output"])[1],{kind:"output",text:"C:\\> echo test\n  test output"});
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:["--no-sandbox"]});
 mkdirSync("ui-screenshots/practical-rounds",{recursive:true});
 const measure=async(page,selectors)=>{await page.mouse.move(0,0);await page.evaluate(()=>document.activeElement?.blur());await page.waitForTimeout(220);return Object.fromEntries(await Promise.all(Object.entries(selectors).map(async ([role,selector])=>[role,await page.locator(selector).first().evaluate(el=>{const c=getComputedStyle(el);return Object.fromEntries(["fontFamily","fontSize","fontWeight","lineHeight","color","backgroundColor","borderColor","borderRadius","minHeight","padding"].map(k=>[k,c[k]]));})])));};
 const listSelectors={nav:".written-common-nav [data-view=bank]",heading:".qb-heading",filters:".qb-controls",row:".qb-list li button",search:".qb-search input"};
 const detailSelectors={list:".quiz-nav-list",jump:".quiz-nav-jump",heading:".quiz-title",hint:".quiz-solve-action--hint",share:".quiz-action--share",copy:".quiz-action--copy",report:".quiz-action--report",next:".study-nav button:last-child"};
 const resultSelectors={feedback:".quiz-feedback-incorrect",pair:".answer-pair pre",disclosure:".quiz-disclosure summary",review:".study-review [data-grade=incorrect]"};
-const synthetic=Array.from({length:20},(_,i)=>({number:i+1,hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
+const synthetic=Array.from({length:20},(_,i)=>({number:i+1,hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
@@ -39,6 +43,9 @@ try{
   await page.screenshot({path:"ui-screenshots/practical-rounds/list-"+width+".png"});
   await page.locator(".question-browser .qb-list li button").first().click();
   await page.locator("#round-answer").waitFor();
+  assert.deepEqual(await page.locator(".round-text").allTextContents(),formatRoundText(sampleLines).map(g=>g.text));
+  assert.equal(await page.locator(".round-text--item").count(),4);
+  assert.equal(await page.locator(".round-text--item").first().evaluate(el=>getComputedStyle(el).marginBottom),"9px");
   assert.equal(await page.locator("code").textContent(),"if (x < 2) {\n    print(x);\n}");
   assert.equal(await page.locator(".round-table td").count(),2);
   assert.equal(await page.getByText("fixture-answer",{exact:false}).count(),0);
