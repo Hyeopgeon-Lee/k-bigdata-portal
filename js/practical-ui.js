@@ -4,7 +4,7 @@ import {createLearningProgressStore} from "./learning-list-progress.mjs?v=202612
 import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261201-cleanup-2";
 import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261201-copy-v1";
 import {loadPracticalBank,loadPracticalLanguage} from "./practical-data.js?v=20261128-performance-1";
-import {examLabels,typeLabels,languages,escapeHTML as esc,questionText,shuffle,recommendFive,matchesExam,localDay,highlightCode,formatCodeForDisplay,canResumeUnfinishedAttempt} from "./practical-core.js?v=20261127-no-timer-1";
+import {examLabels,typeLabels,languages,escapeHTML as esc,questionText,shuffle,recommendFive,matchesExam,localDay,highlightCode,formatCodeForDisplay,canResumeUnfinishedAttempt} from "./practical-core.js?v=20261227-rounds-6";
 import {getAttempts,saveAttempt,getSession,saveSession,clearLocalLearning,storageAvailable,getPreferences,savePreferences,exportLearning,importLearning} from "./practical-store.js";
 import {matches} from "./search-core.js?v=20261005-perf-1";
 import {beginnerExplanation,examMemory,solutionTrace} from "./practical-explanation.js?v=20261006-audit-2";
