@@ -16,6 +16,7 @@ export const portalPages = {
   'engineer-written': {title:'정보처리기사 필기 기출문제',group:'learning',eyebrow:'WRITTEN EXAM',description:'2022·2023·2024·2025년 1·2·3회와 2026년 1·2회 총 1,400문항을 학습하세요.',headingId:'engineer-written-title',quiz:true},
   'industrial-written': {title:'정보처리산업기사 필기 기출문제', group:'learning', eyebrow:'WRITTEN EXAM', description:'2022~2026년 산업기사 필기 기출문제 840문항을 학습하세요.',headingId:'industrial-written-title',quiz:true},
   practical: {title:'정보처리 실기 기출문제', group:'learning', eyebrow:'PRACTICAL EXAM', description:'정보처리기사·정보처리산업기사의 C·Java·Python·SQL 실기 기출문제를 학습하세요.', headingId:'portal-intro-title-practical', quiz:true},
+  'practical-rounds': {title:'정보처리 실기 회차별 기출문제', group:'learning', eyebrow:'PRACTICAL EXAM', description:'회차별 문제를 학습하거나 연습용 실전 모의고사를 진행하세요.', quiz:true, locked:true},
   interview: {title:'기술면접 문제은행', group:'learning', eyebrow:'TECHNICAL INTERVIEW', description:'IT 직무 기술면접 문제풀이'},
   certifications: {title:'IT 자격증', group:'learning', eyebrow:'CERTIFICATIONS', description:'자격증별 시험 정보와 취득 시기를 확인하세요.'},
   "major-quiz": {title:"전공퀴즈",group:"learning",eyebrow:"MAJOR QUIZ",description:"전공별 객관식 퀴즈로 학습 내용을 점검하세요.",headingId:"major-quiz-title",quiz:true},
