@@ -239,7 +239,7 @@ async function run(c){
    const after=await inspect(path,width,'after',role);
    assert.ok(after.scroll<=after.viewport+1,'new page horizontal overflow');
    assert.equal(after.errors.length,0,'new page runtime errors: '+after.errors.join('; '));
-   assert.ok(after.headings.some(h=>h.includes(path==='admin/mail.html'?'이메일 관리':path==='lunch.html'?'오늘의 학식':path==='admin/lunch.html'?'학식 관리':path==='practical-rounds.html'?'정보처리 실기 회차별 기출문제':'입사지원')),'new page heading present');
+   assert.ok(after.headings.some(h=>h.includes(path==='admin/mail.html'?'이메일 관리':path==='lunch.html'?'오늘의 학식':path==='admin/lunch.html'?'학식 관리':path==='practical-rounds.html'?'정보처리산업기사 실기 기출문제':'입사지원')),'new page heading present');
    results.push({...c,after,status:'PASS'});
    console.log(path,width,role,'PASS (new page)');
    return;
