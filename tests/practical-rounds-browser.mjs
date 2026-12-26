@@ -4,51 +4,89 @@ import {approvedStudent} from "./fixtures/approved-student.mjs";
 import {mkdirSync} from "node:fs";
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:["--no-sandbox"]});
 mkdirSync("ui-screenshots/practical-rounds",{recursive:true});
-const synthetic=Array.from({length:20},(_,i)=>({number:i+1,parts:[{type:"text",lines:[(i+1)+". 테스트 문제"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
+const measure=async(page,selectors)=>{await page.mouse.move(0,0);await page.evaluate(()=>document.activeElement?.blur());await page.waitForTimeout(220);return Object.fromEntries(await Promise.all(Object.entries(selectors).map(async ([role,selector])=>[role,await page.locator(selector).first().evaluate(el=>{const c=getComputedStyle(el);return Object.fromEntries(["fontFamily","fontSize","fontWeight","lineHeight","color","backgroundColor","borderColor","borderRadius","minHeight","padding"].map(k=>[k,c[k]]));})])));};
+const listSelectors={nav:".written-common-nav [data-view=bank]",heading:".qb-heading",filters:".qb-controls",row:".qb-list li button",search:".qb-search input"};
+const detailSelectors={list:".quiz-nav-list",jump:".quiz-nav-jump",heading:".quiz-title",hint:".quiz-solve-action--hint",next:".study-nav button:last-child"};
+const synthetic=Array.from({length:20},(_,i)=>({number:i+1,hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
   await approvedStudent(ctx,{academic_year:2});
   await ctx.route(/https:\/\/(?!esm\.sh\/@supabase\/supabase-js@)/,r=>r.abort());
   await ctx.addInitScript(({synthetic})=>{
-   let client;Object.defineProperty(window,"portalSupabaseClient",{configurable:true,get(){return client},set(value){
+   let client;const progress=[];Object.defineProperty(window,"portalSupabaseClient",{configurable:true,get(){return client},set(value){
     client=value;const rpc=value.rpc.bind(value);
     value.rpc=async(name,args)=>{
      if(name==="portal_practice_round_list")return {data:[{exam_year:2099,round_number:1,question_count:20,solved_count:0}],error:null};
      if(name==="portal_practice_round_questions")return {data:synthetic,error:null};
-     if(name==="portal_practice_round_submit"){window.__roundSubmit=args;const items=Object.entries(args.p_answers).map(([n,v])=>({number:Number(n),answer:"fixture-answer",submitted:v,matches:v==="fixture-answer"}));return {data:{items,matched:items.filter(x=>x.matches).length,total:items.length},error:null};}
+     if(name==="portal_practice_round_progress")return {data:progress,error:null};
+     if(name==="portal_practice_round_submit"){window.__roundSubmit=args;const items=Object.entries(args.p_answers).map(([n,v])=>({number:Number(n),answer:"fixture-answer",submitted:v,matches:v==="fixture-answer"}));for(const x of items){const index=progress.findIndex(p=>p.number===x.number);const prev=progress[index];const record={exam_year:2099,round_number:1,number:x.number,attempts:(prev?.attempts||0)+1,wrong:(prev?.wrong||0)+(x.matches?0:1),latest_match:x.matches,latest_at:"2099-01-01"};if(index===-1)progress.push(record);else progress[index]=record;}return {data:{items,matched:items.filter(x=>x.matches).length,total:items.length},error:null};}
      return rpc(name,args);
     };
    }});
   },{synthetic});
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
-  await page.goto("http://127.0.0.1:8765/practical-rounds.html",{waitUntil:"domcontentloaded"});
-  await page.getByRole("button",{name:"회차별 학습"}).waitFor({state:"visible",timeout:20000});
+  const origin=process.env.PORTAL_BASE_URL||"http://127.0.0.1:8765";
+  const base=origin+"/practical-rounds.html";
+  await page.goto(base,{waitUntil:"domcontentloaded"});
+  await page.locator(".question-browser .qb-list li button").first().waitFor({state:"visible",timeout:20000});
+  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"20문제");
+  assert.equal(await page.locator("#practical-rounds-nav button").count(),5);
+  assert.equal(await page.getByRole("link",{name:"코딩·SQL 집중학습 →"}).isVisible(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const listStyles=await measure(page,listSelectors);
   await page.screenshot({path:"ui-screenshots/practical-rounds/list-"+width+".png"});
-  await page.getByRole("button",{name:"회차별 학습"}).click();
-  await page.getByRole("button",{name:"1번",exact:true}).click();
+  await page.locator(".question-browser .qb-list li button").first().click();
   await page.locator("#round-answer").waitFor();
   assert.equal(await page.locator("code").textContent(),"if (x < 2) {\n    print(x);\n}");
   assert.equal(await page.locator(".round-table td").count(),2);
   assert.equal(await page.getByText("fixture-answer",{exact:false}).count(),0);
+  assert.equal(await page.locator("#solve-hint").isVisible(),false);
+  await page.getByRole("button",{name:"힌트 보기"}).click();
+  assert.equal(await page.locator("#solve-hint").isVisible(),true);
+  await page.getByRole("button",{name:"힌트 닫기"}).click();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  const detailStyles=await measure(page,detailSelectors);
   await page.screenshot({path:"ui-screenshots/practical-rounds/question-"+width+".png"});
-  await page.locator("#round-answer").fill("fixture-answer");
+  await page.locator("#round-answer").fill("wrong answer");
   await page.getByRole("button",{name:"정답 확인"}).click();
-  await page.getByText("제공 정답:",{exact:false}).waitFor();
+  await page.getByText("fixture-answer",{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.__roundSubmit.p_mode),"study");
   await page.getByRole("button",{name:"문제 목록"}).click();
-  await page.getByRole("button",{name:"회차 목록"}).click();
-  await page.getByRole("button",{name:"실전 모의고사"}).click();
+  await page.getByRole("button",{name:"오답노트",exact:true}).click();
+  await page.getByRole("button",{name:"오답 다시 풀기"}).waitFor();
+  await page.getByRole("button",{name:"학습현황",exact:true}).click();
+  assert.equal(await page.locator(".written-kpis article").count(),4);
+  await page.getByRole("button",{name:"랜덤 설정",exact:true}).click();
+  await page.getByRole("button",{name:"랜덤 연습 시작"}).click();
+  assert.equal(await page.locator(".quiz-counter").textContent(),"1 / 5");
+  await page.getByRole("button",{name:"문제 목록"}).click();
+  await page.getByRole("button",{name:"실전 모의고사",exact:true}).click();
+  await page.getByRole("button",{name:"실전 모의고사 시작"}).click();
   await page.locator("#round-timer").waitFor();
+  assert.equal(await page.getByRole("button",{name:"힌트 보기"}).count(),0);
   await page.locator("#round-answer").fill("fixture-answer");
   await page.getByRole("button",{name:"다음 문제"}).click();
   assert.equal(await page.getByText("fixture-answer",{exact:false}).count(),0);
   await page.getByRole("button",{name:"전체 제출"}).click();
-  await page.getByText("제공 정답과 일치: 1 / 20").waitFor({timeout:5000});
+  await page.getByText("1 / 20",{exact:true}).waitFor({timeout:5000});
   assert.equal(await page.evaluate(()=>Object.keys(window.__roundSubmit.p_answers).length),20);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.goto(base+"?id=IND-P-2099-R1-Q003",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"정보처리산업기사 2099년 1회 3번"}).waitFor({timeout:20000});
   assert.equal(errors.length,0,errors.join(";"));
+  const example=Array.from({length:3},(_,i)=>({id:"ENG-W-2025-R1-Q00"+(i+1),examType:"engineer",year:2025,round:1,roundLabel:"1회",number:i+1,sourceType:"provided",sourceVerified:true,answerVerified:true,visuals:[],subject:"소프트웨어 설계",question:"화면 검증용 예시 문항",options:["가","나","다","라"],answer:1,hint:"예시 힌트",explanation:"예시 해설"}));
+  await ctx.route("**/js/written-exam-data.mjs?v=*",r=>r.fulfill({contentType:"application/javascript",body:"export const loadWrittenExamQuestions=async()=>"+JSON.stringify(example)+";export const loadWrittenDetails=async()=>"+JSON.stringify(example)+";"}));
+  await page.goto(origin+"/engineer-written.html",{waitUntil:"domcontentloaded"});
+  await page.locator(".qb-list li button").first().waitFor({state:"visible",timeout:20000});
+  assert.deepEqual(listStyles,await measure(page,listSelectors),"written bank list visual contract "+width);
+  await page.screenshot({path:"ui-screenshots/practical-rounds/reference-list-"+width+".png"});
+  await page.locator(".qb-list li button").first().click();
+  await page.locator(".quiz-nav-list").waitFor({state:"visible"});
+  assert.deepEqual(detailStyles,await measure(page,detailSelectors),"written detail visual contract "+width);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:"ui-screenshots/practical-rounds/reference-question-"+width+".png"});
   await ctx.close();console.log("PASS",width);
  }
 }finally{await browser.close();}

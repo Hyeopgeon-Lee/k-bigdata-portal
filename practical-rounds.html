@@ -17,8 +17,8 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
 <link rel="stylesheet" href="css/portal-navigation.css?v=20261112-page-intro-2">
 <script defer src="js/portal-navigation.js?v=20261208-home-cache-1"></script>
 <!-- portal:assets:end -->
-<link rel="stylesheet" href="css/study-review.css?v=20261112-grade-colors-1"><link rel="stylesheet" href="css/question-browser.css?v=20261116-progress-v1"><link rel="stylesheet" href="css/quiz-unified.css?v=20261203-interview-design-1"><link rel="stylesheet" href="css/coding-dashboard.css?v=20261112-page-intro-2"><link rel="stylesheet" href="css/practical-dashboard.css?v=20261112-page-intro-2"><link rel="stylesheet" href="css/learning-dashboard-common.css?v=20261128-learning-restore-1"><link rel="stylesheet" href="css/study-pagination.css?v=20261130-nav-2"><link rel="stylesheet" href="css/practical-rounds.css?v=20261112-page-intro-2"></head>
-<body class="practical-page private-round-page shared-question-bank" data-page="practical"><p id="learning-notice" role="status">학습 권한을 확인하고 있습니다. <a href="/">포털 메인</a></p><a class="skip-link" href="#content">본문으로 건너뛰기</a>
+<link rel="stylesheet" href="css/study-review.css?v=20261112-grade-colors-1"><link rel="stylesheet" href="css/question-browser.css?v=20261116-progress-v1"><link rel="stylesheet" href="css/quiz-unified.css?v=20261203-interview-design-1"><link rel="stylesheet" href="css/coding-dashboard.css?v=20261112-page-intro-2"><link rel="stylesheet" href="css/practical-dashboard.css?v=20261112-page-intro-2"><link rel="stylesheet" href="css/learning-dashboard-common.css?v=20261128-learning-restore-1"><link rel="stylesheet" href="css/study-pagination.css?v=20261130-nav-2"><link rel="stylesheet" href="css/written-exam.css?v=20261128-manual-download-1"><link rel="stylesheet" href="css/written-dashboard.css?v=20261227-rounds-3"><link rel="stylesheet" href="css/practical-rounds.css?v=20261227-rounds-3"></head>
+<body class="practical-page private-round-page written-bank-page shared-question-bank" data-page="practical"><p id="learning-notice" role="status">학습 권한을 확인하고 있습니다. <a href="/">포털 메인</a></p><a class="skip-link" href="#content">본문으로 건너뛰기</a>
 <!-- portal:header:start (generated; edit scripts/portal-shell-template.mjs) -->
 <header class="site-header" data-portal-shell="20261112-page-intro-2">
   <div class="container header-inner">
@@ -45,16 +45,18 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
 </nav>
 <!-- portal:services:end -->
 <!-- portal:intro:start (generated; edit scripts/portal-shell-template.mjs) -->
-<section class="container portal-page-intro portal-page-intro--quiz" aria-labelledby="portal-intro-title-practical-rounds">
+<section id="study-intro" class="container portal-page-intro portal-page-intro--quiz" aria-labelledby="portal-intro-title-practical-rounds">
   <a tabindex="0" class="portal-page-back" href="index.html">← 포털 홈</a>
   <p class="portal-page-eyebrow">PRACTICAL EXAM</p>
   <h1 id="portal-intro-title-practical-rounds" class="portal-page-title">정보처리 실기 회차별 기출문제</h1>
   <p class="portal-page-description">회차별 문제를 학습하거나 연습용 실전 모의고사를 진행하세요.</p>
+  <a tabindex="0" class="button button-secondary written-manual-download" href="practical.html">코딩·SQL 집중학습 →</a>
 </section>
 <!-- portal:intro:end -->
-<nav class="container practical-modes" aria-label="실기 학습 구분"><a class="button button-secondary" href="practical.html">코딩·SQL 집중학습</a><a class="button button-primary" href="practical-rounds.html" aria-current="page">회차별 기출문제</a></nav>
+
+<nav id="practical-rounds-nav" class="container bank-nav written-common-nav" aria-label="학습 화면"><button type="button" class="button" data-view="bank">전체 문제</button><button type="button" class="button" data-view="random">랜덤 설정</button><button type="button" class="button" data-view="mock">실전 모의고사</button><button type="button" class="button" data-view="wrong">오답노트</button><button type="button" class="button" data-view="progress">학습현황</button></nav>
 <section class="container learning-content private-round-content" aria-label="회차별 실기 학습">
-<div id="private-round-root" aria-live="polite"><p>회차를 불러오고 있습니다.</p></div>
+<div id="bank-content" aria-live="polite"><p>회차를 불러오고 있습니다.</p></div>
 </section></main><footer class="site-footer study-footer">
     <div class="container footer-grid">
       <div class="footer-brand"><span class="brand-mark" aria-hidden="true"><span></span></span><div><strong>빅데이터소프트웨어공학과</strong><p>한국폴리텍대학 서울강서캠퍼스</p></div></div>
@@ -62,4 +64,4 @@ body > :not(#portal-auth-layer):not(#learning-notice){display:none!important}
     </div>
     <div class="container footer-bottom"><p>© <span id="current-year"></span> K-BigData Service Portal</p></div>
   </footer>
-<script type="application/x-learning" data-module="js/portal-shell-entry.js?v=20261208-home-cache-1"></script><script type="application/x-learning" data-module="js/practical-rounds.js?v=20261226-rounds-1"></script></body></html>
+<script type="application/x-learning" data-module="js/portal-shell-entry.js?v=20261208-home-cache-1"></script><script type="application/x-learning" data-module="js/practical-rounds.js?v=20261227-rounds-3"></script></body></html>
