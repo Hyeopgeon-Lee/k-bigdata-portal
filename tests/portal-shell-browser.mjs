@@ -144,14 +144,14 @@ try{
             assert.equal(state.pageIntro.rect.x,state.serviceBar.rect.x,'page title aligned with area navigation');
             assert.equal(state.pageIntro.rect.width,state.serviceBar.rect.width,'page title matches navigation width');
             assert.deepEqual(state.introTexts.slice(0,2),['← 포털 홈',definition.eyebrow],'back link and English label displayed');
-            // Industrial written practice intentionally uses its manual PDF CTA
-            // instead of the description (see renderIntro in shell template).
-            for(const part of (id==='industrial-written'?state.introParts.slice(0,3):state.introParts))
+            // These learning screens replace the description with a specific CTA.
+            const replacesDescription=['industrial-written','practical-rounds'].includes(id);
+            for(const part of (replacesDescription?state.introParts.slice(0,3):state.introParts))
               assert.ok(part?.rect.width>0&&part.rect.height>0,'required intro elements visible');
-            if(id==='industrial-written'){
+            if(replacesDescription){
               assert.equal(state.introParts[3],null,'description is intentionally replaced');
-              assert.ok(state.manual?.rect.width>0&&state.manual?.rect.height>0,'manual CTA visible');
-              assert.equal(state.manualHref,'media/manuals/industrial-written-guide.pdf');
+              assert.ok(state.manual?.rect.width>0&&state.manual?.rect.height>0,'CTA visible');
+              assert.equal(state.manualHref,id==='industrial-written'?'media/manuals/industrial-written-guide.pdf':'practical.html');
             }
             assert.ok(Math.abs(state.serviceBar.rect.x-state.header['.header-inner'].rect.x)<1,'service bar aligns with header');
             assert.ok(Math.abs(state.serviceBar.rect.width-state.header['.header-inner'].rect.width)<1,'service bar width matches header');
