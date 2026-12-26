@@ -47,3 +47,8 @@
   }
   .private-round-page .private-round-content .round-code .round-output{word-break:keep-all}
 }
+
+/* Reuse the coding practice palette, framing the highlighted code as one readable block. */
+.private-round-page .private-round-content .bank-solve .round-code--highlighted{
+  background:#fff;border:1px solid #dce3ef;border-radius:10px;
+}

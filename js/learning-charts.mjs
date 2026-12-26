@@ -1,4 +1,4 @@
-import {escapeHTML as esc} from "./practical-core.js?v=20261127-no-timer-1";
+import {escapeHTML as esc} from "./practical-core.js?v=20261227-rounds-6";
 const percent=(a,b)=>b?Math.round(a/b*1000)/10:0;
 export const btn=(label,action,attrs="")=>'<button type="button" class="cd-btn" data-pd-action="'+action+'" '+attrs+'>'+esc(label)+'</button>';
 export const select=(key,value,opts,label)=>'<label class="pd-select">'+esc(label)+'<select data-pd-select="'+key+'">'+opts.map(([k,v])=>'<option value="'+esc(k)+'"'+(String(value)===String(k)?" selected":"")+'>'+esc(v)+'</option>').join("")+'</select></label>';

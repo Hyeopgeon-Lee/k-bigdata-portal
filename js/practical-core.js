@@ -232,7 +232,32 @@ export function formatCodeForDisplay(code,language){
   .trim();
 }
 
-export function highlightCode(code){
+// Language-aware token matching uses the existing code palette. Without a language,
+// retain the legacy highlighter for existing callers.
+const languageKeywords={
+ C:"auto break case char const continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile while",
+ JAVA:"abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws transient try void volatile while true false",
+ PYTHON:"and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass print raise return True try while with yield range len str int float bool list dict set tuple sum max min super",
+ SQL:"ADD ALL ALTER AND ANY AS ASC AVG BETWEEN BY CASE CHECK COLUMN COMMIT COUNT CREATE CROSS DEFAULT DELETE DESC DISTINCT DROP ELSE END EXISTS FOREIGN FROM FULL GRANT GROUP HAVING IN INNER INSERT INTO IS JOIN KEY LEFT LIKE LIMIT MAX MIN NOT NULL OFFSET ON OR ORDER OUTER PRIMARY REFERENCES REVOKE RIGHT ROLLBACK SELECT SET SUM TABLE THEN UNION UNIQUE UPDATE VALUES VIEW WHERE WITH"
+};
+function typedHighlight(code,language){
+ const lang=String(language||"").toUpperCase(),keywords=languageKeywords[lang];
+ if(!keywords)return null;
+ const comments=lang==="PYTHON"?/#[^\n]*/:lang==="SQL"?/--[^\n]*|\/\*[\s\S]*?\*\//:/\/\/[^\n]*|\/\*[\s\S]*?\*\//;
+ const directive=lang==="C"?/#[ \t]*[A-Za-z_][A-Za-z_0-9]*/:/(?!)/;
+ const strings=lang==="SQL"?/'(?:''|[^'])*'|"(?:""|[^"])*"/:/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/;
+ const numbers=/\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:[uUlLfF]+)?\b/;
+ const token=new RegExp([comments.source,directive.source,strings.source,"\\b(?:"+keywords.split(" ").join("|")+")\\b",numbers.source].map(p=>"("+p+")").join("|"),lang==="SQL"?"gi":"g");
+ let result="",last=0;
+ for(const match of code.matchAll(token)){
+  result+=escapeHTML(code.slice(last,match.index));
+  const kind=match[1]?"comment":match[2]||match[4]?"keyword":match[3]?"string":"number";
+  result+='<span class="code-'+kind+'">'+escapeHTML(match[0])+'</span>';last=match.index+match[0].length;
+ }
+ return result+escapeHTML(code.slice(last));
+}
+export function highlightCode(code,language){
+ const typed=typedHighlight(code,language);if(typed!==null)return typed;
   const token=/(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|void|return|for|if|else|public|static|class|new|def|print|SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|DESC|ASC|JOIN|ON|AS|NULL|COUNT|SUM|AVG)\b|\b\d+\b)/gi;
   let result="",last=0;for(const match of code.matchAll(token)){result+=escapeHTML(code.slice(last,match.index));const text=match[0],kind=/^(\/\/|#)/.test(text)?"comment":/^["']/.test(text)?"string":/^\d/.test(text)?"number":"keyword";result+='<span class="code-'+kind+'">'+escapeHTML(text)+'</span>';last=match.index+text.length;}return result+escapeHTML(code.slice(last));
 }
