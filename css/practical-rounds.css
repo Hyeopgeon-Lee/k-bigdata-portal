@@ -1,0 +1,26 @@
+.practical-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(var(--quiz-content-max,1240px),calc(100% - 32px));margin:0 auto 16px}
+.practical-modes .button{min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
+.practical-page.is-solving .practical-modes{display:none}
+.private-round-page .private-round-content{width:min(var(--quiz-content-max,1240px),calc(100% - 32px));max-width:var(--quiz-content-max,1240px);margin:0 auto;padding-bottom:44px}
+.private-round-content .round-list{display:grid;gap:14px}
+.private-round-content .round-card{padding:20px;border:1px solid var(--color-border,#dce5ef);background:#fff;border-radius:14px;min-width:0}
+.private-round-content .round-card h2{margin:0 0 8px;font-size:20px}
+.private-round-content .round-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.private-round-content .round-buttons>*{min-height:44px}
+.private-round-content .round-questions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0}
+.private-round-content .round-questions button{min-width:0;min-height:44px;padding:6px}
+.private-round-content .round-text{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.private-round-content .round-code,.private-round-content .round-table-wrap{max-width:100%;overflow:auto;margin:12px 0}
+.private-round-content .round-code{padding:14px;background:#f6f8fb;border:1px solid #dce5ef;border-radius:10px;white-space:pre;line-height:1.6;font-size:14px}
+.private-round-content .round-table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+.private-round-content .round-table td,.private-round-content .round-table th{padding:9px;border:1px solid #dce5ef;text-align:center;overflow-wrap:break-word}
+.private-round-content .round-table th{background:#f4f7fc}
+.private-round-content textarea{width:100%;min-height:100px;box-sizing:border-box}
+.private-round-content .round-answer-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.private-round-content .round-status{margin:10px 0;color:var(--color-text-muted,#526579)}
+.private-round-content .round-time{font-variant-numeric:tabular-nums;font-weight:700}
+.private-round-content .round-detail{min-width:0}
+.private-round-content .round-review{display:grid;gap:10px}
+.private-round-content .round-review details{padding:12px;border:1px solid #dce5ef;border-radius:10px;background:#fff}
+.private-round-content .round-review summary{cursor:pointer;font-weight:700}
+@media(max-width:760px){.practical-modes,.private-round-page .private-round-content{width:calc(100% - 24px)}.practical-modes .button{font-size:14px;min-height:44px}.private-round-content .round-card{padding:14px}.private-round-content .round-buttons>.button{flex:1 1 120px}}
