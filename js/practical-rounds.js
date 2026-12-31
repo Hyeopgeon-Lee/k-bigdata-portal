@@ -1,3 +1,4 @@
+import {practicalAnswerFormat} from "./practical-answer-format.mjs?v=20261231-rounds-7";
 import {highlightCode} from "./practical-core.js?v=20261227-rounds-6";
 import {formatRoundText} from "./practical-round-text.mjs?v=20261227-rounds-5";
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
@@ -42,13 +43,13 @@ async function shareLink(share){const q=curr();if(!q||mode!=="study")return;cons
 function cleanAnswer(x){return x.reviewed_answer??x.original_answer??x.answer;}
 function explain(x){return x.explanation?quizDisclosure("해설",'<section class="beginner-section beginner-why"><p class="beginner-kicker">왜 이 답인가?</p><p class="beginner-explanation">'+esc(x.explanation).replace(/\n/g,"<br>")+'</p></section>',{open:true}):"";}
 function answerPanel(x){return '<section class="bank-result quiz-results"><h3 tabindex="-1" id="result-heading">정답·해설</h3>'+quizFeedback({label:x.matches?"정답입니다":"오답입니다",kind:x.matches?"correct":"incorrect"})+'<div class="answer-pair"><div><h4>내 답</h4><pre>'+esc(x.submitted||"미응답")+'</pre></div><div><h4>정답</h4><pre>'+esc(cleanAnswer(x))+'</pre></div></div>'+explain(x)+reviewControls()+button("다시 풀기","retry")+'</section>';}
-function renderQuestion(){const q=curr(),result=results[q.id];if(mode!=="mock"){const url=new URL(location.href);url.searchParams.set("id",q.id);history.replaceState(history.state,"",url);}
+function renderQuestion(){const q=curr(),result=results[q.id],format=practicalAnswerFormat(q.answer_format);if(mode!=="mock"){const url=new URL(location.href);url.searchParams.set("id",q.id);history.replaceState(history.state,"",url);}
  root.classList.add("study-split");
  root.innerHTML='<article class="bank-solve round-detail">'+quizNavigation({count:(index+1)+" / "+queue.length,listAction:"round-list",jumpAction:"round-jump"})+
  quizHeading({title:"정보처리산업기사 "+label(q),titleId:"solve-title",badges:["기출문제",subjects(q),title(q)],actions:mode==="study"?[{label:"문제 공유",tone:"share",action:"share-problem",ariaLabel:"현재 문제 링크 공유"},{label:"링크 복사",tone:"copy",action:"copy-problem-link",ariaLabel:"현재 문제 링크 복사"},{label:"오류 신고",tone:"report",href:reportUrl(q),ariaLabel:"현재 실기문제 오류 신고"}]:[]})+
  '<p id="share-status" class="share-status" role="status" aria-live="polite"></p>'+
  (mode==="mock"?'<p class="round-time">남은 시간 <span id="round-timer"></span></p>':'')+renderParts(q.parts)+
- '<form id="answer-form" class="quiz-answer"><label for="round-answer">내가 생각한 정답</label><textarea id="round-answer" maxlength="10000" placeholder="정답을 입력하세요." '+(result?'readonly':'')+'>'+esc(answers[q.id]??"")+'</textarea>'+
+ '<form id="answer-form" class="quiz-answer"><label for="round-answer">내가 생각한 정답</label>'+(format.guide?'<p id="round-answer-format" class="round-status">'+esc(format.guide)+'</p>':"")+'<textarea id="round-answer" maxlength="10000" placeholder="'+esc(format.placeholder)+'" rows="'+Math.max(3,format.placeholder.split("\n").length,format.placeholder.length>60?4:0)+'" autocomplete="off" autocapitalize="off" spellcheck="false" '+(format.guide?'aria-describedby="round-answer-format" ':"")+(result?'readonly':'')+'>'+esc(answers[q.id]??"")+'</textarea>'+
  (mode==="study"?'<div class="quiz-solve-actions" role="group" aria-label="문제 풀이 도움말"><button type="button" class="quiz-solve-action quiz-solve-action--hint" data-round-action="hint" aria-controls="solve-hint" aria-expanded="false">힌트 보기</button><button type="submit" class="study-open quiz-solve-action quiz-solve-action--answer" id="submit-answer" aria-controls="answer-result" aria-expanded="'+Boolean(result)+'">'+(result?"정답·해설 접기":"정답·해설 보기")+'</button></div>':'')+
  '<p id="round-status" class="round-status" role="status"></p></form>'+
  (mode==="study"?'<section id="solve-hint" class="quiz-solve-panel" hidden><h3>힌트</h3><p>'+esc(q.hint||"")+'</p></section>':'')+

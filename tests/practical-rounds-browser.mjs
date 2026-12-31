@@ -3,6 +3,7 @@ import {chromium} from "playwright";
 import {approvedStudent} from "./fixtures/approved-student.mjs";
 import {mkdirSync} from "node:fs";
 import {highlightCode} from "../js/practical-core.js";
+import {practicalAnswerFormat} from "../js/practical-answer-format.mjs";
 import {formatRoundText} from "../js/practical-round-text.mjs";
 assert.match(highlightCode("#include <x.h>\nint n=1; // note","C"),/code-keyword">#include<\/span>/);
 assert.match(highlightCode("print(8 // 2) # note","Python"),/code-number">8<\/span> \/\/ <span class="code-number">2/);
@@ -18,7 +19,12 @@ const measure=async(page,selectors)=>{await page.mouse.move(0,0);await page.eval
 const listSelectors={nav:".written-common-nav [data-view=bank]",heading:".qb-heading",filters:".qb-controls",row:".qb-list li button",search:".qb-search input"};
 const detailSelectors={list:".quiz-nav-list",jump:".quiz-nav-jump",heading:".quiz-title",hint:".quiz-solve-action--hint",share:".quiz-action--share",copy:".quiz-action--copy",report:".quiz-action--report",next:".study-nav button:last-child"};
 const resultSelectors={feedback:".quiz-feedback-incorrect",pair:".answer-pair pre",disclosure:".quiz-disclosure summary",review:".study-review [data-grade=incorrect]"};
-const synthetic=Array.from({length:20},(_,i)=>({number:i+1,hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
+const formats=["comma-3","numbered-2","lines-2","order-4","space-5","ddl-groups","test-groups-2","test-groups-2-full","test-groups-3","functional-groups-3","pairs-4","line-code","output","sql","code","formula","single","comma-8","numbered-4","lines-3"];
+assert.equal(practicalAnswerFormat("comma-3").placeholder,"답1, 답2, 답3");
+assert.equal(practicalAnswerFormat("numbered-2").placeholder,"① 답1\n② 답2");
+assert.equal(practicalAnswerFormat("<script>bad</script>").placeholder,"정답을 입력하세요.");
+for(const format of formats) assert.ok(practicalAnswerFormat(format).placeholder);
+const synthetic=Array.from({length:20},(_,i)=>({number:i+1,answer_format:formats[i],hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
@@ -49,6 +55,10 @@ try{
   await page.screenshot({path:"ui-screenshots/practical-rounds/list-"+width+".png"});
   await page.locator(".question-browser .qb-list li button").first().click();
   await page.locator("#round-answer").waitFor();
+  assert.equal(await page.locator("#round-answer").getAttribute("placeholder"),"답1, 답2, 답3");
+  assert.equal(await page.locator("#round-answer").getAttribute("aria-describedby"),"round-answer-format");
+  assert.match(await page.locator("#round-answer-format").textContent(),/3개의 답/);
+  assert.equal(await page.locator("#round-answer").inputValue(),"");
   assert.deepEqual(await page.locator(".round-text").allTextContents(),formatRoundText(sampleLines).map(g=>g.text));
   assert.equal(await page.locator(".round-text--item").count(),4);
   assert.equal(await page.locator(".round-text--item").first().evaluate(el=>getComputedStyle(el).marginBottom),"9px");
@@ -72,6 +82,8 @@ try{
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/practical-rounds.html\?id=IND-P-2099-R1-Q001$/);
   assert.match(await page.locator(".quiz-action--report").getAttribute("href"),/help.html\?source=practical-rounds&id=IND-P-2099-R1-Q001$/);
   await page.screenshot({path:"ui-screenshots/practical-rounds/question-"+width+".png"});
+  await page.locator("#round-answer-format").scrollIntoViewIfNeeded();
+  await page.screenshot({path:"ui-screenshots/practical-rounds/answer-format-"+width+".png"});
   await page.locator("#round-answer").fill("wrong answer");
   await page.getByRole("button",{name:"정답·해설 보기"}).click();
   await page.getByText("fixture-answer",{exact:true}).waitFor();
@@ -103,9 +115,11 @@ try{
   await page.getByRole("button",{name:"실전 모의고사",exact:true}).click();
   await page.getByRole("button",{name:"실전 모의고사 시작"}).click();
   await page.locator("#round-timer").waitFor();
+  assert.equal(await page.locator("#round-answer").getAttribute("placeholder"),"답1, 답2, 답3");
   assert.equal(await page.getByRole("button",{name:"힌트 보기"}).count(),0);
   await page.locator("#round-answer").fill("fixture-answer");
   await page.getByRole("button",{name:"다음 문제"}).click();
+  assert.equal(await page.locator("#round-answer").getAttribute("placeholder"),"① 답1\n② 답2");
   assert.equal(await page.getByText("fixture-answer",{exact:false}).count(),0);
   await page.getByRole("button",{name:"전체 제출"}).click();
   await page.getByText("1 / 20",{exact:true}).waitFor({timeout:5000});
@@ -114,6 +128,24 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.goto(base+"?id=IND-P-2099-R1-Q003",{waitUntil:"domcontentloaded"});
   await page.getByRole("heading",{name:"정보처리산업기사 2099년 1회 · 3번"}).waitFor({timeout:20000});
+  await page.goto(base+"?id=IND-P-2099-R1-Q001",{waitUntil:"domcontentloaded"});
+  await page.locator("#round-answer").waitFor({state:"visible"});
+  for(let i=0;i<formats.length;i++){
+    const expected=practicalAnswerFormat(formats[i]);
+    assert.equal(await page.locator("#round-answer").getAttribute("placeholder"),expected.placeholder);
+    assert.equal(await page.locator("#round-answer").inputValue(),"");
+    if(expected.guide){
+      assert.equal(await page.locator("#round-answer-format").textContent(),expected.guide);
+      assert.equal(await page.locator("#round-answer").getAttribute("aria-describedby"),"round-answer-format");
+      assert.ok(Number(await page.locator("#round-answer").getAttribute("rows"))>=expected.placeholder.split("\n").length);
+    } else assert.equal(await page.locator("#round-answer-format").count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    if(i===5||i===10){
+      await page.locator("#round-answer").scrollIntoViewIfNeeded();
+      await page.screenshot({path:"ui-screenshots/practical-rounds/format-"+formats[i]+"-"+width+".png"});
+    }
+    if(i<formats.length-1)await page.getByRole("button",{name:"다음 문제"}).click();
+  }
   assert.equal(errors.length,0,errors.join(";"));
   const example=Array.from({length:3},(_,i)=>({id:"IND-W-2025-R1-Q00"+(i+1),examType:"industrial",year:2025,round:1,roundLabel:"1회",number:i+1,sourceType:"provided",sourceVerified:true,answerVerified:true,visuals:[],subject:"정보시스템 기반 기술",question:"화면 검증용 예시 문항",options:["가","나","다","라"],answer:1,hint:"예시 힌트",explanation:"예시 해설"}));
   await ctx.route("**/js/written-exam-data.mjs?v=*",r=>r.fulfill({contentType:"application/javascript",body:"export const loadWrittenExamQuestions=async()=>"+JSON.stringify(example)+";export const loadWrittenDetails=async()=>"+JSON.stringify(example)+";"}));
