@@ -24,7 +24,8 @@ assert.equal(practicalAnswerFormat("comma-3").placeholder,"답1, 답2, 답3");
 assert.equal(practicalAnswerFormat("numbered-2").placeholder,"① 답1\n② 답2");
 assert.equal(practicalAnswerFormat("<script>bad</script>").placeholder,"정답을 입력하세요.");
 for(const format of formats) assert.ok(practicalAnswerFormat(format).placeholder);
-const synthetic=Array.from({length:20},(_,i)=>({number:i+1,answer_format:formats[i],hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
+const fixtureKinds=["PYTHON","C","JAVA","SQL","THEORY"];
+const synthetic=Array.from({length:20},(_,i)=>({number:i+1,question_kind:fixtureKinds[i%5],answer_format:formats[i],hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
@@ -34,10 +35,10 @@ try{
    Object.defineProperty(navigator,"share",{configurable:true,value:async data=>{window.__roundShare=data;}});let client;const progress=[];Object.defineProperty(window,"portalSupabaseClient",{configurable:true,get(){return client},set(value){
     client=value;const rpc=value.rpc.bind(value);
     value.rpc=async(name,args)=>{
-     if(name==="portal_practice_round_list")return {data:[{exam_year:2099,round_number:1,question_count:20,solved_count:0}],error:null};
+     if(name==="portal_practice_round_list")return {data:[{exam_year:2099,round_number:1,question_count:20,solved_count:0},{exam_year:2098,round_number:2,question_count:20,solved_count:0}],error:null};
      if(name==="portal_practice_round_questions")return {data:synthetic,error:null};
      if(name==="portal_practice_round_progress")return {data:progress,error:null};
-     if(name==="portal_practice_round_submit"){window.__roundSubmit=args;const items=Object.entries(args.p_answers).map(([n,v])=>({number:Number(n),answer:"fixture-answer\n\n원문 정답표: fixture-source\n\n검토: fixture-note",reviewed_answer:"fixture-answer",original_answer:"fixture-source",explanation:"예시 해설",submitted:v,matches:v==="fixture-answer"}));for(const x of items){const index=progress.findIndex(p=>p.number===x.number);const prev=progress[index];const record={exam_year:2099,round_number:1,number:x.number,attempts:(prev?.attempts||0)+1,wrong:(prev?.wrong||0)+(x.matches?0:1),latest_match:x.matches,latest_at:"2099-01-01"};if(index===-1)progress.push(record);else progress[index]=record;}return {data:{items,matched:items.filter(x=>x.matches).length,total:items.length},error:null};}
+     if(name==="portal_practice_round_submit"){window.__roundSubmit=args;const items=Object.entries(args.p_answers).map(([n,v])=>({number:Number(n),answer:"fixture-answer\n\n원문 정답표: fixture-source\n\n검토: fixture-note",reviewed_answer:"fixture-answer",original_answer:"fixture-source",explanation:"예시 해설",submitted:v,matches:v==="fixture-answer"}));for(const x of items){const index=progress.findIndex(p=>p.number===x.number&&p.exam_year===args.p_year&&p.round_number===args.p_round);const prev=progress[index];const record={exam_year:args.p_year,round_number:args.p_round,number:x.number,attempts:(prev?.attempts||0)+1,wrong:(prev?.wrong||0)+(x.matches?0:1),latest_match:x.matches,latest_at:"2099-01-01"};if(index===-1)progress.push(record);else progress[index]=record;}return {data:{items,matched:items.filter(x=>x.matches).length,total:items.length},error:null};}
      return rpc(name,args);
     };
    }});
@@ -47,10 +48,29 @@ try{
   const base=origin+"/practical-rounds.html";
   await page.goto(base,{waitUntil:"domcontentloaded"});
   await page.locator(".question-browser .qb-list li button").first().waitFor({state:"visible",timeout:20000});
-  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"20문제");
+  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"40문제");
   assert.equal(await page.locator("#practical-rounds-nav button").count(),5);
   assert.equal(await page.getByRole("link",{name:"코딩·SQL 집중학습 →"}).isVisible(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.locator('.qb-secondary-chips [data-secondary="C"]').click();
+  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"8문제");
+  await page.locator('.qb-categories [data-category="2099"]').click();
+  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"4문제");
+  await page.locator("#qb-additional-select").selectOption("2");
+  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"0문제");
+  assert.ok(await page.locator(".qb-random").isDisabled());
+  await page.locator("#qb-additional-select").selectOption("1");
+  assert.equal(await page.locator(".qb-list [role=status]").textContent(),"4문제");
+  await page.screenshot({path:"ui-screenshots/practical-rounds/type-filter-"+width+".png"});
+  await page.locator(".qb-list li button").first().click();
+  assert.match(await page.locator("#solve-title").textContent(),/2099년 1회 · 2번/);
+  assert.equal(await page.locator(".quiz-counter").textContent(),"1 / 4");
+  await page.getByRole("button",{name:"다음 문제"}).click();
+  assert.match(await page.locator("#solve-title").textContent(),/2099년 1회 · 7번/);
+  await page.getByRole("button",{name:"문제 목록"}).click();
+  await page.locator(".qb-secondary-chips [data-secondary='']").click();
+  await page.locator(".qb-categories [data-category='']").click();
+  await page.locator("#qb-additional-select").selectOption("");
   const listStyles=await measure(page,listSelectors);
   await page.screenshot({path:"ui-screenshots/practical-rounds/list-"+width+".png"});
   await page.locator(".question-browser .qb-list li button").first().click();
@@ -106,14 +126,38 @@ try{
   await page.getByRole("button",{name:"문제 목록"}).click();
   await page.getByRole("button",{name:"오답노트",exact:true}).click();
   await page.getByRole("button",{name:"오답 다시 풀기"}).waitFor();
+  await page.locator("#wrong-kind").selectOption("C");
+  assert.equal(await page.locator(".wrong-items .wrong-item").count(),0);
+  await page.locator("#wrong-kind").selectOption("PYTHON");
+  assert.equal(await page.locator(".wrong-items .wrong-item").count(),1);
+  await page.locator("#wrong-year").selectOption("2098");
+  assert.equal(await page.locator(".wrong-items .wrong-item").count(),0);
+  await page.locator("#wrong-year").selectOption("2099");
+  assert.equal(await page.locator(".wrong-items .wrong-item").count(),1);
+  await page.screenshot({path:"ui-screenshots/practical-rounds/type-wrong-"+width+".png"});
   await page.getByRole("button",{name:"학습현황",exact:true}).click();
   assert.equal(await page.locator(".written-kpis article").count(),4);
+  assert.equal(await page.locator('[data-progress-kind="PYTHON"] progress').getAttribute("value"),"1");
+  assert.equal(await page.locator('[data-progress-kind="PYTHON"] progress').getAttribute("max"),"8");
+  assert.match(await page.locator('[data-progress-kind="PYTHON"]').textContent(),/최근 정답률 0%/);
+  assert.match(await page.locator('[data-progress-kind="C"]').textContent(),/미풀이/);
+  await page.screenshot({path:"ui-screenshots/practical-rounds/type-progress-"+width+".png"});
   await page.getByRole("button",{name:"랜덤 설정",exact:true}).click();
+  await page.locator("#random-kind").selectOption("SQL");
+  await page.locator("#random-year").selectOption("2099");
+  await page.locator("#random-round").selectOption("2");
+  assert.equal(await page.locator("#random-available").textContent(),"0문항 선택 가능");
+  assert.ok(await page.getByRole("button",{name:"랜덤 연습 시작"}).isDisabled());
+  await page.locator("#random-round").selectOption("1");
+  assert.equal(await page.locator("#random-available").textContent(),"4문항 선택 가능");
+  assert.equal(await page.locator("#random-count").inputValue(),"4");
+  await page.screenshot({path:"ui-screenshots/practical-rounds/type-random-"+width+".png"});
   await page.getByRole("button",{name:"랜덤 연습 시작"}).click();
-  assert.equal(await page.locator(".quiz-counter").textContent(),"1 / 5");
+  assert.equal(await page.locator(".quiz-counter").textContent(),"1 / 4");
+  assert.match(await page.locator(".quiz-title").textContent(),/2099년 1회/);
   await page.getByRole("button",{name:"문제 목록"}).click();
   await page.getByRole("button",{name:"실전 모의고사",exact:true}).click();
-  await page.getByRole("button",{name:"실전 모의고사 시작"}).click();
+  await page.getByRole("button",{name:"실전 모의고사 시작"}).first().click();
   await page.locator("#round-timer").waitFor();
   assert.equal(await page.locator("#round-answer").getAttribute("placeholder"),"답1, 답2, 답3");
   assert.equal(await page.getByRole("button",{name:"힌트 보기"}).count(),0);
