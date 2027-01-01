@@ -183,6 +183,27 @@ async function inspect(path,width,variant,role){
    await quizLink.evaluate(el=>el.textContent='전공퀴즈');
    comparisons.quizNav=await capture();
   }
+  // The learning hub is an intentional new external menu item. Validate the
+  // real menu and keep its real screenshot/overflow evidence. For base revisions
+  // without this link, also capture a comparison with ONLY that new link hidden.
+  const learningVideo=page.locator('.portal-nav-other a[data-nav-id="learning-videos"]');
+  const learningVideoLinkCount=await learningVideo.count();
+  if(learningVideoLinkCount){
+   assert.equal(learningVideoLinkCount,1,'one learning video link in expanded navigation');
+   assert.equal(await learningVideo.getAttribute('href'),'https://ai.k-bigdata.kr/learning/');
+   assert.equal(await learningVideo.getAttribute('target'),'_blank');
+   assert.equal(await learningVideo.getAttribute('rel'),'noopener noreferrer');
+   assert.equal(await learningVideo.getAttribute('data-nav-group'),'learning');
+   if(await learningVideo.isVisible()){
+    const bounds=await learningVideo.boundingBox();
+    assert.ok(bounds&&bounds.width>0&&bounds.x>=0&&bounds.x+bounds.width<=snapshot.viewport+1,'learning video link fits viewport');
+   }
+  }
+  if(variant==='after'&&learningVideoLinkCount){
+   await learningVideo.evaluate(el=>el.style.setProperty('display','none','important'));
+   comparisons.learningVideo=await capture();
+   await learningVideo.evaluate(el=>el.style.removeProperty('display'));
+  }
   if(path==='my-learning.html'&&variant==='after'){
    const panels=[['c',C_HEADING],['java',JAVA_HEADING],['sql',SQL_HEADING]];
    const sqlProgress=page.locator('#learn-subjects .learn-progress-item').filter({has:page.locator('progress[aria-label="SQL 진도"]')});
@@ -215,6 +236,11 @@ async function inspect(path,width,variant,role){
     if(keys.includes('sql'))await sqlProgress.evaluateAll(els=>els.forEach(el=>el.style.setProperty('display','none','important')));
     await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.setProperty('display','none','important')));
     comparisons[keys.join(',')]=await capture();
+    if(learningVideoLinkCount){
+     await learningVideo.evaluate(el=>el.style.setProperty('display','none','important'));
+     comparisons['learningVideo:'+keys.join(',')]=await capture();
+     await learningVideo.evaluate(el=>el.style.removeProperty('display'));
+    }
     await page.locator(selectors).evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
     if(keys.includes('sql'))await sqlProgress.evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
    }
@@ -223,7 +249,7 @@ async function inspect(path,width,variant,role){
    await oldQuizLink.evaluate(el=>el.style.removeProperty('display'));
    await quizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
   }
-  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,alumniProfileStyle,errors,path:page.url().split('/').slice(3).join('/')};
+  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,learningVideoLinkCount,alumniProfileStyle,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
@@ -264,7 +290,11 @@ async function run(c){
     assert.ok(after.headings.includes(JAVA_HEADING),'Java summary present');
     assert.ok(after.headings.includes(SQL_HEADING),'new SQL summary present');
    }
-   const comparable=added.length?after.comparisons[added.join(',')]:(after.comparisons.quizNav||after);
+   const newlyAddedLearningVideo=after.learningVideoLinkCount===1&&before.learningVideoLinkCount===0;
+   const comparable=newlyAddedLearningVideo
+    ?after.comparisons[added.length?'learningVideo:'+added.join(','):'learningVideo']
+    :added.length?after.comparisons[added.join(',')]:(after.comparisons.quizNav||after);
+   assert.ok(comparable,'comparison snapshot exists');
    if(path==='alumni/detail.html'){
     // Approved redesign: one page heading, one labeled introduction section.
     // All original headings must remain in their original order.
