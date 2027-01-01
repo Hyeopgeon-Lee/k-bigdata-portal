@@ -54,6 +54,13 @@ export const services = [
     tags:["Java","C언어","Python","SQL","Ubuntu","기초 프로그래밍","명령어"], aliases:"기초코딩 코딩 450제 신입생 기초 프로그래밍 명령어 변수 추적 파이썬 SQL C언어 자바 우분투 리눅스 한줄주석", featured:false
   },
   {
+    id:"learning-videos", name:"기초 학습영상", englishName:"LEARNING VIDEOS",
+    category:"learning", url:"https://ai.k-bigdata.kr/learning/", icon:"book", accent:"blue", order:8.52,
+    description:"컴퓨터·개발 기초, Java, SQL, 리눅스·VMware 학습영상으로 개념을 익힌 다음 기초학습 문제를 풀어보세요.",
+    shortDescription:"무료 공개 4개 과정 · 75강",
+    tags:["컴퓨터","Java","SQL","Linux","VMware","쇼츠"], aliases:"학습동영상 유튜브 재생목록 예비 신입생 기초 학습영상 강의", featured:false
+  },
+  {
     id:"k-bigdata-hub", name:"K-BigData Hub · GitHub 연동", englishName:"K-BIGDATA HUB",
     category:"learning", url:"k-bigdata-hub.html", icon:"book", accent:"blue", order:8.6,
     description:"우리 학과 학생이 개발한 Chrome 확장 프로그램을 설치하고 기초 코딩 풀이 코드를 GitHub에 등록하세요.",
@@ -327,8 +334,8 @@ export const services = [
   }
 ];
 
-export const serviceKind = service => service.id === "tech-blog" ? "EXTERNAL" : ["alumni","ready","competition"].includes(service.id) ? "SERVICE" : /^https:\/\//.test(service.url) ? "SERVICE" : "GUIDE";
-export const serviceAudience = service => ["ready","apply","room","help","competition"].includes(service.id) ? "학생 운영" : service.id === "alumni" ? "동문 네트워크" : ["portfolio","tech-blog"].includes(service.id) ? "공개 참고자료" : "포털 학습";
+export const serviceKind = service => ["tech-blog","learning-videos"].includes(service.id) ? "EXTERNAL" : ["alumni","ready","competition"].includes(service.id) ? "SERVICE" : /^https:\/\//.test(service.url) ? "SERVICE" : "GUIDE";
+export const serviceAudience = service => ["ready","apply","room","help","competition"].includes(service.id) ? "학생 운영" : service.id === "alumni" ? "동문 네트워크" : ["portfolio","tech-blog","learning-videos"].includes(service.id) ? "공개 참고자료" : "포털 학습";
 export const isExternal = url => /^https:\/\//.test(url);
 export const studentJourney = [
   {id:"jobs", title:"직무 탐색", description:"어떤 일을 하고 무엇을 준비할지 찾기"},
@@ -353,6 +360,7 @@ export const portalNavLinks = [
   {id:"ncp",label:"NCP 기출문제",group:"learning"},
   {id:"major-quiz",label:"전공퀴즈",group:"learning"},
   {id:"coding",label:"기초학습",group:"learning"},
+  {id:"learning-videos",label:"학습영상 ↗",group:"learning"},
   {id:"k-bigdata-hub",label:"GitHub 연동",group:"learning"},
   {id:"study",label:"자율학습",group:"learning"},
   {id:"practical",label:"정보처리 실기 기출문제",group:"learning"},

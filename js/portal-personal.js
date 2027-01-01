@@ -1,4 +1,4 @@
-import {services} from "./services.js?v=20261207-quiz-filter-1";
+import {services} from "./services.js?v=20270101-learning-videos-1";
 import {readHomePreview,writeHomePreview,invalidateHomePreview,SHORTCUT_TTL} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));

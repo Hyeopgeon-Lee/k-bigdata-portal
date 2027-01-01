@@ -15,10 +15,12 @@ for(const [id,url] of Object.entries(baseline.services))assert.equal(services.fi
 assert.equal(new Set(services.map(s=>s.id)).size,services.length);
 assert.deepEqual(navigationItems.map(item=>item.id).sort(),services.map(item=>item.id).sort());
 assert.deepEqual(Object.keys(categories),['career','learning','project','campus']);
-const expected={career:['jobs','resume','ready','recruit','apply','alumni'],learning:['study','coding','major-quiz','k-bigdata-hub','certifications','ncp','engineer-written','industrial-written','practical','interview','docs','tech-blog'],project:['portfolio','competition','project-guide'],campus:['schedule','room','help']};
+const expected={career:['jobs','resume','ready','recruit','apply','alumni'],learning:['study','coding','learning-videos','major-quiz','k-bigdata-hub','certifications','ncp','engineer-written','industrial-written','practical','interview','docs','tech-blog'],project:['portfolio','competition','project-guide'],campus:['schedule','room','help']};
 for(const [category,ids] of Object.entries(expected))assert.deepEqual(services.filter(s=>s.category===category).sort((a,b)=>a.order-b.order).map(s=>s.id),ids);
 assert.equal(services.find(s=>s.id==='tech-blog').url,'https://prof.k-bigdata.kr/blog/');
 assert.equal(serviceKind(services.find(s=>s.id==='tech-blog')),'EXTERNAL');
+assert.equal(services.find(s=>s.id==='learning-videos').url,'https://ai.k-bigdata.kr/learning/');
+assert.equal(serviceKind(services.find(s=>s.id==='learning-videos')),'EXTERNAL');
 assert.deepEqual(studentJourney.map(s=>s.id),['jobs','docs','certifications','project-guide','resume','interview','ready','apply','alumni']);
 for(const step of studentJourney){assert.ok(services.some(s=>s.id===step.id));if(step.companion)assert.ok(services.some(s=>s.id===step.companion));}
 assert.deepEqual(jobGroups.flatMap(g=>g.ids).sort(),jobs.map(j=>j.id).sort());
