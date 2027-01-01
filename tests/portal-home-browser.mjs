@@ -34,6 +34,11 @@ try{
   await page.waitForFunction(()=>document.querySelector('#directory-favorites-list')?.textContent?.includes('정보처리 실기 기출문제'));
   await page.locator('.directory-favorites summary').click();
   assert.ok((await page.locator('#directory-favorites-list').innerText()).includes('정보처리 실기 기출문제'));
+  await page.locator('#directory-query').fill('학습영상');
+  const learningVideo=page.locator('.directory-service-tile:visible a[href="https://ai.k-bigdata.kr/learning/"]');
+  assert.equal(await learningVideo.count(),1,'new learning videos service is searchable '+width);
+  assert.equal(await learningVideo.getAttribute('target'),'_blank');
+  await page.locator('#directory-clear').click();
   await page.locator('#directory-query').fill('NCP');
   assert.ok(await page.locator('.directory-service-tile:visible').count()>=1,'NCP search '+width);
   assert.ok((await page.locator('#directory-status').innerText()).includes('개 서비스'));

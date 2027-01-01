@@ -64,7 +64,7 @@ assert.ok(directoryJS.includes('getFavorites()'));
 assert.ok(directoryJS.includes('service.url'));
 assert.ok(shell.includes('initRecentTracking()'));
 assert.ok(searchUI.includes('event.preventDefault()'));
-assert.equal(services.length,24,'the complete service registry is retained');
+assert.equal(services.length,25,'the complete service registry is retained');
 assert.equal(services.find(s=>s.id==='practical').name,'정보처리 실기 기출문제');
 assert.equal(services.find(s=>s.id==='ncp').name,'NCP 기출문제');
 assert.equal(services.find(s=>s.id==='major-quiz').url,'major-quiz.html');
@@ -80,7 +80,7 @@ assert.deepEqual(getRecent(),[]);
 assert.equal(toggleFavorite('practical'),false,'unauthorized favorite writes are rejected');
 recordService('practical');
 assert.deepEqual(getRecent(),[],'unauthorized visits are not recorded');
-console.log('PASS: account-backed dashboard, 24 services, authenticated-only shortcuts and search.');
+console.log('PASS: account-backed dashboard, 25 services, authenticated-only shortcuts and search.');
 
 assert.match(dashboard,/profile\.academic_year/,"home uses current registered academic year");
 assert.match(dashboard,/selectedGrade=\["1","2"\]\.includes\(registeredGrade\)/,"grade validated strictly");
