@@ -15,6 +15,7 @@ on:
       - "js/practical-answer-format.mjs"
       - "css/practical-rounds.css"
       - "tests/practical-rounds-browser.mjs"
+      - "tests/practical-round-ordinal.test.mjs"
       - "coding.html"
       - "tests/quiz-unified.test.mjs"
       - "tests/quiz-unified-browser.mjs"
@@ -62,6 +63,7 @@ on:
       - "js/practical-answer-format.mjs"
       - "css/practical-rounds.css"
       - "tests/practical-rounds-browser.mjs"
+      - "tests/practical-round-ordinal.test.mjs"
       - "coding.html"
       - "tests/quiz-unified.test.mjs"
       - "tests/quiz-unified-browser.mjs"
@@ -119,6 +121,7 @@ jobs:
           node tests/practical-sharing.test.mjs
           node tests/coding-page.test.mjs
           node tests/practical-mobile.test.mjs
+          node --test tests/practical-round-ordinal.test.mjs
           node tests/learning-tracking.test.mjs
       - name: Install Chromium for responsive screenshot comparisons
         uses: ./.github/actions/setup-portal-browser

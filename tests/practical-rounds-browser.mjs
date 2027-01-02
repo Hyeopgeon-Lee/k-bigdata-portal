@@ -49,6 +49,7 @@ try{
   await page.goto(base,{waitUntil:"domcontentloaded"});
   await page.locator(".question-browser .qb-list li button").first().waitFor({state:"visible",timeout:20000});
   assert.equal(await page.locator(".qb-list [role=status]").textContent(),"40문제");
+  const firstRows=await page.locator(".qb-list li button").allTextContents();assert.match(firstRows[0],/1번 · 테스트 문제의 첫 줄/);assert.doesNotMatch(firstRows[0],/1번 · 1\./);assert.match(firstRows[1],/2번 · 테스트 문제/);
   assert.equal(await page.locator("#practical-rounds-nav button").count(),5);
    assert.equal(await page.locator("[data-nav-id=practical-rounds][aria-current=page]").count(),1);
    assert.equal(await page.locator("[data-nav-id=practical]").count(),0);
@@ -75,14 +76,17 @@ try{
   await page.locator("#qb-additional-select").selectOption("");
   const listStyles=await measure(page,listSelectors);
   await page.screenshot({path:"ui-screenshots/practical-rounds/list-"+width+".png"});
+  if(width===390)await page.locator(".qb-list li button").first().screenshot({path:"ui-screenshots/practical-rounds/ordinal-row-390.png"});
   await page.locator(".question-browser .qb-list li button").first().click();
   await page.locator("#round-answer").waitFor();
   assert.equal(await page.locator("#round-answer").getAttribute("placeholder"),"답1, 답2, 답3");
   assert.equal(await page.locator("#round-answer").getAttribute("aria-describedby"),"round-answer-format");
   assert.match(await page.locator("#round-answer-format").textContent(),/3개의 답/);
   assert.equal(await page.locator("#round-answer").inputValue(),"");
-  assert.deepEqual(await page.locator(".round-text").allTextContents(),formatRoundText(sampleLines).map(g=>g.text));
+  assert.deepEqual(await page.locator(".round-text").allTextContents(),formatRoundText(sampleLines,1).map(g=>g.text));
   assert.equal(await page.locator(".round-text--item").count(),4);
+  assert.equal(await page.locator(".round-text--stem").first().textContent(),"테스트 문제의 첫 줄과 다음 줄을 확인하시오.");
+  assert.equal(await page.locator(".round-text--item").first().textContent(),"1. 항목 첫 줄과 연속된 설명");
   assert.equal(await page.locator(".round-text--item").first().evaluate(el=>getComputedStyle(el).marginBottom),"9px");
   assert.ok(await page.locator(".round-code code .code-keyword").count()>0);
   assert.equal(await page.locator("code").textContent(),"if (x < 2) {\n    print(x);\n}");
@@ -136,6 +140,8 @@ try{
   assert.equal(await page.locator(".wrong-items .wrong-item").count(),0);
   await page.locator("#wrong-year").selectOption("2099");
   assert.equal(await page.locator(".wrong-items .wrong-item").count(),1);
+  assert.equal(await page.locator(".wrong-item .wrong-number").textContent(),"1");
+  assert.match(await page.locator(".wrong-item .wrong-stem").textContent(),/^테스트 문제의 첫 줄/);
   await page.screenshot({path:"ui-screenshots/practical-rounds/type-wrong-"+width+".png"});
   await page.getByRole("button",{name:"학습현황",exact:true}).click();
   assert.equal(await page.locator(".written-kpis article").count(),4);
@@ -169,6 +175,10 @@ try{
   assert.equal(await page.getByText("fixture-answer",{exact:false}).count(),0);
   await page.getByRole("button",{name:"전체 제출"}).click();
   await page.getByText("1 / 20",{exact:true}).waitFor({timeout:5000});
+  const mockReview=page.locator(".round-review details").first();await mockReview.locator(":scope > summary").click();
+  assert.match(await mockReview.locator(":scope > summary").textContent(),/^1번 ·/);
+  assert.equal(await mockReview.locator(".round-text--stem").textContent(),"테스트 문제의 첫 줄과 다음 줄을 확인하시오.");
+  assert.equal(await mockReview.locator(".round-text--item").first().textContent(),"1. 항목 첫 줄과 연속된 설명");
   assert.equal(await page.getByText("문자열 비교",{exact:false}).count(),0);
   assert.equal(await page.evaluate(()=>Object.keys(window.__roundSubmit.p_answers).length),20);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
