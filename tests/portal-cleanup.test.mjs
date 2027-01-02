@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('cleanup keeps recommendations, removes obsolete reads and writes, and preserves stored data',()=>{
  const home=read('js/home-engagement.js'),dashboard=read('js/learning-dashboard.mjs');
- assert.equal((home.match(/\.from\(/g)||[]).length,1);
+ assert.equal((home.match(/\.from\(/g)||[]).length,0);assert.match(home,/rpc\("portal_practice_round_daily"\)/);
  assert.doesNotMatch(home,/personal_tasks|daily_task_checks|\.insert\(|\.upsert\(|\.delete\(/);
  assert.doesNotMatch(dashboard,/fetchLearningGoal|saveLearningGoal|localStorage|오늘의 학습 목표/);
  assert.match(dashboard,/const solveTypeCards=/);

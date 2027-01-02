@@ -1,5 +1,5 @@
 import {services} from "./services.js?v=20270102-practical-menu-1";
-import {readHomePreview,writeHomePreview,invalidateHomePreview,SHORTCUT_TTL} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
+import {readHomePreview,writeHomePreview,invalidateHomePreview,SHORTCUT_TTL} from "./home-preview-cache.mjs?v=20270102-practical-retire-1";
 const LEGACY_KEY="kbigdata-portal-ui-v1";
 const validIds=new Set(services.map(service=>service.id));
 const state={favorites:[],recent:[]};

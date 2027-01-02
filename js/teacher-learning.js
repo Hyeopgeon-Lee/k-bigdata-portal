@@ -1,8 +1,8 @@
 import {PYTHON_SOLVE_LABELS} from "./python-solve-types.mjs?v=20261201-sql-v1";
-import {renderLearningVisualization} from './learning-visualization.mjs?v=20261201-copy-v1';
+import {renderLearningVisualization} from './learning-visualization.mjs?v=20270102-practical-retire-1';
 /* Aggregated, super-admin-only data comes from the guarded Edge Function. */
 const db=window.portalSupabaseClient, get=id=>document.getElementById(id);
-const names={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'기존 정보처리 실기'};
+const names={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP'};
 const adminUI=window.portalAdminUI,tabbed=document.body.dataset.learningTabs==='true';
 let gradeFilter=adminUI?.getGrade()||'', periodMode='week',periodOffset=0,requestSequence=0;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);if(className)el.className=className;return el;};
@@ -202,7 +202,7 @@ function renderRoundStats(target,stats){
  const cards=node('div',null,'learn-grid');
  cards.append(card('참여 학생',stats.participants+'명','중복 제외 · 재학생만'),card('풀이 문항',stats.attempts+'회','고유 풀이 '+stats.unique+'문제'),card('서버 채점 정답률',stats.accuracy==null?'—':stats.accuracy+'%',stats.correct+'/'+stats.attempts+'문항'));
  if(Number.isFinite(stats.combinedAttempts))cards.append(card('통합 학습 시도',stats.combinedAttempts+'회','고유 풀이 '+stats.combinedUnique+'문제 · '+stats.combinedParticipants+'명'));
- section.append(cards,node('small','통합 합계는 기존 기초·NCP·실기와 회차별 실기입니다(필기 별도). 문항별 답안은 제공하지 않습니다. 모의고사는 미응답을 포함한 전체 채점 문항을 집계합니다.'));
+ section.append(cards,node('small','통합 합계는 기초·NCP와 신규 회차별 실기입니다(필기 별도). 문항별 답안은 제공하지 않습니다. 모의고사는 미응답을 포함한 전체 채점 문항을 집계합니다.'));
  target.append(section);
 }
 async function load(){

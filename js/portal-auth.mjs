@@ -2,7 +2,7 @@
 /* Public publishable key only; NEVER place a secret/service-role key here. */
 import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-2";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
-import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
+import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20270102-practical-retire-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 import {isRestrictedSignupEmail} from "./email-policy.mjs?v=20261112-kopo-email-1";
 

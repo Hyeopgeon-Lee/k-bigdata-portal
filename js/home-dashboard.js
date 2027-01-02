@@ -1,4 +1,4 @@
-import {homeStudent,homeAlumni} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
+import {homeStudent,homeAlumni} from "./home-preview-cache.mjs?v=20270102-practical-retire-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
 import {services} from "./services.js?v=20270102-practical-menu-1";
@@ -224,12 +224,7 @@ function installFavoriteButtons(){
 }
 function practicalRecent(){
   const latest=globalThis.portalPracticeRoundRecent;if(latest?.owner===globalThis.portalVerifiedUserId&&/^IND-P-\d{4}-R[1-4]-Q(?:00[1-9]|01[0-9]|020)$/.test(latest.id))return '<a href="practical-rounds.html?id='+encodeURIComponent(latest.id)+'">마지막 산업기사 실기 문제 다시 보기 <span aria-hidden="true">→</span></a>';
-  try{
-    const data=JSON.parse(learningLocal.getItem("kbigdata-practical-preferences-v1")||"null");
-    const id=data?.lastQuestionId;
-    if(typeof id==="string" && /^[\w-]{1,80}$/.test(id))
-      return '<a href="practical.html?id='+encodeURIComponent(id)+'">기존 코딩·SQL 기록 다시 보기 <span aria-hidden="true">→</span></a>';
-  }catch{}
+
   return '<a href="practical-rounds.html">산업기사 실기 학습 시작하기 <span aria-hidden="true">→</span></a>';
 }
 function deadlineLink(){

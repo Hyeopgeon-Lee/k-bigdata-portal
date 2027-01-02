@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();const exec=sql=>db.exec(sql);const query=async sql=>(await db.query(sql)).rows;let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const deny=async sql=>{await assert.rejects(()=>query(sql));n++};
+await exec(`
+create schema private;
+create role anon;create role authenticated;create role service_role bypassrls;
+grant usage on schema private to anon,authenticated,service_role;
+create table public.learning_attempts(id integer primary key,user_id integer,bank text not null,question_id text,answer_text text,submitted_at timestamptz,created_at timestamptz);
+create table public.learning_progress(user_id integer,bank text not null,question_id text,attempts_count int,first_attempt_at timestamptz,primary key(user_id,bank,question_id));
+create function private.validate_learning_attempt() returns trigger language plpgsql as $fn$ begin new.submitted_at=now();new.created_at=now();return new;end $fn$;
+create function private.apply_attempt_to_progress() returns trigger language plpgsql as $fn$ begin insert into public.learning_progress values(new.user_id,new.bank,new.question_id,1,new.submitted_at) on conflict(user_id,bank,question_id) do update set attempts_count=learning_progress.attempts_count+1;return new;end $fn$;
+create trigger learning_attempt_validate before insert on public.learning_attempts for each row execute function private.validate_learning_attempt();
+create trigger learning_attempt_progress after insert on public.learning_attempts for each row execute function private.apply_attempt_to_progress();
+insert into public.learning_attempts values(1,1,'practical','fixture-a','synthetic',now(),now()),(2,1,'coding','fixture-b','synthetic',now(),now()),(3,2,'ncp','fixture-c','synthetic',now(),now());
+update public.learning_attempts set submitted_at='2026-01-01T00:00Z',created_at='2026-01-01T00:00Z' where bank='practical';
+update public.learning_progress set first_attempt_at='2026-01-01T00:00Z' where bank='practical';
+create table private.practice_round_attempts(id int);insert into private.practice_round_attempts values(1);
+create table public.written_learning_attempts(id int);insert into public.written_learning_attempts values(1);
+`);
+const origA=await query('select * from public.learning_attempts order by id'),origP=await query('select * from public.learning_progress order by bank');
+await exec(readFileSync(new URL('../../supabase/migrations/20270102080200_retire_legacy_practical_records.sql',import.meta.url),'utf8'));
+eq(await query('select * from public.learning_attempts order by id'),origA.filter(x=>x.bank!=='practical'));eq(await query('select * from public.learning_progress order by bank'),origP.filter(x=>x.bank!=='practical'));
+for(const r of ['anon','authenticated','service_role']){await exec('set role '+r);await deny('select * from private.retired_practical_attempts_20270102');await deny('select * from private.retired_practical_progress_20270102');await exec('reset role');}
+await deny("insert into public.learning_attempts values(4,3,'practical','fixture-d','synthetic',now(),now())");
+await deny("insert into public.learning_progress values(3,'practical','fixture-d',1,now())");
+await exec("insert into public.learning_attempts values(5,3,'coding','fixture-e','synthetic',now(),now())");
+eq(await query('select count(*)::int n from private.practice_round_attempts'),[{n:1}]);eq(await query('select count(*)::int n from public.written_learning_attempts'),[{n:1}]);
+const nonlegacyA=await query("select * from public.learning_attempts where bank<>'practical' order by id"),nonlegacyP=await query("select * from public.learning_progress where bank<>'practical' order by bank,question_id");
+await exec(readFileSync(new URL('../../supabase/rollback/20270102080200_restore_legacy_practical_records.sql',import.meta.url),'utf8'));
+eq(await query("select * from public.learning_attempts where bank='practical'"),origA.filter(x=>x.bank==='practical'));eq(await query("select * from public.learning_progress where bank='practical'"),origP.filter(x=>x.bank==='practical'));
+eq(await query("select * from public.learning_attempts where bank<>'practical' order by id"),nonlegacyA);eq(await query("select * from public.learning_progress where bank<>'practical' order by bank,question_id"),nonlegacyP);
+eq(await query("select tgname,tgenabled from pg_trigger where tgrelid='public.learning_attempts'::regclass and not tgisinternal order by tgname"),[{tgname:'learning_attempt_progress',tgenabled:'O'},{tgname:'learning_attempt_validate',tgenabled:'O'}]);
+console.log('PASS exact retired bank-only cleanup, denied backup access, preserved other banks, exact timestamp/progress rollback',n);await db.close();

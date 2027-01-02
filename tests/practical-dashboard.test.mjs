@@ -19,6 +19,6 @@ globalThis.portalSupabaseClient={from(){return {select(){return this},eq(){retur
 const host={addEventListener(){}},panel={isConnected:true,classList:{add(){}},innerHTML:""};
 const dashboard=createPracticalDashboard({host,bank:sample,aliases:{},openSet(){},answerFor:()=>"1"});
 dashboard.show("progress",panel);await new Promise(r=>setImmediate(r));
-assert.match(panel.innerHTML,/전체 학습 진행률/);assert.match(panel.innerHTML,/일별 학습 추이/);assert.match(panel.innerHTML,/연도·회차별 기출문제 진도/);assert.match(panel.innerHTML,/100%/);
-dashboard.show("wrong",panel);await new Promise(r=>setImmediate(r));assert.match(panel.innerHTML,/복습 해결률/);
+assert.match(panel.innerHTML,/기존 실기 통계는 종료/);assert.match(panel.innerHTML,/practical-rounds.html/);assert.doesNotMatch(panel.innerHTML,/100%/);
+dashboard.show("wrong",panel);await new Promise(r=>setImmediate(r));assert.match(panel.innerHTML,/기존 실기 통계는 종료/);
 console.log("PASS: dashboard and review rendering with simulated account records.");

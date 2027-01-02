@@ -21,7 +21,7 @@ try{
  await page.goto(base+'/index.html',{waitUntil:'domcontentloaded'});
  await page.locator('#home-today-count').getByText('1 / 2문제',{exact:true}).waitFor({timeout:15000});
  await page.locator('#home-today-primary[href="practical-rounds.html?id='+roundId+'"]').waitFor({state:'visible'});
- eq(await page.locator('#favorite-services a[href="practical.html"]').count(),1);
+ await page.locator('#favorite-services a[href="practical.html"]').waitFor({state:'visible'});eq(await page.locator('#favorite-services a[href="practical.html"]').count(),1);
  await page.screenshot({path:out+'/home-'+width+'.png'});
  eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.goto(base+'/my-learning.html',{waitUntil:'domcontentloaded'});
@@ -36,8 +36,8 @@ try{
  }
  for(const [width,admin] of [[390,true],[1280,true],[390,false]]){
   const ctx=await browser.newContext({viewport:{width,height:900}});await approvedStudent(ctx,{academic_year:2},false,admin,admin);
-  const page=await ctx.newPage();await page.goto(base+'/admin/learning.html',{waitUntil:'domcontentloaded'});
-  if(admin){const section=page.locator('[data-round-stats]');await section.waitFor({timeout:20000});eq(await section.getByText('산업기사 실기 기출문제 · 회차별',{exact:true}).count(),1);eq(await section.getByText('2회',{exact:true}).count(),1);eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/admin-'+width+'.png'});}
+  await ctx.addInitScript(()=>{window.__roundChartFixture=true});const page=await ctx.newPage();await page.goto(base+'/admin/learning.html',{waitUntil:'domcontentloaded'});
+  if(admin){const section=page.locator('[data-round-stats]');await section.waitFor({timeout:20000});eq(await section.getByText('산업기사 실기 기출문제 · 회차별',{exact:true}).count(),1);eq(await section.getByText('2회',{exact:true}).count(),1);const row=page.locator('.lv-subject').filter({has:page.getByText('산업기사 실기(회차별)',{exact:true})});eq(await row.count(),1);eq(await row.getByText('2회 풀이',{exact:true}).count(),1);eq(await row.locator('.lv-detail-button').count(),0);eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/admin-'+width+'.png'});}
   else {await page.waitForFunction(()=>document.documentElement.dataset.adminAccess==='denied');eq(await page.locator('[data-round-stats]').count(),0);}
   await ctx.close();
  }

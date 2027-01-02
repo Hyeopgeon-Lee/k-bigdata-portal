@@ -1,12 +1,12 @@
 import {mergeLearningOverviews} from './practice-round-learning-core.mjs?v=20270102-practical-menu-1';
 import {PYTHON_SOLVE_LABELS,pythonSolveType,countPythonSolveTypes} from "./python-solve-types.mjs?v=20261201-sql-v1";
-import {flushLearningQueue} from './learning-activity.mjs?v=20261201-cleanup-2';
+import {flushLearningQueue} from './learning-activity.mjs?v=20270102-practical-retire-1';
 const get=id=>document.getElementById(id);
 const label={coding:'기초 450제',ncp:'NCP 기출',practical:'정보처리 기출'};
 const grade={correct:'정답',incorrect:'오답',ungraded:'미판정',completed:'완료 표시',timeout:'시간 초과'};
-const subjectOrder=['JAVA','C','PYTHON','SQL','LINUX','NCP','PRACTICAL','PRACTICAL_ROUND','WRITTEN_INDUSTRIAL','WRITTEN_ENGINEER'];
-const subjectName={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'기존 실기 코딩·SQL',PRACTICAL_ROUND:'산업기사 실기',WRITTEN_INDUSTRIAL:'산업기사 필기',WRITTEN_ENGINEER:'기사 필기'};
-const totals={JAVA:100,C:100,PYTHON:100,SQL:100,LINUX:50,NCP:75,PRACTICAL:null,PRACTICAL_ROUND:null,WRITTEN_INDUSTRIAL:840,WRITTEN_ENGINEER:1400};
+const subjectOrder=['JAVA','C','PYTHON','SQL','LINUX','NCP','PRACTICAL_ROUND','WRITTEN_INDUSTRIAL','WRITTEN_ENGINEER'];
+const subjectName={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL_ROUND:'산업기사 실기',WRITTEN_INDUSTRIAL:'산업기사 필기',WRITTEN_ENGINEER:'기사 필기'};
+const totals={JAVA:100,C:100,PYTHON:100,SQL:100,LINUX:50,NCP:75,PRACTICAL_ROUND:null,WRITTEN_INDUSTRIAL:840,WRITTEN_ENGINEER:1400};
 function element(tag,txt,className){
  const n=document.createElement(tag);
  if(txt!==undefined&&txt!==null)n.textContent=String(txt);

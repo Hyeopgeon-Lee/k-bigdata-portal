@@ -20,8 +20,8 @@ for(const page of pages){
  if(portalPages[page].group){assert.ok(html.includes('data-learning-nav'));assert.ok(!html.includes('id="portal-query"'));}
  for(const [,url] of html.matchAll(/(?:href|src)="([^"]+)"/g))if(!/^(https?:|#|mailto:)/.test(url))assert.ok(existsSync(new URL(url.split(/[?#]/)[0],root)),page+' '+url);
 }
-assert.deepEqual(quickActions,['coding','practical','certifications','docs']);
-assert.equal(portalNavLinks.length,services.length,'all services appear in navigation');
+assert.deepEqual(quickActions,['coding','practical-rounds','certifications','docs']);
+assert.equal(portalNavLinks.length,services.filter(s=>!s.legacy).length,'all primary services appear in navigation');
 assert.deepEqual(learningLinks,portalNavLinks,'legacy API remains an alias of the canonical menu');
 assert.equal(new Set(portalNavLinks.map(item=>item.id)).size,portalNavLinks.length);
 for(const item of portalNavLinks)assert.ok(services.some(s=>s.id===item.id));
@@ -33,7 +33,9 @@ for(const page of pages.filter(page=>Boolean(portalPages[page].group))){
  assert.equal([...nav.matchAll(/aria-current="page"/g)].length,1,page+' exactly one active service');
  assert.ok(nav.includes('data-nav-id="'+page+'" data-nav-group="'+portalPages[page].group+'" aria-current="page"'),page+' correct active service');
 }
-assert.equal(studentJourney.find(s=>s.id==='certifications').companion,'practical');
+assert.equal(studentJourney.find(s=>s.id==='certifications').companion,'practical-rounds');
+assert.equal(portalNavLinks.some(s=>s.id==='practical'),false);
+assert.ok(services.some(s=>s.id==='practical'&&s.url==='practical.html'&&s.legacy));
 assert.ok(read('index.html').includes('class="dashboard-action-grid"'),'current grade-specific quick actions remain');
 assert.equal([...read('project-guide.html').matchAll(/<details class="step">/g)].length,11);
 assert.ok(read('docs.html').includes('id="docs-more"'));

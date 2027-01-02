@@ -4,6 +4,8 @@ on:
     paths:
       - "supabase/migrations/*practice_round_learning_aggregation.sql"
       - "supabase/migrations/*practice_round_admin_stats.sql"
+      - "supabase/migrations/*retire_legacy_practical_records.sql"
+      - "supabase/rollback/20270102080200_restore_legacy_practical_records.sql"
       - "js/practice-round-learning-core.mjs"
       - "tests/practice-round-aggregation/**"
       - "tests/practical-menu-browser.mjs"
@@ -16,6 +18,8 @@ on:
     paths:
       - "supabase/migrations/*practice_round_learning_aggregation.sql"
       - "supabase/migrations/*practice_round_admin_stats.sql"
+      - "supabase/migrations/*retire_legacy_practical_records.sql"
+      - "supabase/rollback/20270102080200_restore_legacy_practical_records.sql"
       - "js/practice-round-learning-core.mjs"
       - "tests/practice-round-aggregation/**"
       - "tests/practical-menu-browser.mjs"
@@ -36,6 +40,7 @@ jobs:
           node-version: '22'
       - run: npm ci --prefix tests/practice-round-aggregation --ignore-scripts --no-audit --no-fund
       - run: node tests/practice-round-aggregation/aggregation.test.mjs
+      - run: node tests/practice-round-aggregation/retirement.test.mjs
       - name: Setup isolated browser
         uses: ./.github/actions/setup-portal-browser
         with:

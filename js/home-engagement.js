@@ -1,5 +1,5 @@
-import {koreaDay,completedPracticalCount,makeDailyPlanFromCount} from "./home-engagement-core.mjs?v=20270102-practical-menu-1";
-import {homeStudent,verifiedScope,readHomePreview,writeHomePreview,DAILY_TTL} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
+import {koreaDay,makeDailyPlanFromCount} from "./home-engagement-core.mjs?v=20270102-practical-menu-1";
+import {homeStudent,verifiedScope,readHomePreview,writeHomePreview,DAILY_TTL} from "./home-preview-cache.mjs?v=20270102-practical-retire-1";
 const $=id=>document.getElementById(id);
 const root=$("home-today"),list=$("home-today-list");
 const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
@@ -17,24 +17,21 @@ async function load(force=false){
  if(!force){
   if(state.loaded&&Date.now()-state.lastLoad<DAILY_TTL)return;
   const cached=readHomePreview("daily",DAILY_TTL);
-  if(cached?.value?.day===day&&Object.hasOwn(cached.value,"latest_id")&&Number.isInteger(cached.value.count)&&cached.value.count>=0&&cached.value.count<=2){
+  if(cached?.value?.day===day&&cached.value.source==="active-rounds"&&Number.isInteger(cached.value.count)&&cached.value.count>=0&&cached.value.count<=2){
    state.count=cached.value.count;globalThis.portalPracticeRoundRecent={owner:userId,id:cached.value.latest_id};window.dispatchEvent(new Event("portal-practice-round-recent"));state.loaded=true;state.lastLoad=cached.at;state.error="";render();return;
   }
  }
- const from=new Date(day+"T00:00:00+09:00"),end=new Date(from.getTime()+86400000);
  state.busy=true;
  try{
   const client=globalThis.portalSupabaseClient;
-  const [legacy,rounds]=await Promise.all([client.from("learning_attempts").select("question_id,result,submitted_at").eq("user_id",userId).eq("bank","practical").gte("submitted_at",from.toISOString()).lt("submitted_at",end.toISOString()).limit(200),client.rpc("portal_practice_round_daily")]);
-  if(legacy.error||rounds.error)throw legacy.error||rounds.error;
-  const data=legacy.data,round=rounds.data;if(!round||round.day!==day||!Number.isInteger(round.count)||round.count<0)throw Error("Invalid daily summary");
+  const rounds=await client.rpc("portal_practice_round_daily");
+  if(rounds.error)throw rounds.error;
+  const round=rounds.data;if(!round||round.day!==day||!Number.isInteger(round.count)||round.count<0)throw Error("Invalid daily summary");
   if(scope!==verifiedScope()||day!==koreaDay()||!readable()||state.refreshPending)return;
-  const attempts=(data||[]).filter(item=>item.result!=="timeout").map(item=>({questionId:item.question_id,submittedAt:Date.parse(item.submitted_at),viewedExplanation:true,autoRevealed:false}));
-  // Old and new banks retain distinct IDs; retries are unique within each bank.
-  state.count=Math.min(2,completedPracticalCount(attempts,day)+round.count);
+  state.count=Math.min(2,round.count);
   globalThis.portalPracticeRoundRecent={owner:userId,id:round.latest_id};window.dispatchEvent(new Event("portal-practice-round-recent"));
   state.loaded=true;state.lastLoad=Date.now();state.error="";
-  writeHomePreview("daily",{day,count:state.count,latest_id:round.latest_id});render();
+  writeHomePreview("daily",{day,count:state.count,latest_id:round.latest_id,source:"active-rounds"});render();
  }catch(error){
   if(scope===verifiedScope()&&day===koreaDay()){state.count=0;state.loaded=false;state.error="오늘의 학습 기록을 불러오지 못했습니다. 다시 시도해 주세요.";console.error("Daily practice sync failed",error);render();}
  }finally{
@@ -62,7 +59,7 @@ function render(){
   row.append(badge,body,make("span","home-today-auto",task.automatic?(state.loaded?task.count+" / "+task.total+"문제":"확인 중"):"추천 활동"));fragment.append(row);
  }
  list.replaceChildren(fragment);
- $("home-today-status").textContent=state.error||(!state.loaded?"오늘의 학습 기록을 불러오는 중입니다.":"기존·회차별 실기에서 직접 제출한 서로 다른 문제만 집계합니다.");
+ $("home-today-status").textContent=state.error||(!state.loaded?"오늘의 학습 기록을 불러오는 중입니다.":"회차별 실기에서 직접 제출한 서로 다른 문제만 집계합니다.");
 }
 if(root&&list){
  render();window.addEventListener("kbigdata:home-gradechange",render);

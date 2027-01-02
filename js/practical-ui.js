@@ -1,7 +1,7 @@
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
 import {createLearningProgressStore} from "./learning-list-progress.mjs?v=20261201-cleanup-2";
-import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20261201-cleanup-2";
+import {bindReview,reviewControls,gradeLabels} from "./coding-review.js?v=20270102-practical-retire-1";
 import {createPracticalDashboard} from "./practical-dashboard.mjs?v=20261201-copy-v1";
 import {loadPracticalBank,loadPracticalLanguage} from "./practical-data.js?v=20261128-performance-1";
 import {examLabels,typeLabels,languages,escapeHTML as esc,questionText,shuffle,recommendFive,matchesExam,localDay,highlightCode,formatCodeForDisplay,canResumeUnfinishedAttempt} from "./practical-core.js?v=20261227-rounds-6";
@@ -245,7 +245,7 @@ function renderRandom(){
 }
 function renderWrong(){root.innerHTML='<section id="practical-dashboard"></section>';dashboard?.show("wrong",$("#practical-dashboard"));}
 function renderProgress(){
- root.innerHTML='<section id="practical-dashboard"></section><details class="pd-local-management"><summary>기기 내 학습기록 관리</summary><p>이 기능은 이 기기에 저장된 기록만 관리합니다. 계정 DB 이력은 삭제되지 않습니다.</p>'+button("export-learning","학습 기록 내보내기")+'<label for="import-learning">학습 기록 가져오기 (JSON, 현재 기록과 병합)</label><input id="import-learning" type="file" accept=".json,application/json"><p id="import-status" role="status"></p>'+button("confirm-clear","기기 기록 삭제")+'<div id="clear-confirm"></div></details>';
+ root.innerHTML='<section id="practical-dashboard"></section><details class="pd-local-management"><summary>기기 내 학습기록 관리</summary><p>기존 문제의 풀이 기록은 이 기기에만 저장됩니다. 학과 통계에는 반영되지 않습니다.</p>'+button("export-learning","학습 기록 내보내기")+'<label for="import-learning">학습 기록 가져오기 (JSON, 현재 기록과 병합)</label><input id="import-learning" type="file" accept=".json,application/json"><p id="import-status" role="status"></p>'+button("confirm-clear","기기 기록 삭제")+'<div id="clear-confirm"></div></details>';
  dashboard?.show("progress",$("#practical-dashboard"));
 }
 let questionRequest=0;
@@ -515,4 +515,4 @@ root.addEventListener("change",async event=>{
  catch(error){message.textContent=error instanceof SyntaxError?"JSON 파일을 확인하세요.":error.message;}
 });
 
-document.addEventListener("portal-learning-sync",event=>{const node=document.getElementById("practical-cloud-status");if(node)node.textContent=event.detail?.message||"";});
+{const node=document.getElementById("practical-cloud-status");if(node)node.textContent="기존 실기 자료 · 개인 기기 기록만 지원합니다."; }

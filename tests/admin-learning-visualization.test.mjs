@@ -18,7 +18,7 @@ const root=new Element("div");let selected="",subjectOpened="",writtenOpened="";
 renderLearningVisualization(root,stats,{range:"11.23 ~ 11.29",basis:"live",onGrade:value=>{selected=value;},onSubject:key=>{subjectOpened=key;},onWritten:key=>{writtenOpened=key;}});
 assert.equal(select(root,"lv-kpi").length,2);
 assert.match(text(select(root,"lv-kpi")[0]),/8명/);
-assert.equal(select(root,"lv-subject").length,9);
+assert.equal(select(root,"lv-subject").length,8);assert.doesNotMatch(text(root),/정보처리 실기/);
 assert.match(text(select(root,"lv-subject")[0]),/Java.*6명.*30회 풀이/);
 assert.equal(select(root,"lv-grade-card").length,2);
 assert.match(text(select(root,"lv-grade-card")[0]),/참여 5명 \/ 재학생 7명/);
@@ -36,6 +36,7 @@ subject.value="NCP";subject.events.change();assert.equal(select(root,"lv-questio
 subject.value="";subject.events.change();sort.value="participants";sort.events.change();assert.match(text(select(root,"lv-question")[0]),/JAVA-001/);
 renderLearningVisualization(root,{...stats,smallCohortHidden:true});assert.equal(select(root,"lv-question").length,0);assert.match(text(root),/5명 미만/);
 renderLearningVisualization(root,{...stats,questions:[],grades:[stats.grades[1]]},{grade:"2",basis:"snapshot"});assert.equal(select(root,"lv-grade-card").length,0);assert.equal(select(root,"lv-daily-line").length,1);assert.match(text(root),/확정 통계/);
+renderLearningVisualization(root,{...stats,subjects:{...stats.subjects,PRACTICAL_ROUND:{participants:2,attempts:21,wrongAttempts:2}},activeStudents:9,attempts:60},{onSubject:key=>{subjectOpened=key;}});const roundSubject=select(root,"lv-subject").find(x=>text(x).includes("산업기사 실기(회차별)"));assert.ok(roundSubject);assert.match(text(roundSubject),/2명.*21회 풀이/);assert.equal(select(roundSubject,"lv-detail-button").length,0);assert.match(text(root),/60회/);
 renderLearningVisualization(root,null);assert.match(text(root),/통계를 조회할 수 없습니다/);
 console.log("PASS: distinct student counts, grade and subject selection, result segments, daily breakdown, no-data and privacy states");
 

@@ -28,7 +28,7 @@ try{
   assert.equal(await page.locator("#submit-answer").isEnabled(),true);
   await page.locator("#submit-answer").click();
   await page.locator('[data-grade="ungraded"]').click();
-  await page.waitForFunction(()=>document.querySelector(".study-review [role=status]")?.textContent.includes("저장됨"));
+  await page.waitForFunction(()=>document.querySelector(".study-review [role=status]")?.textContent.includes("이 기기에만 저장"));
   for(const width of [320,360,390,430,768,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:900});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow at "+width);
@@ -41,7 +41,8 @@ try{
     const {getAttempts}=await import('./js/practical-store.js');
     return getAttempts().filter(a=>a.reviewGrade==="ungraded");
   });
-  assert.equal(saved.length,1,"self-assessment stored exactly once");
+  assert.equal(saved.length,1,"device self-assessment stored exactly once");
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("__qa_supabase_storage_v2")||"{}").learning_attempts?.filter(a=>a.bank==="practical").length||0),0,"no retired cloud writes");
   // A submitted/revealed question intentionally reopens as a fresh editable
   // attempt (practical-core.js), while its completed record is preserved.
   await page.reload();

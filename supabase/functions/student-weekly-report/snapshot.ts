@@ -22,7 +22,7 @@ export async function generate(member:any,week:string,cal?:any){
  if(existing)return existing;
  const start=new Date(dateMs(shift(week,-21))).toISOString(),end=new Date(dateMs(shift(week,7))).toISOString();
  const [attempts,written,sessions,plan,profile,repos,checks,repoChecks,certs,calendarData,certEvents,interviewPractices,roundAttempts]=await Promise.all([
-  rows((a,b)=>db.from("learning_attempts").select("bank,question_id,result,submitted_at").eq("user_id",id).gte("submitted_at",start).lt("submitted_at",end).order("submitted_at").order("id").range(a,b)),
+  rows((a,b)=>db.from("learning_attempts").select("bank,question_id,result,submitted_at").eq("user_id",id).neq("bank","practical").gte("submitted_at",start).lt("submitted_at",end).order("submitted_at").order("id").range(a,b)),
   rows((a,b)=>db.from("written_learning_attempts").select("exam_type,question_id,attempted_at,correct").eq("user_id",id).gte("attempted_at",Date.parse(start)).lt("attempted_at",Date.parse(end)).order("attempted_at").order("exam_type").order("question_id").range(a,b)),
   rows((a,b)=>db.from("study_sessions").select("started_at,duration_seconds,status,review_outcome").eq("user_id",id).gte("started_at",start).lt("started_at",end).order("started_at").order("id").range(a,b)),
   read(db.from("study_weekly_plans").select("weekdays").eq("user_id",id).eq("week_start",week).maybeSingle()),

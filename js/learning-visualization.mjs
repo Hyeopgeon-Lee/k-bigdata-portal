@@ -1,6 +1,6 @@
 import {learningShareModel,attachLearningChartShare} from "./learning-chart-share.mjs?v=20261128-learning-share-1";
 /* Admin-only charts. All counts come from the authorized aggregate, never from sample data. */
-const names={JAVA:"Java",C:"C언어",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리 실기",INDUSTRIAL:"산업기사 필기",ENGINEER:"기사 필기"};
+const names={JAVA:"Java",C:"C언어",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",INDUSTRIAL:"산업기사 필기",ENGINEER:"기사 필기"};
 const fmt=n=>Number(n).toLocaleString("ko-KR");
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const ratio=(n,d)=>d?Math.round(100*n/d):null;
@@ -15,7 +15,7 @@ function renderQuestions(root,stats,topWrong=[]){
  const s=panel("문제별 학습 결과","학생 1명당 최근 판정 결과 · 정답률은 판정된 학생만 기준");
  root.append(s);
  if(stats.smallCohortHidden){s.append(el("p","lv-empty","집계 대상이 5명 미만인 경우 문제별 결과를 표시하지 않습니다."));return;}
- const list=Array.isArray(stats.questions)?stats.questions:[];
+ const list=Array.isArray(stats.questions)?stats.questions.filter(q=>q.subject!=="PRACTICAL"):[];
  if(!list.length){s.append(el("p","lv-empty","선택한 기간에 기록된 문제 풀이가 없습니다."));return;}
  const controls=el("div","lv-controls"),label=el("label","lv-select-label","과목");
  const filter=el("select","lv-select");
@@ -54,12 +54,13 @@ function renderQuestions(root,stats,topWrong=[]){
   }
  };
  filter.addEventListener("change",draw);sort.addEventListener("change",draw);draw();
- const shown=new Set(list.map(q=>String(q.question)));const unmatched=topWrong.filter(q=>!shown.has(String(q.question).split(":").slice(1).join(":")||String(q.question)));
+ const shown=new Set(list.map(q=>String(q.question)));const unmatched=topWrong.filter(q=>!String(q.question).startsWith("practical:")&&!shown.has(String(q.question).split(":").slice(1).join(":")||String(q.question)));
  if(unmatched.length){const more=el("details","lv-more-wrong");more.append(el("summary","","추가 반복 오답 기록 ("+unmatched.length+"문제)"),el("p","lv-caption","오답 학생 수 상위 집계에 포함되지 않은 기록 · 참여 학생 수 미집계"));for(const q of unmatched)more.append(el("p","lv-caption",q.question+" · 오답 "+fmt(n(q.count))+"회"));s.append(more);}
 }
 export function renderLearningVisualization(root,stats,{grade="",period="week",range="",periodStart,periodEnd,basis="",onGrade,onSubject,onWritten,answerPanel,previousStats,legacy,previousLegacy,partial,topWrong=[]}={}){
  root.replaceChildren();
  if(!stats||!stats.subjects){root.append(el("p","lv-empty","통계를 조회할 수 없습니다. 아래 상세 기록을 확인하세요."));return;}
+ const chartNames=Object.hasOwn(stats.subjects,"PRACTICAL_ROUND")?{...names,PRACTICAL_ROUND:"산업기사 실기(회차별)"}:names;
  const wrap=el("div","learning-viz");
  const cohort=n(stats.cohortSize),active=n(stats.activeStudents),attempts=n(stats.attempts);
  const summary=el("div","lv-summary");
@@ -69,8 +70,8 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
  scope.append(el("strong","",scopeText+" · "+range),el("span","lv-basis",basisText));
  const kpis=el("div","lv-kpis");
  kpis.append(metric("학습 참여 학생",fmt(active)+"명 · "+pctText(active,cohort),"재학생 "+fmt(cohort)+"명 · 미참여 "+fmt(Math.max(0,cohort-active))+"명","green"),
-  metric("문제 풀이",fmt(attempts)+"회","8개 학습 서비스 전체 시도"+(stats.unique==null?"":" · 학생별 고유 풀이 "+fmt(n(stats.unique))+"건"),"purple"));
- summary.append(scope,kpis);wrap.append(summary);
+  metric("문제 풀이",fmt(attempts)+"회","표시된 학습 서비스 전체 시도"+(stats.unique==null?"":" · 학생별 고유 풀이 "+fmt(n(stats.unique))+"건"),"purple"));
+ summary.append(scope,kpis);if(!Object.hasOwn(stats.subjects,"PRACTICAL_ROUND")&&Object.hasOwn(stats.subjects,"PRACTICAL"))summary.append(el("p","lv-caption","확정 과거 통계에는 종료한 실기 기록이 포함될 수 있으며, 신규 회차별 집계는 제공되지 않습니다."));wrap.append(summary);
  const grades=Array.isArray(stats.grades)?stats.grades:[];
  const comparison=panel(grade?grade+"학년 참여 현황":"1·2학년 학습 참여율","학생 수와 비율을 동일한 기준으로 비교합니다.");
  const gradeGrid=el("div","lv-grade-grid");
@@ -85,11 +86,11 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
  comparison.append(gradeGrid);if(!grade)wrap.append(comparison);
  const columns=el("div","lv-columns");
  const subjectPanel=panel("과목별 학습 참여 학생","막대는 재학생 대비 참여 인원 · 풀이 횟수 별도 표시");
- for(const [key,label] of Object.entries(names)){
+ for(const [key,label] of Object.entries(chartNames)){
   const v=stats.subjects[key]||{},row=el("div","lv-subject"),head=el("div","lv-subject-head"),counts=el("div","lv-subject-count");
   counts.append(el("strong","lv-text-blue",fmt(n(v.participants))+"명"),el("small","",fmt(n(v.attempts))+"회 풀이"));
   head.append(el("strong","",label),counts);row.append(head,bar(n(v.participants),cohort,"blue"));
-  const written=key==="INDUSTRIAL"||key==="ENGINEER",handler=written?onWritten:onSubject;
+  const written=key==="INDUSTRIAL"||key==="ENGINEER",handler=key==="PRACTICAL_ROUND"?null:written?onWritten:onSubject;
   if(handler){const actions=el("div","lv-subject-actions");const detail=legacy?.subjects?.[key],wrong=v.wrongAttempts??detail?.wrong;if(wrong!=null||detail?.unique!=null)actions.append(el("small","lv-caption",[detail?.unique!=null?"고유 풀이 "+fmt(n(detail.unique))+"문제":null,wrong!=null?"오답 "+fmt(n(wrong))+"회":null].filter(Boolean).join(" · ")));const button=el("button","lv-detail-button",written?"필기 상세":"제출 답안");button.type="button";button.addEventListener("click",()=>handler(key));actions.append(button);row.append(actions);}
   subjectPanel.append(row);
  }
@@ -114,7 +115,7 @@ export function renderLearningVisualization(root,stats,{grade="",period="week",r
   dailyPanel.append(chart);
  }
  columns.append(dailyPanel);wrap.append(columns);
- attachLearningChartShare(wrap,learningShareModel(stats,{grade,period,range,periodStart,periodEnd,basis,partial,subjectNames:names}));
+ attachLearningChartShare(wrap,learningShareModel(stats,{grade,period,range,periodStart,periodEnd,basis,partial,subjectNames:chartNames}));
  if(answerPanel)wrap.append(answerPanel);
  renderQuestions(wrap,stats,topWrong);
  const extra=el("div","lv-columns lv-extra-charts");

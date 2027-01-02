@@ -48,7 +48,7 @@ async function allAttempts(start:string,end:string){
  const all:any[]=[];
  for(let from=0;from<100000;from+=1000){
   const {data,error}=await db.from("learning_attempts").select("user_id,bank,question_id,result,grading_method,submitted_at")
-    .gte("submitted_at",start).lt("submitted_at",end).order("submitted_at",{ascending:true}).range(from,from+999);
+    .neq("bank","practical").gte("submitted_at",start).lt("submitted_at",end).order("submitted_at",{ascending:true}).range(from,from+999);
   if(error)throw error;all.push(...(data||[]));if(!data||data.length<1000)break;
  }
  return all;
@@ -111,8 +111,8 @@ async function facultyReport(week:string,students:any[],adminIds:Set<string>){
   const studentSet=new Set(students.map(s=>s.user_id));
   const cohort=[...attempts,...roundAttempts].filter(x=>studentSet.has(x.user_id)&&x.submitted_at>=period.start);
   const subjectKey=(x:any)=>x.bank==="coding"?String(x.question_id).split("-")[0]:x.bank==="ncp"?"NCP":x.bank==="practical_round"?"PRACTICAL_ROUND":"PRACTICAL";
-  const subjects=["JAVA","C","PYTHON","SQL","LINUX","NCP","PRACTICAL","PRACTICAL_ROUND"].map(key=>
-    "<li>"+escape({JAVA:"Java",C:"C",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"기존 실기 코딩·SQL",PRACTICAL_ROUND:"산업기사 실기 기출문제"}[key])+
+  const subjects=["JAVA","C","PYTHON","SQL","LINUX","NCP","PRACTICAL_ROUND"].map(key=>
+    "<li>"+escape({JAVA:"Java",C:"C",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL_ROUND:"산업기사 실기 기출문제"}[key])+
     ": "+cohort.filter(x=>subjectKey(x)===key).length+"회</li>").join("");
   const self=cohort.filter(x=>x.grading_method==="self"&&["correct","incorrect"].includes(x.result));
   const automatic=cohort.filter(x=>x.grading_method==="automatic"&&["correct","incorrect"].includes(x.result));
