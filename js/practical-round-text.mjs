@@ -13,6 +13,17 @@ export function stripMatchingQuestionOrdinal(text,number){
   const prefix=new RegExp("^[ \\t]*"+number+"\\.[ \\t]+(?=\\S)");
   return raw.replace(prefix,"");
 }
+// Only preview text omits the redundant terminal language heading.
+// Keep the original lines, language metadata and detailed question intact.
+export function roundPreviewStem(parts,number,questionKind){
+  const text=parts.find(p=>p.type==="text");
+  if(!text?.lines?.length)return "";
+  const lines=text.lines.slice();
+  const kind=String(questionKind??"").trim().toUpperCase();
+  if(lines.length>1&&["C","JAVA","PYTHON","SQL"].includes(kind)&&String(lines.at(-1)).trim().toUpperCase()===kind)lines.pop();
+  if(parts[0]===text)lines[0]=stripMatchingQuestionOrdinal(lines[0],number);
+  return lines.join(" ");
+}
 export function formatRoundText(lines,questionNumber){
   const out=[];let group=null,output=false;
   const flush=()=>{if(group){out.push(group);group=null;}};
