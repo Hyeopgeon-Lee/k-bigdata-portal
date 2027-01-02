@@ -14,21 +14,23 @@ try{
    const base=phase==='before'?'http://127.0.0.1:8766':'http://127.0.0.1:8765';
    const context=await browser.newContext({viewport:{width,height:900}});
    await approvedStudent(context,{academic_year:1});
-   await context.addInitScript(({phase})=>{
+   await context.addInitScript(()=>{
     const now=new Date().toISOString();
     localStorage.setItem('__qa_supabase_storage_v2',JSON.stringify({learning_attempts:[
      {bank:'practical',question_id:'P-001',user_id:'fixture',result:'correct',submitted_at:now},
      {bank:'practical',question_id:'P-002',user_id:'fixture',result:'incorrect',submitted_at:now}
     ]}));
-    if(phase==='after'){let c;Object.defineProperty(window,'portalSupabaseClient',{configurable:true,get(){return c;},set(client){c=client;const old=c.rpc.bind(c);c.rpc=async(name,args)=>name==='portal_practice_round_daily'?{data:{day:new Date(Date.now()+9*3600000).toISOString().slice(0,10),count:1,latest_id:'IND-P-2099-R1-Q001'},error:null}:old(name,args);}});}
-   },{phase});
+    {let c;Object.defineProperty(window,'portalSupabaseClient',{configurable:true,get(){return c;},set(client){c=client;const old=c.rpc.bind(c);c.rpc=async(name,args)=>name==='portal_practice_round_daily'?{data:{day:new Date(Date.now()+9*3600000).toISOString().slice(0,10),count:1,latest_id:'IND-P-2099-R1-Q001'},error:null}:old(name,args);}});}
+   });
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'/index.html',{waitUntil:'domcontentloaded'});
-   const mainHref=phase==='before'?'practical.html':'practical-rounds.html';
-   await page.locator('.dashboard-action[href="'+mainHref+'"]').waitFor({timeout:20000});
-   assert.equal(await page.locator('.dashboard-action[href="'+(phase==='before'?'practical-rounds.html':'practical.html')+'"]').count(),0);
-   await page.waitForFunction(({expected})=>document.querySelector('#home-today-count')?.textContent===expected,{expected:phase==='before'?'2 / 2문제':'1 / 2문제'});
+   const practicalAction=page.locator('.dashboard-action[href="practical.html"], .dashboard-action[href="practical-rounds.html"]');
+   await practicalAction.first().waitFor({timeout:20000});assert.equal(await practicalAction.count(),1);
+   const mainHref=await practicalAction.getAttribute('href'),roundOnly=mainHref==='practical-rounds.html';
+   if(phase==='after')assert.equal(mainHref,'practical-rounds.html','only new round menu in candidate');
+   else assert.ok(['practical.html','practical-rounds.html'].includes(mainHref),'baseline version has one expected menu');
+   await page.waitForFunction(({expected})=>document.querySelector('#home-today-count')?.textContent===expected,{expected:roundOnly?'1 / 2문제':'2 / 2문제'});
    const home=page.locator('#home-today');
    await home.screenshot({path:output+'/'+phase+'-home-'+width+'.png'});
    const shared=await styles(page.locator('#home-today-title'));
@@ -46,7 +48,7 @@ try{
    for(const service of ['coding','practical']){
     await page.goto(base+'/'+service+'.html',{waitUntil:'domcontentloaded'});
     await page.locator('.coding-dashboard-nav [data-view="progress"]').click({timeout:25000});
-    if(phase==='after'&&service==='practical'){await page.getByText('기존 실기 통계는 종료되었습니다. 회차별 실기에서 학습현황을 확인하세요.',{exact:true}).waitFor({timeout:20000});assert.equal(await page.locator('#practical-dashboard a[href="practical-rounds.html"]').count(),1);assert.equal(await page.getByText('전체 학습 진행률',{exact:true}).count(),0);}
+    if(roundOnly&&service==='practical'){await page.getByText('기존 실기 통계는 종료되었습니다. 회차별 실기에서 학습현황을 확인하세요.',{exact:true}).waitFor({timeout:20000});assert.equal(await page.locator('#practical-dashboard a[href="practical-rounds.html"]').count(),1);assert.equal(await page.getByText('전체 학습 진행률',{exact:true}).count(),0);}
     else await page.getByText('전체 학습 진행률',{exact:true}).first().waitFor({timeout:20000});
     await page.screenshot({path:output+'/'+phase+'-'+service+'-'+width+'.png',fullPage:true});
     // Subsequent PRs compare against a main branch where cleanup is already deployed.

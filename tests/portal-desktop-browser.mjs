@@ -292,7 +292,7 @@ async function inspect(path,width,variant,role){
    await oldQuizLink.evaluate(el=>el.style.removeProperty('display'));
    await quizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
   }
-  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,learningVideoLinkCount,alumniProfileStyle,errors,path:page.url().split('/').slice(3).join('/')};
+  return {...snapshot,...(variant==="before"&&comparisons.quizNav?{components:comparisons.quizNav.components,headings:comparisons.quizNav.headings,main:comparisons.quizNav.main,overflowControls:comparisons.quizNav.overflowControls}:{}),comparisons,activeRoundMenu:await roundNav.count()>0,learningVideoLinkCount,alumniProfileStyle,errors,path:page.url().split('/').slice(3).join('/')};
  }finally{await context.close();}
 }
 const cases=paths.flatMap(path=>[1280,1440].map(width=>({path,width,role:roleFor(path)})));
@@ -336,7 +336,7 @@ async function run(c){
    const newlyAddedLearningVideo=after.learningVideoLinkCount===1&&before.learningVideoLinkCount===0;
    const comparable=newlyAddedLearningVideo
     ?after.comparisons[added.length?'learningVideo:'+added.join(','):'learningVideo']
-    :added.length?after.comparisons[added.join(',')]:(after.comparisons.practicalMenu||after.comparisons.quizNav||after);
+    :added.length?after.comparisons[added.join(',')]:((!before.activeRoundMenu&&after.comparisons.practicalMenu)||after.comparisons.quizNav||after);
    assert.ok(comparable,'comparison snapshot exists');
    if(path==='alumni/detail.html'){
     // Approved redesign: one page heading, one labeled introduction section.
