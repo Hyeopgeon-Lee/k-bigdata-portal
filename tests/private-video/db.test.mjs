@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+const db=new PGlite();
+const user='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002',staff='00000000-0000-4000-8000-000000000003',inactive='00000000-0000-4000-8000-000000000004',pending='00000000-0000-4000-8000-000000000005';
+const sessions=Object.fromEntries([user,other,staff,inactive,pending].map((u,i)=>[u,'10000000-0000-4000-8000-00000000000'+(i+1)]));
+const attempt='20000000-0000-4000-8000-000000000001',mock='20000000-0000-4000-8000-000000000002',mock2='20000000-0000-4000-8000-000000000003',otherAttempt='20000000-0000-4000-8000-000000000004';
+const pid='IND-P-2099-R1-Q001',theory='IND-P-2099-R1-Q020',sha='a'.repeat(64);
+await db.exec(`
+create schema auth; create schema private;
+create role anon; create role authenticated; create role service_role;
+grant usage on schema auth,private to authenticated,service_role;
+create table auth.users(id uuid primary key);
+create table public.profiles(user_id uuid primary key,approval_status text,signup_type text,enrollment_status text,academic_year int,is_super boolean);
+create table private.portal_sessions(user_id uuid,session_id uuid,revoked_at timestamptz,expires_at timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
+create function auth.uid() returns uuid language sql stable as $$select nullif(auth.jwt()->>'sub','')::uuid$$;
+create function private.portal_read_allowed() returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from private.portal_sessions s join public.profiles p on p.user_id=s.user_id
+ where s.user_id=(select auth.uid()) and s.session_id=nullif((select auth.jwt()->>'session_id'),'')::uuid
+ and s.revoked_at is null and s.expires_at>now() and p.approval_status='approved'
+ and (p.enrollment_status in ('enrolled','leave','early_employment') or (p.signup_type in ('student','alumni') and p.enrollment_status='graduated'))) $$;
+create function public.portal_super_admin_allowed() returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.profiles where user_id=auth.uid() and is_super)$$;
+`);
+for(const [u,i] of Object.keys(sessions).map((x,i)=>[x,i])){
+ await db.query('insert into auth.users values ($1)',[u]);
+ await db.query('insert into public.profiles values ($1,$2,$3,$4,$5,$6)',[u,u===pending?'pending':'approved',u===staff?'staff':'student',u===inactive?'leave':'enrolled',2,u===staff]);
+ await db.query("insert into private.portal_sessions values ($1,$2,null,now()+interval '4 hours')",[u,sessions[u]]);
+}
+const names=['20261226113345_private_practice_rounds.sql','20261226210346_practice_round_learning.sql','20261226213305_practice_answer_review.sql','20261226214115_practice_answer_explanation.sql','20261231005349_practice_answer_format.sql','20261231014351_practice_question_kind.sql','20270102023000_private_practice_video_pilot.sql'];
+for(const name of names)await db.exec(readFileSync(resolve('supabase/migrations',name),'utf-8'));
+for(let n=1;n<=20;n++){
+ const parts=[{type:'text',lines:['Synthetic example only',n===20?'THEORY':'C']}];
+ await db.query('insert into private.practice_round_questions(exam_year,round_number,question_number,payload,original_answer,source_metadata) values(2099,1,$1,$2::jsonb,$3,$4::jsonb)',[n,JSON.stringify(parts),'fixture-answer','{}']);
+}
+const role=async(r,u,session=sessions[u])=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(u?{sub:u,session_id:session}:{})]);await db.exec('set role '+r);};
+const query=async(q,params=[])=>{const r=await db.query(q,params);return r.rows[0]?.v};
+const rpc=async(name,args=[])=>query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') v',args);
+let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++};
+const denied=async(fn)=>{await assert.rejects(fn);checks++};
+const access=()=>rpc('portal_practice_video_access',[pid]);
+const submit=(mode,id,answers)=>rpc('portal_practice_round_submit',[2099,1,mode,id,JSON.stringify(answers)]);
+await role('anon');await denied(()=>access());await denied(()=>query('select count(*) v from private.practice_videos'));
+await role('authenticated',user);eq((await rpc('portal_practice_video_capabilities')).enabled,false);eq(await access(),null);
+await denied(()=>query('select count(*) v from private.practice_videos'));await denied(()=>query('select private.practice_round_submit(2099,1,\'study\',$1,$2::jsonb) v',[attempt,JSON.stringify({'1':'fixture-answer'})]));
+await denied(()=>rpc('portal_practice_video_admin_list'));
+await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null]));
+eq((await submit('study',attempt,{'1':'fixture-answer'})).matched,1);
+await role('service_role');eq(await rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null]),true);
+await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,20,1,sha,1200,20000,null,null]));
+await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null]));
+await role('authenticated',staff);eq((await rpc('portal_practice_video_admin_list'))[0].status,'draft');eq(await rpc('portal_practice_video_admin_set',[2099,1,1,1,'approve']),true);
+await role('authenticated',user);eq(await access(),null); // feature OFF
+await db.exec('reset role; update private.practice_video_setting set enabled=true');
+await role('authenticated',user);
+eq((await access()).version,1);eq(await rpc('portal_practice_video_available',[[pid,theory]]),[pid]);eq(await rpc('portal_practice_video_access',['../bad']),null);
+await denied(()=>rpc('portal_practice_video_available',[Array(21).fill(pid)]));
+await role('authenticated',other);eq(await access(),null);eq(await rpc('portal_practice_video_available',[[pid]]),[]);
+await role('authenticated',inactive);eq(await access(),null);await role('authenticated',pending);eq(await access(),null);await role('authenticated',user,'90000000-0000-4000-8000-000000000001');eq(await access(),null);
+await role('authenticated',user);eq((await rpc('portal_practice_video_mock_start',[2099,1,mock])).enabled,true);eq(await access(),null);
+await denied(()=>submit('study',otherAttempt,{'1':'fixture-answer'}));await denied(()=>submit('mock',mock2,Object.fromEntries(Array.from({length:20},(_,i)=>[i+1,'fixture-answer']))));
+await denied(()=>rpc('portal_practice_video_mock_start',[2099,1,mock2]));
+eq(await rpc('portal_practice_video_mock_cancel',[mock2]),false);
+const all=Object.fromEntries(Array.from({length:20},(_,i)=>[i+1,'fixture-answer']));
+const result=await submit('mock',mock,all);eq(result.matched,20);eq((await access()).version,1);eq(await submit('mock',mock,all),result);
+await denied(()=>submit('mock',mock2,all));
+await role('authenticated',other);eq((await submit('study',otherAttempt,{'1':'wrong'})).matched,0);eq((await access()).version,1);
+await role('authenticated',staff);eq(await rpc('portal_practice_video_admin_set',[2099,1,1,1,'withdraw']),true);
+await role('authenticated',user);eq(await access(),null);
+await role('service_role');eq(await rpc('portal_practice_video_register_verified',[2099,1,1,2,'b'.repeat(64),1200,20000,null,null]),true);
+await role('authenticated',staff);eq(await rpc('portal_practice_video_admin_set',[2099,1,1,2,'approve']),true);
+await role('authenticated',user);eq((await access()).version,2);await db.exec('reset role; update private.portal_sessions set revoked_at=now() where user_id=\''+user+'\'');
+await role('authenticated',user);eq(await access(),null);
+console.log('PASS SQL migration, genuine engine role/feature/approval/membership/attempt/mock/revoke tests',checks);
+await db.close();

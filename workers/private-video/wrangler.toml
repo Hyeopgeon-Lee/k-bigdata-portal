@@ -1,0 +1,22 @@
+name = "portal-private-video"
+main = "index.mjs"
+compatibility_date = "2027-01-02"
+workers_dev = false
+preview_urls = false
+# Staged configuration only. No deployment or bucket activation performed.
+[vars]
+PORTAL_ORIGIN = "https://portal.k-bigdata.kr"
+MEDIA_ORIGIN = "https://video.k-bigdata.kr"
+MEDIA_MONTHLY_READ_BUDGET = "0"
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "private-practice-videos"
+# Configure the custom hostname, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and
+# MEDIA_COOKIE_KEY in a separately authorized deployment. No public URL.
+
+[[durable_objects.bindings]]
+name = "MEDIA_QUOTA"
+class_name = "MediaQuota"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MediaQuota"]
