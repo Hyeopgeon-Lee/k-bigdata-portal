@@ -13,7 +13,7 @@ try{
   let c;Object.defineProperty(window,'portalSupabaseClient',{configurable:true,get(){return c;},set(client){c=client;const old=c.rpc.bind(c);c.rpc=async(name,args)=>{
    const now=new Date().toISOString(),row={bank:'practical_round',question_id:roundId,result:'incorrect',grading_method:'server_round',submitted_at:now};
    if(name==='portal_practice_round_daily')return {data:{day:new Date(Date.now()+9*3600000).toISOString().slice(0,10),count:1,latest_id:roundId},error:null};
-   if(name==='portal_practice_round_learning_summary')return {data:{count:1,recovered:0,period:[row],recent:[row],progress:[{...row,attempts_count:1,incorrect_count:1,correct_count:0}],review:[{...row,attempts_count:1,incorrect_count:1,correct_count:0}]},error:null};
+   if(name==='portal_practice_round_learning_summary')return {data:{question_count:40,count:1,recovered:0,period:[row],recent:[row],progress:[{...row,attempts_count:1,incorrect_count:1,correct_count:0}],review:[{...row,attempts_count:1,incorrect_count:1,correct_count:0}]},error:null};
    return old(name,args);
   };}});
  },{roundId});
@@ -28,6 +28,7 @@ try{
  const recent=page.locator('#learn-recent a[href="practical-rounds.html?id='+roundId+'"]');await recent.waitFor();
  eq(await page.locator('#learn-review a[href="practical-rounds.html?id='+roundId+'"]').count(),1);
  eq(await page.locator('#learn-subjects').getByText('산업기사 실기',{exact:true}).count(),1);
+ eq(await page.locator('#learn-subjects').getByText('1 / 40',{exact:true}).count(),1);
  eq(await page.locator('#learn-rates').getByText('산업기사 실기 (서버 채점)',{exact:true}).count(),1);
  await page.screenshot({path:out+'/learning-'+width+'.png'});
  eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);eq(errors,[]);

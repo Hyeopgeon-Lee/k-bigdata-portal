@@ -6,7 +6,7 @@ const label={coding:'기초 450제',ncp:'NCP 기출',practical:'정보처리 기
 const grade={correct:'정답',incorrect:'오답',ungraded:'미판정',completed:'완료 표시',timeout:'시간 초과'};
 const subjectOrder=['JAVA','C','PYTHON','SQL','LINUX','NCP','PRACTICAL','PRACTICAL_ROUND','WRITTEN_INDUSTRIAL','WRITTEN_ENGINEER'];
 const subjectName={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'기존 실기 코딩·SQL',PRACTICAL_ROUND:'산업기사 실기',WRITTEN_INDUSTRIAL:'산업기사 필기',WRITTEN_ENGINEER:'기사 필기'};
-const totals={JAVA:100,C:100,PYTHON:100,SQL:100,LINUX:50,NCP:75,PRACTICAL:null,PRACTICAL_ROUND:280,WRITTEN_INDUSTRIAL:840,WRITTEN_ENGINEER:1400};
+const totals={JAVA:100,C:100,PYTHON:100,SQL:100,LINUX:50,NCP:75,PRACTICAL:null,PRACTICAL_ROUND:null,WRITTEN_INDUSTRIAL:840,WRITTEN_ENGINEER:1400};
 function element(tag,txt,className){
  const n=document.createElement(tag);
  if(txt!==undefined&&txt!==null)n.textContent=String(txt);
@@ -86,12 +86,12 @@ async function load(){
  const subjects=get('learn-subjects');subjects.replaceChildren();
  for(const key of subjectOrder){
   const rows=progress.filter(a=>subject(a)===key);
-  const total=totals[key];
+  const total=key==="PRACTICAL_ROUND"&&!roundUnavailable&&Number.isSafeInteger(rounds.data.question_count)&&rounds.data.question_count>=0?rounds.data.question_count:totals[key];
   const card=element('article',null,'learn-progress-item');
   const strong=element('strong');
   strong.append(element('span',subjectName[key]),element('span',key==='PRACTICAL_ROUND'&&roundUnavailable?'조회 실패':total===null?rows.length+'개 풀이':rows.length+' / '+total));
   card.append(strong);
-  if(total!==null&&!(key==='PRACTICAL_ROUND'&&roundUnavailable)){const bar=element('progress');bar.max=total;bar.value=Math.min(rows.length,total);bar.setAttribute('aria-label',subjectName[key]+' 진도');card.append(bar);}
+  if(total!==null&&total>0&&!(key==='PRACTICAL_ROUND'&&roundUnavailable)){const bar=element('progress');bar.max=total;bar.value=Math.min(rows.length,total);bar.setAttribute('aria-label',subjectName[key]+' 진도');card.append(bar);}
   card.append(element('small',key==='PRACTICAL_ROUND'&&roundUnavailable?'회차별 통계 확인 필요':rows.length+'문제 기록됨','learn-note'));
   subjects.append(card);
  }

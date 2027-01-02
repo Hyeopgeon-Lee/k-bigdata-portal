@@ -157,7 +157,7 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
       }
 
       if(name==="portal_practice_round_daily")return {data:{day:new Date(Date.now()+9*3600000).toISOString().slice(0,10),count:0,latest_id:null},error:null};
-      if(name==="portal_practice_round_learning_summary")return {data:{count:0,recovered:0,period:[],progress:[],review:[],recent:[]},error:null};
+      if(name==="portal_practice_round_learning_summary")return {data:{question_count:40,count:0,recovered:0,period:[],progress:[],review:[],recent:[]},error:null};
       if(name==="portal_my_learning_overview"&&(database().learning_attempts||[]).length){
        const attempts=[fixtureLearningAttempt,...database().learning_attempts.map(a=>({...a,python_solve_type:a.question_id?.startsWith('PY-')?a.metadata?.solve_type:null,c_solve_type:a.question_id?.startsWith('C-')?a.metadata?.solve_type:null,java_solve_type:a.question_id?.startsWith('JAVA-')?a.metadata?.solve_type:null}))];
        return {data:{period:attempts,progress:attempts,review:[],recent:attempts,count:attempts.length,recovered:0},error:null};

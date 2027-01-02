@@ -74,7 +74,7 @@ export const services = [
     shortDescription:"Java·C·Python·SQL 실기 문제풀이",
     tags:["C","Java","Python","SQL"], aliases:"실기 코딩 SQL 문제은행 종이 풀이 복원기출 정보처리기사 정보처리산업기사 오답노트", featured:false
   },
-  {id:"practical-rounds",name:"정보처리산업기사 실기 기출문제",englishName:"INDUSTRIAL ENGINEER PRACTICAL EXAM",category:"learning",url:"practical-rounds.html",icon:"book",accent:"blue",order:9.5,description:"회차별 기출문제와 유형별 학습, 실전 모의고사를 이용하세요.",shortDescription:"14회차 · 280문항 · C·Java·Python·SQL·이론",tags:["정보처리산업기사","실기","기출문제","모의고사"],aliases:"산업기사 실기 회차별 유형별 문제은행 오답노트",featured:false},
+  {id:"practical-rounds",name:"정보처리산업기사 실기 기출문제",englishName:"INDUSTRIAL ENGINEER PRACTICAL EXAM",category:"learning",url:"practical-rounds.html",icon:"book",accent:"blue",order:9.5,description:"회차별 기출문제와 유형별 학습, 실전 모의고사를 이용하세요.",shortDescription:"회차별 기출 · C·Java·Python·SQL·이론",tags:["정보처리산업기사","실기","기출문제","모의고사"],aliases:"산업기사 실기 회차별 유형별 문제은행 오답노트",featured:false},
   {
     "id": "ready",
     "name": "취업 준비 점검",

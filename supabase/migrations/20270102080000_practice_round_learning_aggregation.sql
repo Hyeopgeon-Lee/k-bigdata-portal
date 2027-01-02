@@ -40,6 +40,7 @@ begin
  recent as (select bank,question_id,result,grading_method,submitted_at from attempts order by submitted_at desc,attempt_id desc,question_id desc limit 35),
  review as (select p.* from progress p join latest l using(bank,question_id) where l.result='incorrect')
  select jsonb_build_object('count',(select count(*) from attempts),
+  'question_count',(select 20*count(*) from (select exam_year,round_number from private.practice_round_questions group by exam_year,round_number having count(*)=20) ready_rounds),
   'period',coalesce((select jsonb_agg(to_jsonb(p) order by submitted_at desc) from period p),'[]'::jsonb),
   'recent',coalesce((select jsonb_agg(to_jsonb(r) order by submitted_at desc) from recent r),'[]'::jsonb),
   'progress',coalesce((select jsonb_agg(to_jsonb(p)) from progress p),'[]'::jsonb),
