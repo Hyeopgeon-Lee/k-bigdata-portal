@@ -4,7 +4,16 @@ const heading=/^(?:\[(?:보기|표)\](?:\s+.*)?|\[[^\]]+\]$|[A-Za-z가-힣 ]{1,2
 const instructionEnd=/(?:쓰시오|고르시오|나열하시오|채우시오|작성하시오|확인하시오)\./u;
 const terminal=/^(?:[A-Za-z]:\\.*>|[$>]\s)/u;
 const shortAnswer=/^\(\s*(?:[①-⑳])?\s*\)(?:\s*→|\s+클래스$)/u;
-export function formatRoundText(lines){
+// Remove only the source question's own leading ordinal, when its metadata
+// number is already displayed. Do not remove subparts, mismatches, decimals
+// or source lines. This helper returns a display string only.
+export function stripMatchingQuestionOrdinal(text,number){
+  const raw=String(text??"");
+  if(!Number.isInteger(number)||number<1||number>20)return raw;
+  const prefix=new RegExp("^[ \\t]*"+number+"\\.[ \\t]+(?=\\S)");
+  return raw.replace(prefix,"");
+}
+export function formatRoundText(lines,questionNumber){
   const out=[];let group=null,output=false;
   const flush=()=>{if(group){out.push(group);group=null;}};
   const push=(kind,text)=>{flush();group={kind,text};};
@@ -38,5 +47,8 @@ export function formatRoundText(lines){
       }
     }
   }
-  flush();return out;
+  flush();
+  // Keep the original stem classification and line grouping before hiding its ordinal.
+  if(out[0]?.kind==="stem"&&stripMatchingQuestionOrdinal(lines[0],questionNumber)!==String(lines[0]??""))out[0]={...out[0],text:stripMatchingQuestionOrdinal(out[0].text,questionNumber)};
+  return out;
 }
