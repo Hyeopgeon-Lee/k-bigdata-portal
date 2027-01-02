@@ -18,7 +18,7 @@ export async function revokePortalLogout({client,endMedia}){
  // Start media cleanup without delaying either server-side revocation.
  const media=Promise.resolve().then(endMedia).catch(()=>false);
  let portal=false,auth=false;
- try{const r=await client.rpc('revoke_portal_session');portal=!!r&&!r.error;}catch{}
+ try{const r=await client.rpc('revoke_portal_session');portal=!!r&&!r.error&&r.data!==false;}catch{}
  try{const r=await client.auth.signOut();auth=!!r&&!r.error;}catch{}
  return {portal,auth,media:await media};
 }

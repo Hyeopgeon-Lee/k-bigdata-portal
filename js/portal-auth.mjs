@@ -1,6 +1,6 @@
 /* Portal Auth: Supabase Auth + server-authorized profile and 90-day portal session. */
 /* Public publishable key only; NEVER place a secret/service-role key here. */
-import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-pilot";
+import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-1";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
 import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";

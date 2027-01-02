@@ -1,6 +1,6 @@
 // Only an approved and submitted question may expose a playback button.
 // The media service rechecks the authenticated portal session on every request.
-import {markMediaSession} from './private-video-logout.mjs?v=20270102-private-video-pilot';
+import {markMediaSession} from './private-video-logout.mjs?v=20270102-private-video-1';
 const ID=/^IND-P-[0-9]{4}-R[1-4]-Q(?:00[1-9]|01[0-9]|020)$/;
 const ORIGIN='https://video.k-bigdata.kr';
 const node=(doc,tag,props={},text='')=>{const e=doc.createElement(tag);for(const [k,v] of Object.entries(props))e.setAttribute(k,String(v));if(text)e.textContent=text;return e;};

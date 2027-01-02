@@ -42,8 +42,13 @@ assert.match(accountDrawer,/if\(isAdmin\)\{\s*const management=addSection\("관�
 assert.match(accountDrawer,/addAction\(accountSettings,\{title:"마이페이지"/,"admin account page remains visible");
 assert.match(adminSource,/admin_pending_signup_requests/);
 assert.match(adminSource,/admin_update_student/);
-assert.match(source,/revoke_portal_session/);
-assert.match(source,/signOut\(/);
+const logoutHelper=read("js/private-video-logout.mjs");
+assert.match(source,/import \{endMediaSession,revokePortalLogout\} from "\.\/private-video-logout\.mjs/,"auth uses staged logout helper");
+const logoutSource=source.slice(source.indexOf("async function logout(){"),source.indexOf("function showAccount(){"));
+assert.match(logoutSource,/await revokePortalLogout\(\{client,endMedia:/,"logout executes helper with current client and media cleanup");
+assert.match(logoutHelper,/client\.rpc\('revoke_portal_session'\)/,"portal server session revoked");
+assert.match(logoutHelper,/client\.auth\.signOut\(\)/,"Supabase signout attempted");
+assert.match(logoutSource,/!outcome\.portal\|\|!outcome\.auth/,"logout failure remains visible");
 assert.match(source,/emailRedirectTo/);
 assert.match(source,/resetPasswordForEmail/);
 assert.match(source,/PASSWORD_RECOVERY/);
