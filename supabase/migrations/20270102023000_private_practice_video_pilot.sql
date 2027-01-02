@@ -3,7 +3,9 @@ begin;
 -- are independently verified. No seed content, identifiers or media are included.
 create table private.practice_video_setting (
  singleton boolean primary key default true check(singleton),
- enabled boolean not null default false
+ enabled boolean not null default false,
+ -- Explicit deployment-only target; no account is selected by this migration.
+ pilot_user_id uuid references auth.users(id) on delete set null
 );
 insert into private.practice_video_setting(singleton,enabled) values(true,false);
 create table private.practice_videos (
@@ -48,9 +50,6 @@ revoke all on private.practice_video_setting,private.practice_videos,private.pra
 create function private.practice_video_enabled() returns boolean language sql stable security definer set search_path='' as $$
  select coalesce((select enabled from private.practice_video_setting where singleton),false)
 $$;
-create function private.practice_video_admin_allowed() returns boolean language sql stable security definer set search_path='' as $$
- select private.practice_round_access() is true and public.portal_super_admin_allowed() is true
-$$;
 create function private.practice_video_lock() returns void language sql volatile security definer set search_path='' as $$
  select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(auth.uid()::text,20270102))
 $$;
@@ -61,6 +60,18 @@ create function private.practice_video_auth_session_exists() returns boolean lan
   where s.id=nullif(auth.jwt()->>'session_id','')::uuid and s.user_id=auth.uid()
   and (s.not_after is null or s.not_after>now()))
 $$;
+-- Owner pilot is exact-account allowlisted; a role alone never grants access.
+-- Keep configuration private and unseeded; ordinary students use unchanged grading.
+create function private.practice_video_owner_allowed() returns boolean language sql stable security definer set search_path='' as $$
+ select private.practice_round_access() is true
+ and private.practice_video_auth_session_exists() is true
+ and public.portal_owner_allowed() is true
+ and exists(select 1 from private.practice_video_setting where singleton and pilot_user_id=auth.uid())
+ and exists(select 1 from private.portal_faculty where user_id=auth.uid() and role='owner' and enabled and mail_verified)
+$$;
+create function private.practice_video_admin_allowed() returns boolean language sql stable security definer set search_path='' as $$
+ select private.practice_video_owner_allowed()
+$$;
 create function private.practice_video_active_mock() returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from private.practice_video_mock where user_id=auth.uid() and expires_at+interval '30 seconds'>now())
 $$;
@@ -68,7 +79,7 @@ create function private.practice_video_capabilities() returns jsonb language plp
 declare s private.practice_video_mock%rowtype;
 begin
  if private.practice_round_access() is not true then raise exception 'VIDEO_FORBIDDEN' using errcode='42501'; end if;
- if not private.practice_video_enabled() then return jsonb_build_object('enabled',false); end if;
+ if not private.practice_video_enabled() or not private.practice_video_owner_allowed() then return jsonb_build_object('enabled',false); end if;
  select * into s from private.practice_video_mock where user_id=auth.uid() and expires_at+interval '30 seconds'>now();
  return jsonb_build_object('enabled',true,'active_attempt_id',s.attempt_id,'expires_at',s.expires_at);
 end $$;
@@ -76,7 +87,7 @@ create function private.practice_video_mock_start(p_year integer,p_round integer
 declare s private.practice_video_mock%rowtype;
 begin
  if private.practice_round_access() is not true then raise exception 'VIDEO_FORBIDDEN' using errcode='42501'; end if;
- if not private.practice_video_enabled() then return jsonb_build_object('enabled',false); end if;
+ if not private.practice_video_enabled() or not private.practice_video_owner_allowed() then return jsonb_build_object('enabled',false); end if;
  if p_attempt_id is null or (select count(*) from private.practice_round_questions where exam_year=p_year and round_number=p_round)<>20 then raise exception 'INVALID_MOCK' using errcode='22023'; end if;
  perform private.practice_video_lock();
  select * into s from private.practice_video_mock where user_id=auth.uid();
@@ -93,6 +104,7 @@ end $$;
 create function private.practice_video_mock_cancel(p_attempt_id uuid) returns boolean language plpgsql security definer set search_path='' as $$
 begin
  if private.practice_round_access() is not true then raise exception 'VIDEO_FORBIDDEN' using errcode='42501'; end if;
+ if not private.practice_video_enabled() or not private.practice_video_owner_allowed() then return false; end if;
  perform private.practice_video_lock();
  delete from private.practice_video_mock where user_id=auth.uid() and attempt_id=p_attempt_id;
  return found;
@@ -103,7 +115,7 @@ create function private.practice_video_guarded_submit(p_year integer,p_round int
 declare s private.practice_video_mock%rowtype; r jsonb; persisted boolean;
 begin
  if private.practice_round_access() is not true then raise exception 'ROUND_FORBIDDEN' using errcode='42501'; end if;
- if not private.practice_video_enabled() then return private.practice_round_submit(p_year,p_round,p_mode,p_attempt_id,p_answers); end if;
+ if not private.practice_video_enabled() or not private.practice_video_owner_allowed() then return private.practice_round_submit(p_year,p_round,p_mode,p_attempt_id,p_answers); end if;
  perform private.practice_video_lock();
  select * into s from private.practice_video_mock where user_id=auth.uid();
  if s.expires_at+interval '30 seconds'>now() and (p_mode is distinct from 'mock' or s.attempt_id is distinct from p_attempt_id or s.exam_year is distinct from p_year or s.round_number is distinct from p_round)
@@ -141,7 +153,7 @@ $$;
 create function private.practice_video_access(p_id text) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare v private.practice_videos%rowtype; m text[];
 begin
- if private.practice_round_access() is not true or not private.practice_video_auth_session_exists() or not private.practice_video_enabled() or private.practice_video_active_mock() then return null; end if;
+ if not private.practice_video_owner_allowed() or not private.practice_video_enabled() or private.practice_video_active_mock() then return null; end if;
  m:=regexp_match(p_id,'^IND-P-([0-9]{4})-R([1-4])-Q(00[1-9]|01[0-9]|020)$');
  if m is null then return null; end if;
  select a.* into v from private.practice_videos a join private.practice_round_questions q using(exam_year,round_number,question_number)
