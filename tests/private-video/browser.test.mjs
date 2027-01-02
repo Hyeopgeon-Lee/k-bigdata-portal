@@ -84,6 +84,15 @@ try{
   await page.getByRole('button',{name:'전체 제출'}).click();await page.locator('.round-review').waitFor();
   await page.locator('.round-review details').first().locator(':scope > summary').click();await play.waitFor({state:'visible'});
   eq(await page.evaluate(()=>window.__videoQa.starts),1);eq(await page.evaluate(()=>window.__videoQa.submissions),3);
+  if(width===390){
+   await play.click();await page.locator('.practice-video-player video').waitFor({state:'visible'});
+   await page.evaluate(()=>{const c=window.portalSupabaseClient,orig=c.rpc.bind(c);window.__logoutQa={revoke:0,signout:0};c.rpc=async(name,args)=>{if(name==='revoke_portal_session'){window.__logoutQa.revoke++;return {error:{message:'fixture revoke failure'}};}return orig(name,args);};c.auth.signOut=async()=>{window.__logoutQa.signout++;return {error:{message:'fixture auth failure'}};};});
+   await page.locator('#portal-account-button').click();await page.locator('.portal-account-logout').click();
+   await page.getByText('로그아웃 서버 확인에 실패했습니다.',{exact:false}).waitFor({state:'visible'});
+   eq(await page.locator('.practice-video-player').count(),0);eq(await page.evaluate(()=>window.__logoutQa),{revoke:1,signout:1});
+   eq(await page.evaluate(()=>localStorage.getItem('portal-private-media-session')),null);
+   eq(await page.getByRole('button',{name:'로그아웃 다시 확인'}).isVisible(),true);
+  }
   eq(errors,[]);await ctx.close();
  }
  for(const isAdmin of [false,true]){

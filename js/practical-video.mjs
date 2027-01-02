@@ -1,5 +1,6 @@
 // Only an approved and submitted question may expose a playback button.
 // The media service rechecks the authenticated portal session on every request.
+import {markMediaSession} from './private-video-logout.mjs?v=20270102-private-video-pilot';
 const ID=/^IND-P-[0-9]{4}-R[1-4]-Q(?:00[1-9]|01[0-9]|020)$/;
 const ORIGIN='https://video.k-bigdata.kr';
 const node=(doc,tag,props={},text='')=>{const e=doc.createElement(tag);for(const [k,v] of Object.entries(props))e.setAttribute(k,String(v));if(text)e.textContent=text;return e;};
@@ -34,6 +35,7 @@ export function createPracticeVideo({root,rpc,getToken,fetcher=fetch,https=locat
   pendingOpen=pendingOpen.catch(()=>{}).then(async()=>{
   try{
    await pendingEnd;if(epoch!==generation||!slot.isConnected)return;const jwt=await getToken();if(!jwt)throw Error('session');
+   markMediaSession(localStorage);
    const r=await fetcher(ORIGIN+'/session',{method:'POST',headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},credentials:'include',cache:'no-store',body:JSON.stringify({id})});
    if(!r.ok)throw Error('unavailable');
    const data=await r.json();sessionOpen=true;
@@ -58,6 +60,7 @@ export function createPracticeVideo({root,rpc,getToken,fetcher=fetch,https=locat
  }
  root.addEventListener('click',e=>{const button=e.target.closest('[data-private-video=open]');if(button){e.preventDefault();const slot=button.closest('[data-private-video-id]');if(slot)void open(slot,button);}});
  root.addEventListener('toggle',e=>{if(playing&&e.target instanceof HTMLDetailsElement&&!e.target.open&&e.target.contains(playing.panel))close();},true);
- channel?.addEventListener('message',e=>{if(e.data==='mock-start')close();});
+ channel?.addEventListener('message',e=>{if(e.data==='mock-start'||e.data==='logout')close();});
+ doc.addEventListener('portal-private-video-logout',close);
  return {mount,close,stopForMock(){close();channel?.postMessage('mock-start');}};
 }

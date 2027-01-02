@@ -49,7 +49,12 @@ for(const range of ['bytes=11-','bytes=4-3','bytes=-0','bytes=0-1,3-4','bytes=99
 const beforeGet=getCount;r=await get(body.video,{Range:'bytes=1-2'},'HEAD');eq(r.status,206);eq(r.headers.get('Content-Length'),'2');eq(await r.text(),'');eq(getCount,beforeGet);
 r=await get(body.video,{Range:'bytes=2-4','If-Range':'"old"'});eq(r.status,200);eq(await r.text(),'0123456789');
 r=await get(body.captions);eq(r.headers.get('Content-Type'),'text/vtt; charset=utf-8');eq(await r.text(),'WEBVTT\n\n');
-mode='revoked';old=headCount;eq((await get()).status,403);eq(headCount,old);
+for(const invalid of ['portal-revoked','auth-session-missing','auth-session-expired']){
+ mode=invalid;old=headCount;const a=authCount;
+ eq((await get(body.video,{Range:'bytes=0-1'})).status,403);
+ eq((await get(body.video,{Range:'bytes=0-1'},'HEAD')).status,403);
+ eq(authCount,a+2);eq(headCount,old);
+}
 mode='mock';eq((await get()).status,403);
 mode='outage';eq((await get()).status,503);mode='redirect';eq((await get()).status,503);
 mode='ok';ver=2;eq((await get()).status,403);ver=1;

@@ -1,5 +1,6 @@
 /* Portal Auth: Supabase Auth + server-authorized profile and 90-day portal session. */
 /* Public publishable key only; NEVER place a secret/service-role key here. */
+import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-pilot";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
 import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
@@ -324,15 +325,23 @@ function renderComplete(user){
 async function logout(){
   window.portalHomeRevalidating=true;
   clearHomePreviewCache();
-  try{await client.rpc("revoke_portal_session");}catch{}
-  await client.auth.signOut();
+  const outcome=await revokePortalLogout({client,endMedia:()=>endMediaSession({
+    storage:localStorage,secure:location.protocol==="https:",notify:()=>{
+      document.dispatchEvent(new Event("portal-private-video-logout"));
+      if(typeof BroadcastChannel==="function"){const channel=new BroadcastChannel("portal-practice-video");channel.postMessage("logout");channel.close();}
+    }
+  })});
   currentUser=null;currentProfile=null;isAdmin=false;
   showAccount();
   delete document.documentElement.dataset.portalAccess;
   window.portalLearning=null;
   window.portalVerifiedUserId=null;
   window.portalVerifiedContext=null;
-  renderLogin();
+  renderLogin(!outcome.portal||!outcome.auth?"로그아웃 서버 확인에 실패했습니다. 공용 PC라면 브라우저를 닫고 다시 로그아웃해 주세요.":!outcome.media?"로그아웃되었습니다. 영상 재생용 쿠키 정리를 확인하지 못했습니다.":"");
+  if(!outcome.portal||!outcome.auth){
+    const retry=document.createElement("button");retry.type="button";retry.className="portal-auth-primary";retry.textContent="로그아웃 다시 확인";
+    retry.addEventListener("click",logout);root.querySelector(".portal-auth-card")?.append(retry);
+  }
 }
 function showAccount(){
   let btn=document.getElementById("portal-account-button");

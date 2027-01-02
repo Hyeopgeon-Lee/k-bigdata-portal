@@ -5,6 +5,8 @@ on:
       - "workers/private-video/**"
       - "supabase/migrations/*private_practice_video_pilot.sql"
       - "js/practical-video.mjs"
+      - "js/private-video-logout.mjs"
+      - "js/portal-auth.mjs"
       - "js/practical-rounds.js"
       - "admin/practice-video.html"
       - "admin/js/practice-video.js"
@@ -15,6 +17,8 @@ on:
       - "workers/private-video/**"
       - "supabase/migrations/*private_practice_video_pilot.sql"
       - "js/practical-video.mjs"
+      - "js/private-video-logout.mjs"
+      - "js/portal-auth.mjs"
       - "js/practical-rounds.js"
       - "admin/practice-video.html"
       - "admin/js/practice-video.js"
@@ -38,6 +42,7 @@ jobs:
           node --check admin/js/practice-video.js
           node tests/private-video/db.test.mjs
           node tests/private-video/worker.test.mjs
+          node tests/private-video/logout.test.mjs
       - name: Set up browser and confirm fixture renderer
         uses: ./.github/actions/setup-portal-browser
         with:

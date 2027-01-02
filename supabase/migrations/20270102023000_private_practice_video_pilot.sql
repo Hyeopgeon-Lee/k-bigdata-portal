@@ -54,6 +54,13 @@ $$;
 create function private.practice_video_lock() returns void language sql volatile security definer set search_path='' as $$
  select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(auth.uid()::text,20270102))
 $$;
+-- Additional auth session check scoped to video access only. Actual portal
+-- auth.sessions schema confirmed id/user_id uuid and not_after timestamptz.
+create function private.practice_video_auth_session_exists() returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from auth.sessions s
+  where s.id=nullif(auth.jwt()->>'session_id','')::uuid and s.user_id=auth.uid()
+  and (s.not_after is null or s.not_after>now()))
+$$;
 create function private.practice_video_active_mock() returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from private.practice_video_mock where user_id=auth.uid() and expires_at+interval '30 seconds'>now())
 $$;
@@ -134,7 +141,7 @@ $$;
 create function private.practice_video_access(p_id text) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare v private.practice_videos%rowtype; m text[];
 begin
- if private.practice_round_access() is not true or not private.practice_video_enabled() or private.practice_video_active_mock() then return null; end if;
+ if private.practice_round_access() is not true or not private.practice_video_auth_session_exists() or not private.practice_video_enabled() or private.practice_video_active_mock() then return null; end if;
  m:=regexp_match(p_id,'^IND-P-([0-9]{4})-R([1-4])-Q(00[1-9]|01[0-9]|020)$');
  if m is null then return null; end if;
  select a.* into v from private.practice_videos a join private.practice_round_questions q using(exam_year,round_number,question_number)

@@ -12,6 +12,7 @@ create schema auth; create schema private;
 create role anon; create role authenticated; create role service_role;
 grant usage on schema auth,private to authenticated,service_role;
 create table auth.users(id uuid primary key);
+create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz);
 create table public.profiles(user_id uuid primary key,approval_status text,signup_type text,enrollment_status text,academic_year int,is_super boolean);
 create table private.portal_sessions(user_id uuid,session_id uuid,revoked_at timestamptz,expires_at timestamptz);
 create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
@@ -27,6 +28,7 @@ for(const [u,i] of Object.keys(sessions).map((x,i)=>[x,i])){
  await db.query('insert into auth.users values ($1)',[u]);
  await db.query('insert into public.profiles values ($1,$2,$3,$4,$5,$6)',[u,u===pending?'pending':'approved',u===staff?'staff':'student',u===inactive?'leave':'enrolled',2,u===staff]);
  await db.query("insert into private.portal_sessions values ($1,$2,null,now()+interval '4 hours')",[u,sessions[u]]);
+ await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sessions[u],u]);
 }
 const names=['20261226113345_private_practice_rounds.sql','20261226210346_practice_round_learning.sql','20261226213305_practice_answer_review.sql','20261226214115_practice_answer_explanation.sql','20261231005349_practice_answer_format.sql','20261231014351_practice_question_kind.sql','20270102023000_private_practice_video_pilot.sql'];
 for(const name of names)await db.exec(readFileSync(resolve('supabase/migrations',name),'utf-8'));
@@ -97,6 +99,22 @@ await role('authenticated',staff);eq(await rpc('portal_practice_video_admin_set'
 await role('authenticated',user);eq(await access(),null);eq(await submit('mock',mock,all),result);eq(await access(),null);
 const revisedAttempt='20000000-0000-4000-8000-000000000007';
 eq((await submit('study',revisedAttempt,{'1':'fixture-answer'})).matched,1);eq((await access()).version,3);
+await db.exec("reset role; update auth.sessions set not_after=now()-interval '1 second' where id='"+sessions[user]+"'");
+await role('authenticated',user);eq(await access(),null);
+await db.exec("reset role; update auth.sessions set not_after=null where id='"+sessions[user]+"'");
+await role('authenticated',user);eq((await access()).version,3);
+await db.exec("reset role; delete from auth.sessions where id='"+sessions[user]+"'");
+await role('authenticated',user);eq(await access(),null); // stale JWT, portal session still valid
+await db.exec("reset role; insert into auth.sessions(id,user_id) values ('"+sessions[user]+"','"+user+"')");
+await role('authenticated',user);eq((await access()).version,3);
+await db.exec("reset role; update private.portal_sessions set revoked_at=now() where user_id='"+user+"'");
+await role('authenticated',user);eq(await access(),null); // auth session exists but portal independently revoked
+await db.exec("reset role; update private.portal_sessions set revoked_at=null where user_id='"+user+"'");
+await role('authenticated',user);eq((await access()).version,3);
+await db.exec("reset role; update auth.sessions set user_id='"+other+"' where id='"+sessions[user]+"'");
+await role('authenticated',user);eq(await access(),null);
+await db.exec("reset role; update auth.sessions set user_id='"+user+"' where id='"+sessions[user]+"'");
+await role('authenticated',user);eq((await access()).version,3);
 await db.exec("reset role; update private.practice_round_questions set source_metadata=jsonb_build_object('scope','synthetic changed') where question_number=1");
 await role('authenticated',user);eq(await access(),null);
 await db.exec('reset role; update private.portal_sessions set revoked_at=now() where user_id=\''+user+'\'');
