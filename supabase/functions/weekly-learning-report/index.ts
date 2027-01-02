@@ -54,7 +54,7 @@ async function allAttempts(start:string,end:string){
  return all;
 }
 const html=(title:string,date:string,body:string)=>renderPortalMail({kind:'report',title,category:'관리자 주간 리포트',date,
- bodyHtml:mailParagraph('집계 시작: '+date+' (한국시간 월요일) · 종료: 다음 월요일 00:00')+body+mailParagraph('정답률은 자동 채점 시험 점수가 아닙니다. 자가평가와 브라우저 답안 비교를 구분합니다.'),
+ bodyHtml:mailParagraph('집계 시작: '+date+' (한국시간 월요일) · 종료: 다음 월요일 00:00')+body+mailParagraph('정답률은 자동 채점 시험 점수가 아닙니다. 자가평가, 브라우저 답안 비교, 산업기사 회차별 서버 채점을 구분합니다. 모의고사는 미응답을 포함한 전체 채점 문항을 집계합니다.'),
  actions:[{href:'https://portal.k-bigdata.kr/my-learning.html',label:'나의 학습현황'}],footerNote:'관리자 전용 학습 보고서입니다.'});
 function pct(correct:number,total:number){return total?Math.round(correct/total*100)+"%":"집계 없음";}
 async function reportControls(){
@@ -105,18 +105,20 @@ async function deliver(userId:string|null,email:string,kind:"super_admin"|"stude
 }
 async function facultyReport(week:string,students:any[],adminIds:Set<string>){
   const period={date:week,start:new Date(dateMs(week)).toISOString(),end:new Date(dateMs(shift(week,7))).toISOString()};
-  const [attempts,writtenRows]=await Promise.all([allAttempts(new Date(dateMs(shift(week,-7))).toISOString(),period.end),read(db.rpc("written_weekly_service_summary",{p_start:period.start,p_end:period.end}))]);
+  const [attempts,writtenRows,roundAttempts]=await Promise.all([allAttempts(new Date(dateMs(shift(week,-7))).toISOString(),period.end),read(db.rpc("written_weekly_service_summary",{p_start:period.start,p_end:period.end})),read(db.rpc("portal_practice_round_report_items",{p_start:period.start,p_end:period.end}))]);
+  if(!Array.isArray(roundAttempts))throw Error("Round statistics unavailable");
   if(!Array.isArray(writtenRows))throw Error("Written statistics unavailable");
   const studentSet=new Set(students.map(s=>s.user_id));
-  const cohort=attempts.filter(x=>studentSet.has(x.user_id)&&x.submitted_at>=period.start);
-  const subjectKey=(x:any)=>x.bank==="coding"?String(x.question_id).split("-")[0]:x.bank==="ncp"?"NCP":"PRACTICAL";
-  const subjects=["JAVA","C","PYTHON","SQL","LINUX","NCP","PRACTICAL"].map(key=>
-    "<li>"+escape({JAVA:"Java",C:"C",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"정보처리"}[key])+
+  const cohort=[...attempts,...roundAttempts].filter(x=>studentSet.has(x.user_id)&&x.submitted_at>=period.start);
+  const subjectKey=(x:any)=>x.bank==="coding"?String(x.question_id).split("-")[0]:x.bank==="ncp"?"NCP":x.bank==="practical_round"?"PRACTICAL_ROUND":"PRACTICAL";
+  const subjects=["JAVA","C","PYTHON","SQL","LINUX","NCP","PRACTICAL","PRACTICAL_ROUND"].map(key=>
+    "<li>"+escape({JAVA:"Java",C:"C",PYTHON:"Python",SQL:"SQL",LINUX:"Ubuntu",NCP:"NCP",PRACTICAL:"기존 실기 코딩·SQL",PRACTICAL_ROUND:"산업기사 실기 기출문제"}[key])+
     ": "+cohort.filter(x=>subjectKey(x)===key).length+"회</li>").join("");
   const self=cohort.filter(x=>x.grading_method==="self"&&["correct","incorrect"].includes(x.result));
   const automatic=cohort.filter(x=>x.grading_method==="automatic"&&["correct","incorrect"].includes(x.result));
+  const serverRound=cohort.filter(x=>x.bank==="practical_round");
   const wrong:Record<string,number>={};
-  for(const x of cohort)if(x.result==="incorrect")wrong[x.bank+":"+x.question_id]=(wrong[x.bank+":"+x.question_id]||0)+1;
+  for(const x of cohort)if(x.bank!=="practical_round"&&x.result==="incorrect")wrong[x.bank+":"+x.question_id]=(wrong[x.bank+":"+x.question_id]||0)+1;
   const top=students.length>0&&students.length<5?"<li>소수 학급 문제별 집계는 비공개</li>":
     Object.entries(wrong).sort((a,b)=>b[1]-a[1]).slice(0,10)
       .map(([id,n])=>"<li>"+escape(id)+" · "+n+"회</li>").join("")||"<li>없음</li>";
@@ -127,6 +129,7 @@ async function facultyReport(week:string,students:any[],adminIds:Set<string>){
     "<p>총 시도 "+cohort.length+"회 · 고유 풀이 "+new Set(cohort.map(x=>x.user_id+":"+x.bank+":"+x.question_id)).size+"문제</p>"+
     "<p>자가평가 정답률 "+pct(self.filter(x=>x.result==="correct").length,self.length)+
      " · 브라우저 답안 비교 "+pct(automatic.filter(x=>x.result==="correct").length,automatic.length)+"</p>"+
+    "<p>산업기사 실기 서버 채점 "+serverRound.length+"문항 · 참여 "+new Set(serverRound.map(x=>x.user_id)).size+"명 · 정답률 "+pct(serverRound.filter(x=>x.result==="correct").length,serverRound.length)+"</p>"+
     "<h3>과목별 시도</h3><ul>"+subjects+"</ul><h3>반복 오답 문제</h3><ol>"+top+"</ol>"+industrialFaculty(writtenRows)+
     '<p><a href="https://portal.k-bigdata.kr/admin/learning.html">교수 전용 학급 학습통계 확인</a></p>');
   const recipients=await facultyRecipients(db,"learning");

@@ -106,3 +106,11 @@ assert.match(practiceSql,/enable row level security/);assert.match(practiceSql,/
 assert.match(practiceSql,/delete from public\.interview_practice_events where user_id=v_user and mark_id=p_mark_id and question_id=p_question_id/);
 assert.doesNotMatch(practiceSql,/grant (?:insert|update|delete|all) on public\.interview_practice_events to authenticated/);
 console.log('PASS: NCP pass excludes only NCP, real explicit interview practice counts, KST boundaries and access restrictions.');
+
+// New round items remain distinct from all legacy/written banks and preserve the old snapshot.
+const rounds=[{bank:'practical_round',question_id:'c',submitted_at:date('2026-11-23T00:00:00Z'),result:'correct'},{bank:'practical_round',question_id:'c',submitted_at:date('2026-11-23T00:01:00Z'),result:'incorrect'},{bank:'practical_round',question_id:'d',submitted_at:date('2026-11-29T15:00:00Z'),result:'incorrect'}];
+const combined=summarize('2026-11-23',[...attempts,...rounds],written,sessions,{weekdays:[1,3]});
+assert.equal(combined.attempts,l.attempts+2);assert.equal(combined.questions,l.questions+1);assert.deepEqual(combined.subjects.find(s=>s.id==='industrial'),l.subjects.find(s=>s.id==='industrial'));assert.deepEqual(combined.subjects.find(s=>s.id==='practical').attempts,l.subjects.find(s=>s.id==='practical').attempts);assert.equal(combined.subjects.find(s=>s.id==='practical_round').attempts,2);
+const snapshotSource=readFileSync(new URL('../supabase/functions/student-weekly-report/snapshot.ts',import.meta.url),'utf8');assert.match(snapshotSource,/if\(existing\)return existing/);assert.match(snapshotSource,/portal_practice_round_student_report_items/);assert.match(snapshotSource,/ignoreDuplicates:true/);
+const facultySource=readFileSync(new URL('../supabase/functions/weekly-learning-report/index.ts',import.meta.url),'utf8');assert.match(facultySource,/portal_practice_round_report_items/);assert.match(facultySource,/x.bank!=="practical_round"&&x.result==="incorrect"/);
+console.log('PASS: new practical round reports, KST bounds, old/written bank invariant and no historic overwrite.');

@@ -14,14 +14,14 @@ async function fixture(profile={},admin=false){
 }
 const calls=page=>page.evaluate(()=>window.__qaReadCalls||{});
 const ready=page=>page.locator('#home-grade-label').waitFor();
-async function studentReady(page){await page.waitForFunction(()=>document.querySelector('#home-today-status')?.textContent==='실제 풀이 기록만 자동으로 반영합니다.'&&window.__qaReadCalls?.competition_home===1);}
+async function studentReady(page){await page.waitForFunction(()=>document.querySelector('#home-today-status')?.textContent==='기존·회차별 실기에서 직접 제출한 서로 다른 문제만 집계합니다.'&&window.__qaReadCalls?.competition_home===1);}
 try{
  const context=await fixture({academic_year:1});
  let release;const hold=new Promise(r=>release=r);
  await context.route('**/js/home-engagement.js?*',async r=>{await hold;await r.continue();});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const loading=page.goto(url,{waitUntil:'domcontentloaded'});
- await ready(page);await page.locator('.dashboard-action[href="practical.html"]').waitFor();
+ await ready(page);await page.locator('.dashboard-action[href="practical-rounds.html"]').waitFor();
  assert.equal((await page.locator('#home-grade-label').innerText()).trim(),'1학년');
  assert.equal((await calls(page)).learning_attempts,undefined,'daily module does not block primary dashboard');
  release();await loading;await studentReady(page);
@@ -31,7 +31,7 @@ try{
  assert.equal(cold.user_favorites,1);assert.equal(cold.user_recent_services,1);assert.equal(cold.learning_attempts,1);
  const snapshot=await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),key);
  assert.deepEqual(Object.keys(snapshot.entries).sort(),['daily','shortcuts']);
- assert.deepEqual(Object.keys(snapshot.entries.daily.value).sort(),['count','day']);
+ assert.deepEqual(Object.keys(snapshot.entries.daily.value).sort(),['count','day','latest_id']);
  assert.ok(!JSON.stringify(snapshot).includes('fixture-token'));
  await page.reload({waitUntil:'domcontentloaded'});await studentReady(page);
  const warm=await calls(page);
@@ -42,10 +42,10 @@ try{
  await page.waitForFunction(()=>window.__qaReadCalls.learning_attempts===1&&window.__qaReadCalls.user_favorites===1);
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('portal-learning-sync',{detail:{state:'saved'}})));
  await page.waitForFunction(()=>window.__qaReadCalls.learning_attempts===2);
- await page.locator('.dashboard-action-favorite[data-favorite="practical"]').click();
+ await page.locator('.dashboard-action-favorite[data-favorite="practical-rounds"]').click();
  await page.waitForFunction(k=>!JSON.parse(sessionStorage.getItem(k)||'null')?.entries?.shortcuts,key);
  await page.reload({waitUntil:'domcontentloaded'});await studentReady(page);
- await page.locator('#favorite-services a[href="practical.html"]').waitFor();
+ await page.locator('#favorite-services a[href="practical-rounds.html"]').waitFor();
  assert.equal((await calls(page)).user_favorites,1,'mutation invalidates tab cache');
  await page.evaluate(k=>{const x=JSON.parse(sessionStorage.getItem(k));x.scope='another-verified-user';sessionStorage.setItem(k,JSON.stringify(x));},key);
  await page.reload({waitUntil:'domcontentloaded'});await studentReady(page);

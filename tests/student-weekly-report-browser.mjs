@@ -47,7 +47,7 @@ try{
     }else if(writtenMode){
      assert.equal(await page.locator('#wr-subject-card').isVisible(),true);
      const labels=await page.locator('#wr-subjects .wr-subject-head strong').allTextContents();
-     assert.deepEqual(labels,['기초학습','NCP','정보처리 실기',width===768?'산업기사 필기':'정보처리기사 필기']);
+     assert.deepEqual(labels,['기초학습','NCP','기존 실기 코딩·SQL','산업기사 실기 기출문제',width===768?'산업기사 필기':'정보처리기사 필기']);
      assert.match(await page.locator('#wr-subject-note').textContent(),/실기 학습 포함/);
     }else if(interviewMode){
      const labels=await page.locator('#wr-subjects .wr-subject-head strong').allTextContents();
@@ -55,7 +55,7 @@ try{
      assert.match(await page.locator('#wr-subjects .wr-subject').filter({hasText:'기술면접'}).textContent(),/2회 연습 · 1문항/);
     }else{
      assert.equal(await page.locator('#wr-subject-card').isVisible(),true);
-     assert.equal(await page.locator('#wr-subjects .wr-subject').count(),5);
+     assert.equal(await page.locator('#wr-subjects .wr-subject').count(),6);
     }
     await page.locator('.wr-task input').first().check();
     await page.waitForFunction(()=>document.querySelector('#wr-task-count').textContent.startsWith('1/'));

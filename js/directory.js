@@ -1,8 +1,8 @@
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Service-directory controls reuse the canonical service registry and existing browser-only favorites.
-import "./app.js?v=20261207-quiz-direct-1";
-import {services} from "./services.js?v=20270101-learning-videos-1";
-import {getFavorites,toggleFavorite} from "./portal-personal.js?v=20261208-home-cache-1";
+import "./app.js?v=20270102-practical-menu-1";
+import {services} from "./services.js?v=20270102-practical-menu-1";
+import {getFavorites,toggleFavorite} from "./portal-personal.js?v=20270102-practical-menu-1";
 const input=document.getElementById("directory-query");
 const clear=document.getElementById("directory-clear");
 const category=document.getElementById("directory-category");
@@ -22,7 +22,7 @@ function renderFavorites(){
  const ids=getFavorites(),items=ids.map(id=>byId.get(id)).filter(s=>s&&(s.id!=="apply"||mayShowApplication()));
  favoritesCount.textContent=items.length+"개";
  favoritesList.innerHTML=items.length
-  ? '<ul>'+items.map(service=>'<li><a href="'+esc(service.url)+'"'+(extern(service.url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+esc(service.name)+(extern(service.url)?' ↗':' →')+'</a></li>').join("")+'</ul>'
+  ? '<ul>'+items.map(service=>'<li><a href="'+esc(service.url)+'"'+(extern(service.url)?' target="_blank" rel="noopener noreferrer"':'')+'>'+esc(service.name)+(extern(service.url)?' ↗':' →')+'</a>'+(service.legacy?' <button type="button" class="button button-secondary" data-legacy-unfavorite="'+esc(service.id)+'">즐겨찾기 해제</button>':'')+'</li>').join("")+'</ul>'
   : '<p>각 서비스 카드의 ☆ 버튼으로 자주 쓰는 메뉴를 등록하세요.</p>';
 }
 function render(){
@@ -65,6 +65,7 @@ for(const card of document.querySelectorAll(".directory-catalog .service-card"))
  favorite.dataset.favorite=service.id;
  wrapper.append(favorite);
 }
+favoritesList?.addEventListener("click",event=>{const button=event.target.closest("[data-legacy-unfavorite]");if(button&&byId.get(button.dataset.legacyUnfavorite)?.legacy){toggleFavorite(button.dataset.legacyUnfavorite);render();}});
 input?.addEventListener("input",render);
 category?.addEventListener("change",render);
 favoriteFilter?.addEventListener("click",()=>{onlyFavorites=!onlyFavorites;render();});

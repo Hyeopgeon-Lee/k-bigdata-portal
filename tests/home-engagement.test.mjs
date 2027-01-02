@@ -46,7 +46,9 @@ assert.ok(ui.includes('kbigdata:home-gradechange'),"grade changes refresh the ch
 assert.ok(ui.includes('visibilitychange'),"practice progress refreshes on return");
 assert.doesNotMatch(ui,/daily_task_checks|personal_tasks|data-daily-task|home-custom-task-form/);
 assert.match(ui,/from\("learning_attempts"\)/);
+assert.match(ui,/portal_practice_round_daily/);
+assert.equal(TODAY_TASKS["1"][0].url,"practical-rounds.html");
 assert.match(html,/max="2" aria-label="오늘의 실기 학습 진도"/);
 assert.ok(css.includes('@media(max-width:767px)'),"mobile layout is present");
 assert.ok(css.includes('min-width:0'),"dashboard supports narrow screens");
-console.log("PASS: grade-specific daily goals, authentic practical count, single read-only attempt query, daily reset and integration contracts.");
+console.log("PASS: grade-specific daily goals, authentic practical count, two read-only bank queries, daily reset and integration contracts.");

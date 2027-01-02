@@ -1,4 +1,4 @@
-import { categories, services, isExternal, studentJourney } from "./services.js?v=20270101-learning-videos-1";
+import { categories, services, isExternal, studentJourney } from "./services.js?v=20270102-practical-menu-1";
 
 const icons = {
   book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3ZM12 6v16M6 9h3M15 9h3M6 13h3M15 13h3"/></svg>',
@@ -21,7 +21,7 @@ function serviceCard(service, index) {
 }
 
 const groups = Object.values(categories).sort((a,b)=>["learning","career","project","campus"].indexOf(a.id)-["learning","career","project","campus"].indexOf(b.id)).map((category) => {
-  const categoryServices = services.filter((service) => service.category === category.id).sort((a, b) => a.order - b.order);
+  const categoryServices = services.filter((service) => !service.legacy && service.category === category.id).sort((a, b) => a.order - b.order);
   return `<section class="service-group" id="${escapeHTML(category.id)}" aria-labelledby="${escapeHTML(category.id)}-title">
     <div class="group-heading"><div><p>${escapeHTML(category.english)}</p><h2 id="${escapeHTML(category.id)}-title">${escapeHTML(category.label)}</h2></div><p>${escapeHTML(category.description)}</p></div>
     <div class="service-grid portal-card-grid">${categoryServices.map(serviceCard).join("")}</div>

@@ -2,7 +2,7 @@
 /* Public publishable key only; NEVER place a secret/service-role key here. */
 import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-2";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
-import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
+import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 import {isRestrictedSignupEmail} from "./email-policy.mjs?v=20261112-kopo-email-1";
 
@@ -448,7 +448,7 @@ async function importDevicePersonalData(){
  if(!window.confirm("현재 기기에 남아 있는 즐겨찾기가 본인의 기록인지 확인하세요. 확인을 누르면 이 계정으로 가져옵니다."))return;
  status("기존 개인 설정을 가져오고 있습니다.");
  try{
-  const {importLegacyShortcuts}=await import("./portal-personal.js?v=20261208-home-cache-1");
+  const {importLegacyShortcuts}=await import("./portal-personal.js?v=20270102-practical-menu-1");
   const imported=await importLegacyShortcuts();
   status("기존 즐겨찾기 "+imported+"건을 가져왔습니다. 학년은 포털 회원정보를 따릅니다.");
   window.dispatchEvent(new Event("portal-personal-updated"));

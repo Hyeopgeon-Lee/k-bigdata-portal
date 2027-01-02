@@ -1,5 +1,5 @@
 // Render published alumni network jobs and news; keep errors and absent records explicit.
-import {homeAlumni,verifiedScope,ROLE_PREVIEW_TTL} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
+import {homeAlumni,verifiedScope,ROLE_PREVIEW_TTL} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
 const root=document.getElementById("alumni-dashboard");
 const jobsRoot=document.getElementById("alumni-home-jobs"),newsRoot=document.getElementById("alumni-home-news");
 const endpoint="https://zjsindkakjfzmjgrkaou.supabase.co/functions/v1/alumni-network-api";

@@ -24,7 +24,7 @@ try{
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'/index.html',{waitUntil:'domcontentloaded'});
-   await page.locator('.dashboard-action[href="practical.html"]').waitFor({timeout:20000});
+   await page.locator('.dashboard-action[href="practical-rounds.html"]').waitFor({timeout:20000});
    await page.waitForFunction(()=>document.querySelector('#home-today-count')?.textContent?.includes('2')||document.querySelector('#home-today-count')?.textContent==='1 / 3');
    const home=page.locator('#home-today');
    await home.screenshot({path:output+'/'+phase+'-home-'+width+'.png'});

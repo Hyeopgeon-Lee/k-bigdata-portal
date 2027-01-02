@@ -50,7 +50,9 @@ try{
   await page.locator(".question-browser .qb-list li button").first().waitFor({state:"visible",timeout:20000});
   assert.equal(await page.locator(".qb-list [role=status]").textContent(),"40문제");
   assert.equal(await page.locator("#practical-rounds-nav button").count(),5);
-  assert.equal(await page.getByRole("link",{name:"코딩·SQL 집중학습 →"}).isVisible(),true);
+   assert.equal(await page.locator("[data-nav-id=practical-rounds][aria-current=page]").count(),1);
+   assert.equal(await page.locator("[data-nav-id=practical]").count(),0);
+  assert.equal(await page.getByRole("link",{name:"기존 코딩·SQL 문제 및 학습기록 →"}).isVisible(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.locator('.qb-secondary-chips [data-secondary="C"]').click();
   assert.equal(await page.locator(".qb-list [role=status]").textContent(),"8문제");

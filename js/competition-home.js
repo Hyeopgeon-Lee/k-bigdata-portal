@@ -1,5 +1,5 @@
 // Private personalized schedule/tasks; deliberately not cached with the public calendar.
-import {homeStudent,verifiedScope,ROLE_PREVIEW_TTL} from './home-preview-cache.mjs?v=20261208-home-cache-1';
+import {homeStudent,verifiedScope,ROLE_PREVIEW_TTL} from './home-preview-cache.mjs?v=20270102-practical-menu-1';
 const roots=[document.getElementById('competition-tasks'),document.getElementById('competition-schedule')];
 const create=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node};
 let loadedScope=null,loadedAt=0,loading=false,refreshPending=false;

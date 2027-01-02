@@ -68,12 +68,13 @@ export const services = [
     tags:["GitHub","Chrome","확장 프로그램","코딩","포트폴리오"], aliases:"깃허브 크롬 확장프로그램 K-BigData Hub 소스코드 저장 설치 사용법", featured:false
   },
   {
-    id:"practical", name:"정보처리 실기 기출문제", englishName:"PAPER FIRST PRACTICE",
+    id:"practical", name:"기존 정보처리 실기 코딩·SQL", englishName:"PAPER FIRST PRACTICE", legacy:true,
     category:"learning", url:"practical.html", icon:"book", accent:"blue", order:9.5,
     description:"정보처리기사·산업기사 실기 C, Java, Python, SQL 비공식 복원기출을 직접 손으로 풀어보세요.",
     shortDescription:"Java·C·Python·SQL 실기 문제풀이",
     tags:["C","Java","Python","SQL"], aliases:"실기 코딩 SQL 문제은행 종이 풀이 복원기출 정보처리기사 정보처리산업기사 오답노트", featured:false
   },
+  {id:"practical-rounds",name:"정보처리산업기사 실기 기출문제",englishName:"INDUSTRIAL ENGINEER PRACTICAL EXAM",category:"learning",url:"practical-rounds.html",icon:"book",accent:"blue",order:9.5,description:"회차별 기출문제와 유형별 학습, 실전 모의고사를 이용하세요.",shortDescription:"14회차 · 280문항 · C·Java·Python·SQL·이론",tags:["정보처리산업기사","실기","기출문제","모의고사"],aliases:"산업기사 실기 회차별 유형별 문제은행 오답노트",featured:false},
   {
     "id": "ready",
     "name": "취업 준비 점검",
@@ -340,7 +341,7 @@ export const isExternal = url => /^https:\/\//.test(url);
 export const studentJourney = [
   {id:"jobs", title:"직무 탐색", description:"어떤 일을 하고 무엇을 준비할지 찾기"},
   {id:"docs", title:"기술 학습", description:"공식 Reference와 실무 흐름 함께 읽기", companion:"tech-blog"},
-  {id:"certifications", title:"자격증·실기 준비", description:"목표 직무에 맞는 자격과 실기 연습", companion:"practical"},
+  {id:"certifications", title:"자격증·실기 준비", description:"목표 직무에 맞는 자격과 실기 연습", companion:"practical-rounds"},
   {id:"project-guide", title:"프로젝트", description:"사용자 문제를 발견하고 구현·검증하기", companion:"portfolio"},
   {id:"resume", title:"자기소개서", description:"내 경험을 직무와 연결해 설득력 있게 정리하기"},
   {id:"interview", title:"기술면접", description:"자신의 말로 설명하고 꼬리질문 연습하기"},
@@ -348,7 +349,7 @@ export const studentJourney = [
   {id:"apply", title:"입사지원", description:"실제 지원 기업과 진행 상황 관리하기"},
   {id:"alumni", title:"졸업생 네트워크", description:"선배의 경험과 채용 정보 나누기"}
 ];
-export const quickActions = ["coding","practical","certifications","docs"];
+export const quickActions = ["coding","practical-rounds","certifications","docs"];
 export const portalNavLinks = [
   {id:"jobs",label:"직무",group:"career"},
   {id:"recruit",label:"채용공고",group:"career"},
@@ -363,7 +364,7 @@ export const portalNavLinks = [
   {id:"learning-videos",label:"학습영상 ↗",group:"learning"},
   {id:"k-bigdata-hub",label:"GitHub 연동",group:"learning"},
   {id:"study",label:"자율학습",group:"learning"},
-  {id:"practical",label:"정보처리 실기 기출문제",group:"learning"},
+  {id:"practical-rounds",label:"정보처리산업기사 실기 기출문제",group:"learning"},
   {id:"engineer-written",label:"기사 필기",group:"learning"},
   {id:"industrial-written",label:"산업기사 필기",group:"learning"},
   {id:"interview",label:"기술면접",group:"learning"},

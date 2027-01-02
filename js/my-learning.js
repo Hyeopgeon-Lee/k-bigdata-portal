@@ -1,11 +1,12 @@
+import {mergeLearningOverviews} from './practice-round-learning-core.mjs?v=20270102-practical-menu-1';
 import {PYTHON_SOLVE_LABELS,pythonSolveType,countPythonSolveTypes} from "./python-solve-types.mjs?v=20261201-sql-v1";
 import {flushLearningQueue} from './learning-activity.mjs?v=20261201-cleanup-2';
 const get=id=>document.getElementById(id);
 const label={coding:'기초 450제',ncp:'NCP 기출',practical:'정보처리 기출'};
 const grade={correct:'정답',incorrect:'오답',ungraded:'미판정',completed:'완료 표시',timeout:'시간 초과'};
-const subjectOrder=['JAVA','C','PYTHON','SQL','LINUX','NCP','PRACTICAL','WRITTEN_INDUSTRIAL','WRITTEN_ENGINEER'];
-const subjectName={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'정보처리 실기',WRITTEN_INDUSTRIAL:'산업기사 필기',WRITTEN_ENGINEER:'기사 필기'};
-const totals={JAVA:100,C:100,PYTHON:100,SQL:100,LINUX:50,NCP:75,PRACTICAL:null,WRITTEN_INDUSTRIAL:840,WRITTEN_ENGINEER:1400};
+const subjectOrder=['JAVA','C','PYTHON','SQL','LINUX','NCP','PRACTICAL','PRACTICAL_ROUND','WRITTEN_INDUSTRIAL','WRITTEN_ENGINEER'];
+const subjectName={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'기존 실기 코딩·SQL',PRACTICAL_ROUND:'산업기사 실기',WRITTEN_INDUSTRIAL:'산업기사 필기',WRITTEN_ENGINEER:'기사 필기'};
+const totals={JAVA:100,C:100,PYTHON:100,SQL:100,LINUX:50,NCP:75,PRACTICAL:null,PRACTICAL_ROUND:280,WRITTEN_INDUSTRIAL:840,WRITTEN_ENGINEER:1400};
 function element(tag,txt,className){
  const n=document.createElement(tag);
  if(txt!==undefined&&txt!==null)n.textContent=String(txt);
@@ -13,10 +14,10 @@ function element(tag,txt,className){
  return n;
 }
 function subject(row){
- return row.bank==='coding'?(String(row.question_id).startsWith('PY-')?'PYTHON':String(row.question_id).split('-')[0]):row.bank==='ncp'?'NCP':row.bank==='written_industrial'?'WRITTEN_INDUSTRIAL':row.bank==='written_engineer'?'WRITTEN_ENGINEER':'PRACTICAL';
+ return row.bank==='coding'?(String(row.question_id).startsWith('PY-')?'PYTHON':String(row.question_id).split('-')[0]):row.bank==='ncp'?'NCP':row.bank==='practical_round'?'PRACTICAL_ROUND':row.bank==='written_industrial'?'WRITTEN_INDUSTRIAL':row.bank==='written_engineer'?'WRITTEN_ENGINEER':'PRACTICAL';
 }
 function link(row){
- const path={coding:'coding.html',ncp:'ncp.html',practical:'practical.html',written_industrial:'industrial-written.html',written_engineer:'engineer-written.html'}[row.bank]||'index.html';
+ const path={coding:'coding.html',ncp:'ncp.html',practical:'practical.html',practical_round:'practical-rounds.html',written_industrial:'industrial-written.html',written_engineer:'engineer-written.html'}[row.bank]||'index.html';
  return path+'?id='+encodeURIComponent(row.question_id);
 }
 function dateTime(value){
@@ -56,8 +57,11 @@ function buildTable(headers,rows){
 async function load(){
  get('learn-status').textContent='학습기록을 클라우드에서 불러오는 중입니다...';
  const monday=thisMonday();
- const {data:overview,error}=await window.portalSupabaseClient.rpc("portal_my_learning_overview",{p_week_start:new Date(monday).toISOString()});
- if(error||!overview)throw error||Error("NO_OVERVIEW");
+ const params={p_week_start:new Date(monday).toISOString()},client=window.portalSupabaseClient;
+ const [legacy,rounds]=await Promise.all([client.rpc("portal_my_learning_overview",params),client.rpc("portal_practice_round_learning_summary",params)]);
+ if(legacy.error||!legacy.data)throw legacy.error||Error("NO_OVERVIEW");
+ const roundUnavailable=!!rounds.error||!rounds.data;
+ const overview=mergeLearningOverviews(legacy.data,roundUnavailable?{count:0,recovered:0,period:[],recent:[],progress:[],review:[]}:rounds.data);
  const attempts=overview.period,progress=overview.progress;
  const week=attempts.filter(a=>Date.parse(a.submitted_at)>=monday);
  const previous=attempts.filter(a=>Date.parse(a.submitted_at)>=monday-7*86400000&&Date.parse(a.submitted_at)<monday);
@@ -66,6 +70,7 @@ async function load(){
  const graded=week.filter(a=>['correct','incorrect'].includes(a.result));
  const self=graded.filter(a=>a.grading_method==='self');
  const auto=graded.filter(a=>a.grading_method==='automatic');
+ const server=graded.filter(a=>a.grading_method==='server_round');
  const pythonCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('PY-')));
  const cCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('C-')));
  const javaCounts=countPythonSolveTypes(auto.filter(a=>a.bank==='coding'&&String(a.question_id).startsWith('JAVA-')));
@@ -84,15 +89,16 @@ async function load(){
   const total=totals[key];
   const card=element('article',null,'learn-progress-item');
   const strong=element('strong');
-  strong.append(element('span',subjectName[key]),element('span',total===null?rows.length+'개 풀이':rows.length+' / '+total));
+  strong.append(element('span',subjectName[key]),element('span',key==='PRACTICAL_ROUND'&&roundUnavailable?'조회 실패':total===null?rows.length+'개 풀이':rows.length+' / '+total));
   card.append(strong);
-  if(total!==null){const bar=element('progress');bar.max=total;bar.value=Math.min(rows.length,total);bar.setAttribute('aria-label',subjectName[key]+' 진도');card.append(bar);}
-  card.append(element('small',rows.length+'문제 기록됨','learn-note'));
+  if(total!==null&&!(key==='PRACTICAL_ROUND'&&roundUnavailable)){const bar=element('progress');bar.max=total;bar.value=Math.min(rows.length,total);bar.setAttribute('aria-label',subjectName[key]+' 진도');card.append(bar);}
+  card.append(element('small',key==='PRACTICAL_ROUND'&&roundUnavailable?'회차별 통계 확인 필요':rows.length+'문제 기록됨','learn-note'));
   subjects.append(card);
  }
  get('learn-rates').replaceChildren(
   (()=>{const node=element('div',null,'learn-rate');node.append(element('span','자가평가 (본인이 판정)'),element('strong',rate(self)),element('small','정답 '+self.filter(a=>a.result==='correct').length+' / '+self.length+'건, 미판정 '+pending.length+'건'));return node;})(),
-  (()=>{const node=element('div',null,'learn-rate');node.append(element('span','브라우저 답안 비교 (학습용)'),element('strong',rate(auto)),element('small','정답 '+auto.filter(a=>a.result==='correct').length+' / '+auto.length+'건 · 서버 검증 시험 아님'));return node;})()
+  (()=>{const node=element('div',null,'learn-rate');node.append(element('span','브라우저 답안 비교 (학습용)'),element('strong',rate(auto)),element('small','정답 '+auto.filter(a=>a.result==='correct').length+' / '+auto.length+'건 · 서버 검증 시험 아님'));return node;})(),
+  (()=>{const node=element('div',null,'learn-rate');node.append(element('span','산업기사 실기 (서버 채점)'),element('strong',roundUnavailable?'—':rate(server)),element('small',roundUnavailable?'회차별 통계 조회 실패':'정답 '+server.filter(a=>a.result==='correct').length+' / '+server.length+'문항 · 모의고사 미응답 포함'));return node;})()
  );
  const pythonSection=element('div',null,'learn-python-summary');
  pythonSection.append(element('h3','이번 주 Python 풀이 유형'));const pythonGrid=element('div',null,'learn-grid learn-python-types');
@@ -134,7 +140,7 @@ async function load(){
    const anchor=element('a',a.question_id);anchor.href=link(a);
    anchor.setAttribute('aria-label',name+' '+a.question_id+' 문제 다시 보기');
    question.append(element('span','문제','learn-mobile-label'),anchor);
-   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&/^(PY|C|JAVA|SQL)-/.test(String(a.question_id))?((String(a.question_id).startsWith('SQL-')?'SQL 자동 채점':String(a.question_id).startsWith('JAVA-')?'Java 자동 채점':String(a.question_id).startsWith('C-')?'C언어 자동 채점':'Python 자동 채점')+(pythonSolveType(a)?' · '+PYTHON_SOLVE_LABELS[pythonSolveType(a)]:'')):'브라우저 비교'):'진도 기록','learn-history-method');
+   const method=element('td',a.grading_method==='self'?'자가평가':a.grading_method==='automatic'?(a.bank==='coding'&&/^(PY|C|JAVA|SQL)-/.test(String(a.question_id))?((String(a.question_id).startsWith('SQL-')?'SQL 자동 채점':String(a.question_id).startsWith('JAVA-')?'Java 자동 채점':String(a.question_id).startsWith('C-')?'C언어 자동 채점':'Python 자동 채점')+(pythonSolveType(a)?' · '+PYTHON_SOLVE_LABELS[pythonSolveType(a)]:'')):'브라우저 비교'):a.grading_method==='server_round'?'서버 채점':'진도 기록','learn-history-method');
    const outcome=element('td',a.result==='ungraded'&&a.grading_method==='self'?'판단 보류':grade[a.result]||'미판정','learn-history-result');
    outcome.dataset.result=a.result;
    row.append(date,nameCell,question,method,outcome);
@@ -142,7 +148,7 @@ async function load(){
   }
   table.append(body);recent.append(table);
  }
- get('learn-status').textContent='클라우드 기록 '+overview.count+'회 · 누적 '+progress.length+'문제 · 오답 복습 완료 '+overview.recovered+'문제';
+ get('learn-status').textContent='클라우드 기록 '+overview.count+'회 · 누적 '+progress.length+'문제 · 오답 복습 완료 '+overview.recovered+'문제'+(roundUnavailable?' · 회차별 실기 통계 조회 실패 (기존 기록만 표시)':'');
 }
 get('learn-refresh').addEventListener('click',()=>{void load().catch(()=>get('learn-status').textContent='학습기록을 불러오지 못했습니다. 다시 시도해 주세요.');});
 flushLearningQueue().catch(()=>{}).then(()=>load()).catch(error=>{

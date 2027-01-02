@@ -1,8 +1,8 @@
-import {homeStudent,homeAlumni} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
+import {homeStudent,homeAlumni} from "./home-preview-cache.mjs?v=20270102-practical-menu-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
 // Main dashboard: favorites, recent shortcuts and published recruitment deadlines.
-import {services} from "./services.js?v=20270101-learning-videos-1";
-import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20261208-home-cache-1";
+import {services} from "./services.js?v=20270102-practical-menu-1";
+import {getFavorites,getRecent,toggleFavorite} from "./portal-personal.js?v=20270102-practical-menu-1";
 const $=selector=>document.querySelector(selector);
 const esc=v=>String(v??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
 const serviceById=id=>services.find(service=>service.id===id);
@@ -50,7 +50,7 @@ const gradeLayouts=Object.freeze({
  "1":{
   title:"1학년, 오늘 무엇을 배울까요?",
   lead:"개발 기초부터 프로젝트까지, 필요한 학습 서비스를 바로 시작하세요.",
-  actions:["coding","practical","certifications","docs"],
+  actions:["coding","practical-rounds","certifications","docs"],
   quickTitle:"빠른 실행",
   highlightTitle:"이어서 학습하기"
  },
@@ -67,7 +67,7 @@ const quickCopy=Object.freeze({
  docs:["개발 공식문서","Spring Boot · 클라우드 · AI"],
  jobs:["IT 직무 가이드","목표 직무 탐색"],
  "project-guide":["프로젝트 가이드","기획 · 설계 · 구현"],
- practical:["정보처리 실기 기출문제","C · Java · Python · SQL"],
+ "practical-rounds":["정보처리산업기사 실기 기출문제","회차별 · 유형별 · 실전 모의고사"],
  certifications:["IT 자격증","기사 · 산업기사 시험 안내"],
  recruit:["추천 채용공고","기업 · 직무 · 마감일"],
  apply:["입사지원 현황","지원 이력 · 주간 목표"],
@@ -79,7 +79,7 @@ const quickGlyph=Object.freeze({
  docs:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5V4.5A2.5 2.5 0 0 1 6.5 2Z"/>',
  jobs:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
  "project-guide":'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/>',
- practical:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/>',
+ 'practical-rounds':'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/>',
  certifications:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/>',
  recruit:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
  apply:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
@@ -223,13 +223,14 @@ function installFavoriteButtons(){
   }
 }
 function practicalRecent(){
+  const latest=globalThis.portalPracticeRoundRecent;if(latest?.owner===globalThis.portalVerifiedUserId&&/^IND-P-\d{4}-R[1-4]-Q(?:00[1-9]|01[0-9]|020)$/.test(latest.id))return '<a href="practical-rounds.html?id='+encodeURIComponent(latest.id)+'">마지막 산업기사 실기 문제 다시 보기 <span aria-hidden="true">→</span></a>';
   try{
     const data=JSON.parse(learningLocal.getItem("kbigdata-practical-preferences-v1")||"null");
     const id=data?.lastQuestionId;
     if(typeof id==="string" && /^[\w-]{1,80}$/.test(id))
-      return '<a href="practical.html?id='+encodeURIComponent(id)+'">마지막 실기 문제 다시 보기 <span aria-hidden="true">→</span></a>';
+      return '<a href="practical.html?id='+encodeURIComponent(id)+'">기존 코딩·SQL 기록 다시 보기 <span aria-hidden="true">→</span></a>';
   }catch{}
-  return '<a href="practical.html">실기 학습 시작하기 <span aria-hidden="true">→</span></a>';
+  return '<a href="practical-rounds.html">산업기사 실기 학습 시작하기 <span aria-hidden="true">→</span></a>';
 }
 function deadlineLink(){
   const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
@@ -247,7 +248,7 @@ function renderHighlights(){
   if(!root||!selectedGrade||graduateMode)return;
   if(!selectedGrade||graduateMode)return;
   if(selectedGrade==="1"){
-    const allowed=["docs","jobs","project-guide","certifications","practical"];
+    const allowed=["docs","jobs","project-guide","certifications","practical-rounds"];
     const ids=[...new Set([...getRecent().filter(id=>allowed.includes(id)),"docs","project-guide"])].slice(0,2);
     root.innerHTML='<ul class="dashboard-links">'+ids.map(id=>'<li>'+link(serviceById(id))+'</li>').join("")+'</ul>'+
       '<p class="dashboard-caption">기술 학습과 프로젝트를 이어 가세요.</p>';
@@ -278,6 +279,7 @@ document.querySelector(".dashboard-personal-tabs")?.addEventListener("keydown",e
   const target=(event.key==="Home"||event.key==="ArrowLeft")?"favorites":"recent";
   showPersonalTab(target,true);
 });
+window.addEventListener("portal-practice-round-recent",renderHighlights);
 window.addEventListener("portal-personal-updated",()=>{renderPersonal();renderQuickActions();renderHighlights();});
 
 window.addEventListener("portal-learning-ready",loadAccountGrade);
