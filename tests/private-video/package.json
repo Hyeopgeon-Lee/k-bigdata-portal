@@ -1,0 +1,7 @@
+{
+  "name": "portal-private-video-local-qa",
+  "private": true,
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.15"
+  }
+}

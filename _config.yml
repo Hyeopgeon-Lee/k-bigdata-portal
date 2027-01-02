@@ -10,6 +10,7 @@ exclude:
   - scripts
   - db
   - supabase
+  - workers
   - apps-script
   - data/practical/IMPORT-README.md
   - data/practical/questions.json

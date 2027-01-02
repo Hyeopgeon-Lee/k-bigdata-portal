@@ -46,9 +46,9 @@
   "js/learning-visualization.mjs": "20261201-copy-v1",
   "js/my-learning.js": "20261201-cleanup-2",
   "js/ncp-quiz.js": "20261208-home-cache-1",
-  "js/portal-auth.mjs": "20261208-home-cache-1",
-  "js/portal-navigation.js": "20261208-home-cache-1",
-  "js/portal-shell-entry.js": "20261208-home-cache-1",
+  "js/portal-auth.mjs": "20270102-private-video-2",
+  "js/portal-navigation.js": "20270102-private-video-2",
+  "js/portal-shell-entry.js": "20270102-private-video-2",
   "js/portal-shell.js": "20261208-home-cache-1",
   "js/portal-ux.js": "20261201-cleanup-2",
   "js/practical-dashboard.mjs": "20261201-copy-v1",
@@ -116,9 +116,11 @@
   "admin/js/mail-format.mjs": "20261212-editor-1",
   "admin/css/admin-editor.css": "20261212-editor-1",
   "admin/css/student-directory.css": "20261212-student-ui-2",
-  "css/practical-rounds.css": "20261227-rounds-6",
-  "js/practical-rounds.js": "20261231-rounds-8",
+  "css/practical-rounds.css": "20270102-private-video-1",
+  "js/practical-rounds.js": "20270102-private-video-2",
   "js/practical-answer-format.mjs": "20261231-rounds-7",
   "js/practical-round-text.mjs": "20261227-rounds-5",
-  "js/practical-core.js": "20261227-rounds-6"
+  "js/practical-core.js": "20261227-rounds-6",
+  "js/practical-video.mjs": "20270102-private-video-2",
+  "js/private-video-logout.mjs": "20270102-private-video-2"
 }
