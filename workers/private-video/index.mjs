@@ -45,7 +45,7 @@ function validMeta(m,id){
 }
 async function authorize(env,jwt,id,fetcher){
  if(jwtExpiry(jwt)<=Math.floor(Date.now()/1000))return null;
- const res=await fetcher(env.SUPABASE_URL+'/rest/v1/rpc/portal_practice_video_access',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+jwt,'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify({p_id:id}),redirect:'error',signal:AbortSignal.timeout(6000)});
+ const res=await fetcher(env.SUPABASE_URL+'/rest/v1/rpc/portal_practice_video_access',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+jwt,'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify({p_id:id}),redirect:'manual',signal:AbortSignal.timeout(6000)});
  if(res.status===401||res.status===403)return null;if(!res.ok)throw Error('authorization unavailable');
  const metadata=await res.json();return validMeta(metadata,id)?metadata:null;
 }

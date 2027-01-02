@@ -11,8 +11,8 @@ const env={MEDIA_QUOTA,MEDIA_MONTHLY_READ_BUDGET:'1000',PORTAL_ORIGIN:origin,MED
 const expiry=Math.floor(Date.now()/1000)+1000;
 const jwt='eyJhbGciOiJub25lIn0.'+Buffer.from(JSON.stringify({exp:expiry,sub:'synthetic-user'})).toString('base64url')+'.fixture-signature';
 const fetcher=async(url,req)=>{
- authCount++;assert.equal(url,env.SUPABASE_URL+'/rest/v1/rpc/portal_practice_video_access');assert.equal(req.headers.apikey,env.SUPABASE_PUBLISHABLE_KEY);
- if(mode==='outage')return new Response('',{status:503});
+ authCount++;assert.equal(url,env.SUPABASE_URL+'/rest/v1/rpc/portal_practice_video_access');assert.equal(req.headers.apikey,env.SUPABASE_PUBLISHABLE_KEY);assert.equal(req.redirect,'manual');
+ if(mode==='outage')return new Response('',{status:503});if(mode==='redirect')return new Response('',{status:302,headers:{Location:'https://never-follow.example.test'}});
  if(req.headers.Authorization!=='Bearer '+jwt||mode!=='ok')return new Response('null',{status:200});
  if(JSON.parse(req.body).p_id!==id)return new Response('null',{status:200});
  return new Response(JSON.stringify({id,version:ver,sha256:sha,size_bytes:bytes.length,duration_ms:1000,caption_sha256:cap,caption_bytes:vtt.length}),{status:200,headers:{'Content-Type':'application/json'}});
@@ -51,7 +51,7 @@ r=await get(body.video,{Range:'bytes=2-4','If-Range':'"old"'});eq(r.status,200);
 r=await get(body.captions);eq(r.headers.get('Content-Type'),'text/vtt; charset=utf-8');eq(await r.text(),'WEBVTT\n\n');
 mode='revoked';old=headCount;eq((await get()).status,403);eq(headCount,old);
 mode='mock';eq((await get()).status,403);
-mode='outage';eq((await get()).status,503);
+mode='outage';eq((await get()).status,503);mode='redirect';eq((await get()).status,503);
 mode='ok';ver=2;eq((await get()).status,403);ver=1;
 const now=Date.now;Date.now=()=>now()+301000;try{eq((await get()).status,403);}finally{Date.now=now;}
 const media=stored.get('private-practice/'+id+'/v1/'+sha+'.mp4');media.sha='c'.repeat(64);eq((await get()).status,404);media.sha=sha;
