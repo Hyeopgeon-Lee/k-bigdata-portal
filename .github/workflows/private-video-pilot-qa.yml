@@ -52,6 +52,12 @@ jobs:
         uses: ./.github/actions/setup-portal-browser
         with:
           engine: chromium
+      - name: Install CPU synthetic video fixture dependency
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - run: |
           ffmpeg -version
           node tests/private-video/browser.test.mjs

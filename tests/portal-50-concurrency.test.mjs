@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {versions} from '../scripts/asset-versioning.mjs';
+const expectedAuthVersion=versions['js/portal-auth.mjs'];
+assert.ok(expectedAuthVersion,'auth asset version is declared');
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const auth=read('js/portal-auth.mjs'),study=read('js/study.js'),activity=read('js/learning-activity.mjs');
 const cal=read('supabase/functions/public-calendar-cache/index.ts');
@@ -17,9 +20,9 @@ test('auth checks are throttled without weakening server authorization',()=>{
  for(const p of ['js/portal-personal.js','js/home-engagement.js','js/learning-activity.mjs'])
   assert.match(read(p),/portalVerifiedUserId/,p);
  const nav=read('js/portal-navigation.js');
- assert.match(nav,/portal-auth\.mjs\?v=20261208-home-cache-1/);
+ assert.ok(nav.includes('portal-auth.mjs?v='+expectedAuthVersion),'navigation loads exact registry auth version');
  for(const p of ['study.html','help.html','admin/index.html'])
-  assert.match(read(p),/portal-auth\.mjs\?v=20261208-home-cache-1/);
+  assert.ok(read(p).includes('portal-auth.mjs?v='+expectedAuthVersion),'explicit page uses exact registry auth version: '+p);
 });
 test('home, directory and shared shell reuse one personal-state singleton',()=>{
  const files=['js/portal-shell.js','js/home-dashboard.js','js/directory.js'];

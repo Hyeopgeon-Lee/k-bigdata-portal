@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {versions} from '../scripts/asset-versioning.mjs';
+const expectedAuthVersion=versions['js/portal-auth.mjs'];
+assert.ok(expectedAuthVersion,'auth asset version is declared');
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {codingIndex} from '../data/coding-index.js';
@@ -24,7 +27,7 @@ test('single auth module and database-owned permissions',()=>{
  assert.match(sql,/public\.portal_super_admin_allowed\(\)/);
  assert.match(sql,/revoke all on function public\.portal_bootstrap\(\) from public,anon/);
  assert.match(read('admin/js/guard.mjs'),/context\.isAdmin!==true/);
- assert.match(read('js/portal-navigation.js'),/portal-auth\.mjs\?v=20261208-home-cache-1/);
+ assert.ok(read('js/portal-navigation.js').includes('portal-auth.mjs?v='+expectedAuthVersion),'navigation uses exact registry auth version');
 });
 test('shared written read model and personal overview stay scoped',()=>{
  const sql=read('supabase/migrations/20261127215042_portal_perf_shared_written_read_model.sql');
