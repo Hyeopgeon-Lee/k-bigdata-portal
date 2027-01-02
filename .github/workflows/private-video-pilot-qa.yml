@@ -54,10 +54,22 @@ jobs:
           engine: chromium
       - name: Install CPU synthetic video fixture dependency
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            sudo apt-get install -y --no-install-recommends ffmpeg unzip
           fi
+      - name: Install pinned official Chrome for Testing with MP4 codecs
+        # Playwright bundled Chromium 141 deliberately lacks H.264/AAC.
+        # A same-version branded browser verifies real production MP4 playback.
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/portal-pilot-chrome"
+          cd "$RUNNER_TEMP/portal-pilot-chrome"
+          curl --fail --location --retry 3 --silent --show-error https://storage.googleapis.com/chrome-for-testing-public/141.0.7390.37/linux64/chrome-linux64.zip -o chrome-linux64.zip
+          echo "128b0505afabfa89660842aa0a33a1bd5949244a7027f8b44d1d2fd8f23d7669  chrome-linux64.zip" | sha256sum -c -
+          unzip -q chrome-linux64.zip
+          "$PWD/chrome-linux64/chrome" --version
+          echo "CHROMIUM_EXECUTABLE=$PWD/chrome-linux64/chrome" >> "$GITHUB_ENV"
       - run: |
           ffmpeg -version
           node tests/private-video/browser.test.mjs

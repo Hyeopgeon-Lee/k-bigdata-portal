@@ -8,11 +8,16 @@ import {execFileSync} from 'node:child_process';
 const base='https://portal.example.test',media='https://zjsindkakjfzmjgrkaou.supabase.co',root=resolve('.');
 const out=process.env.VIDEO_QA_DIR||mkdtempSync(resolve(tmpdir(),'portal-video-browser-'));mkdirSync(out,{recursive:true});
 const file=resolve(out,'synthetic.mp4');
-execFileSync('ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=steelblue:s=480x270:d=2','-r','30','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','-an','-y',file]);
+execFileSync('ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=steelblue:s=480x270:d=2','-f','lavfi','-i','sine=frequency=440:sample_rate=44100:duration=2','-r','30','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-b:a','64k','-shortest','-movflags','+faststart','-y',file]);
 const clip=readFileSync(file),id='IND-P-2099-R1-Q001',synthetic=Array.from({length:20},(_,i)=>({number:i+1,question_kind:i<19?'C':'THEORY',answer_format:'single',hint:'검사용 힌트',parts:[{type:'text',lines:['검사용 가상 문제 '+(i+1),'C']},{type:'code',lines:['int fixture = 3;', 'printf("%d", fixture);']}]}));
 const types={'.js':'application/javascript','.mjs':'application/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.jpg':'image/jpeg'};
-const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox','--mute-audio']});
 let tests=0;const eq=(a,b)=>{assert.deepEqual(a,b);tests++};
+const codecPage=await browser.newPage();
+const codecs=await codecPage.evaluate(()=>{const v=document.createElement('video');return {h264:v.canPlayType('video/mp4; codecs="avc1.42E01E"'),aac:v.canPlayType('video/mp4; codecs="mp4a.40.2"')};});
+await codecPage.close();
+assert.ok(codecs.h264&&codecs.aac,'required production H.264/AAC codecs absent; use pinned codec-capable Chrome: '+JSON.stringify(codecs));tests++;
+
 async function fixture(ctx,admin=false,pilot=false){
  await approvedStudent(ctx,(admin||pilot)?{signup_type:'staff'}:{academic_year:2},false,admin||pilot,admin);
  await ctx.route('**/*',async route=>{
@@ -66,17 +71,19 @@ async function fixture(ctx,admin=false,pilot=false){
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});
-  await fixture(ctx,false,true);await ctx.addInitScript(()=>{window.__revoked=[];const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=url=>{window.__revoked.push(url);return revoke(url);};});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await fixture(ctx,false,true);await ctx.addInitScript(()=>{window.__revoked=[];const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=url=>{window.__revoked.push(url);return revoke(url);};});const page=await ctx.newPage();const errors=[],mediaDiagnostics=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().includes('/functions/v1/practice-video-pilot'))mediaDiagnostics.push({status:r.status(),type:r.headers()['content-type'],length:r.headers()['content-length']});});page.on('requestfailed',r=>{if(r.url().includes('/functions/v1/practice-video-pilot'))mediaDiagnostics.push({failure:r.failure()?.errorText});});page.on('dialog',d=>d.accept());
   await page.goto(base+'/practical-rounds.html?id='+id,{waitUntil:'domcontentloaded'});
   await page.locator('#round-answer').waitFor({state:'visible',timeout:15000});
   eq(await page.getByRole('button',{name:'풀이영상 보기'}).count(),0);
   await page.locator('#round-answer').fill('fixture');await page.locator('#submit-answer').click();
   const play=page.getByRole('button',{name:'풀이영상 보기'});await play.waitFor({state:'visible'});
   assert.ok((await play.boundingBox()).height>=44);tests++;
-  await play.click();const video=page.locator('.practice-video-player video');await video.waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1,{timeout:10000});eq(await video.evaluate(v=>Math.round(v.duration)),2);
+  await play.click();const video=page.locator('.practice-video-player video');
+  try{await video.waitFor({state:'visible'});}catch(error){console.error('Synthetic playback diagnostics',JSON.stringify({width,mediaDiagnostics,errors,player:await page.evaluate(()=>({status:document.querySelector('.practice-video-slot [role=status]')?.textContent||'',h264:document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"'),aac:document.createElement('video').canPlayType('video/mp4; codecs="mp4a.40.2"'),revoked:window.__revoked?.length||0}))}));throw error;}
+  await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1,null,{timeout:10000});eq(await video.evaluate(v=>Math.round(v.duration)),2);
   assert.match(await video.getAttribute('src'),/^blob:https:\/\/portal\.example\.test\//);tests++;
-  await video.evaluate(v=>v.play());await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.25,{timeout:10000});await video.evaluate(v=>{v.pause();v.currentTime=1.2;});await page.waitForFunction(()=>Math.abs((document.querySelector('video')?.currentTime||0)-1.2)<.15,{timeout:10000});eq(await video.evaluate(v=>v.paused),true);eq(await video.locator('track').count(),1);
+  await video.evaluate(v=>v.play());
+  try{await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.25,null,{timeout:10000});}catch(error){console.error('Synthetic playback timeline diagnostics',JSON.stringify({width,mediaDiagnostics,errors,player:await page.evaluate(()=>{const v=document.querySelector('video');return v?{time:v.currentTime,paused:v.paused,ready:v.readyState,network:v.networkState,error:v.error?.code,muted:v.muted,ended:v.ended,width:v.videoWidth,height:v.videoHeight,decoded:v.getVideoPlaybackQuality?.().totalVideoFrames}:null})}));throw error;}await video.evaluate(v=>{v.pause();v.currentTime=1.2;});await page.waitForFunction(()=>Math.abs((document.querySelector('video')?.currentTime||0)-1.2)<.15,null,{timeout:10000});eq(await video.evaluate(v=>v.paused),true);eq(await video.locator('track').count(),1);
   await page.getByLabel('재생 속도').selectOption('1.5');eq(await video.evaluate(v=>v.playbackRate),1.5);
   await video.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,'private-video-'+width+'.png')});
   eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
