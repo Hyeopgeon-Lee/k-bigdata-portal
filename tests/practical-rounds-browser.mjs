@@ -25,7 +25,7 @@ assert.equal(practicalAnswerFormat("numbered-2").placeholder,"① 답1\n② 답2
 assert.equal(practicalAnswerFormat("<script>bad</script>").placeholder,"정답을 입력하세요.");
 for(const format of formats) assert.ok(practicalAnswerFormat(format).placeholder);
 const fixtureKinds=["PYTHON","C","JAVA","SQL","THEORY"];
-const synthetic=Array.from({length:20},(_,i)=>({number:i+1,question_kind:fixtureKinds[i%5],answer_format:formats[i],hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", "PYTHON"]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
+const synthetic=Array.from({length:20},(_,i)=>({number:i+1,question_kind:fixtureKinds[i%5],answer_format:formats[i],hint:"예시 힌트: 조건을 순서대로 확인하세요.",parts:[{type:"text",lines:i===0?sampleLines:[(i+1)+". 테스트 문제", fixtureKinds[i%5]==="THEORY"?"SQL":fixtureKinds[i%5]]},{type:"code",lines:["if (x < 2) {","    print(x);","}"]},{type:"table",rows:[["A","B"],["1","2"]]}]}));
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
@@ -49,7 +49,7 @@ try{
   await page.goto(base,{waitUntil:"domcontentloaded"});
   await page.locator(".question-browser .qb-list li button").first().waitFor({state:"visible",timeout:20000});
   assert.equal(await page.locator(".qb-list [role=status]").textContent(),"40문제");
-  const firstRows=await page.locator(".qb-list li button").allTextContents();assert.match(firstRows[0],/1번 · 테스트 문제의 첫 줄/);assert.doesNotMatch(firstRows[0],/1번 · 1\./);assert.match(firstRows[1],/2번 · 테스트 문제/);
+  const firstRows=await page.locator(".qb-list li button").allTextContents();assert.match(firstRows[0],/1번 · 테스트 문제의 첫 줄/);assert.doesNotMatch(firstRows[0],/1번 · 1\./);assert.match(firstRows[1],/2번 · 테스트 문제/);for(let i=1;i<4;i++){assert.doesNotMatch(firstRows[i],new RegExp("테스트 문제 "+fixtureKinds[i]));}assert.match(firstRows[4],/테스트 문제 SQL/);assert.doesNotMatch(firstRows[0],/예시 B PYTHON/);
   assert.equal(await page.locator("#practical-rounds-nav button").count(),5);
    assert.equal(await page.locator("[data-nav-id=practical-rounds][aria-current=page]").count(),1);
    assert.equal(await page.locator("[data-nav-id=practical]").count(),0);
@@ -141,7 +141,7 @@ try{
   await page.locator("#wrong-year").selectOption("2099");
   assert.equal(await page.locator(".wrong-items .wrong-item").count(),1);
   assert.equal(await page.locator(".wrong-item .wrong-number").textContent(),"1");
-  assert.match(await page.locator(".wrong-item .wrong-stem").textContent(),/^테스트 문제의 첫 줄/);
+  assert.match(await page.locator(".wrong-item .wrong-stem").textContent(),/^테스트 문제의 첫 줄/);assert.doesNotMatch(await page.locator(".wrong-item .wrong-stem").textContent(),/예시 B PYTHON/);
   await page.screenshot({path:"ui-screenshots/practical-rounds/type-wrong-"+width+".png"});
   await page.getByRole("button",{name:"학습현황",exact:true}).click();
   assert.equal(await page.locator(".written-kpis article").count(),4);

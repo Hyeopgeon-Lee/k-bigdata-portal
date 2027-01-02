@@ -1,7 +1,7 @@
 import {createPracticeVideo} from "./practical-video.mjs?v=20270102-private-video-2";
 import {practicalAnswerFormat} from "./practical-answer-format.mjs?v=20261231-rounds-7";
 import {highlightCode} from "./practical-core.js?v=20261227-rounds-6";
-import {formatRoundText,stripMatchingQuestionOrdinal} from "./practical-round-text.mjs?v=20270102-round-ordinal-1";
+import {formatRoundText,roundPreviewStem} from "./practical-round-text.mjs?v=20270102-round-preview-2";
 import {quizNavigation,quizHeading,quizDisclosure,quizFeedback,scrollToQuizAnswer} from "./quiz-unified.js?v=20261203-interview-design-1";
 import {reviewControls} from "./study-review.js?v=20261201-cleanup-2";
 import {createQuestionBrowser} from "./question-browser.js?v=20261201-cleanup-2";
@@ -11,7 +11,7 @@ const button=(label,action,attrs="",kind="secondary")=>'<button type="button" cl
 const key=(y,r,n)=>'IND-P-'+y+'-R'+r+'-Q'+String(n).padStart(3,'0');
 const title=q=>q.year+"년 "+q.round+"회";
 const label=q=>title(q)+" · "+q.number+"번";
-const stem=q=>{const text=q.parts.find(p=>p.type==="text");if(!text?.lines?.length)return "";return q.parts[0]===text?[stripMatchingQuestionOrdinal(text.lines[0],q.number),...text.lines.slice(1)].join(" "):text.lines.join(" ");};
+const stem=q=>roundPreviewStem(q.parts,q.number,q.question_kind);
 const kinds=[["C","C"],["JAVA","Java"],["PYTHON","Python"],["SQL","SQL"],["THEORY","이론·필답형"],["OTHER_CODE","기타 코드"]];
 const kindLabels=new Map(kinds);
 const kindOf=q=>kindLabels.has(q.question_kind)?q.question_kind:(q.parts.flatMap(p=>p.type==="text"?p.lines:[]).map(s=>String(s).trim().toUpperCase()).find(s=>["C","JAVA","PYTHON","SQL"].includes(s))||(q.parts.some(p=>p.type==="code")?"OTHER_CODE":"THEORY"));
