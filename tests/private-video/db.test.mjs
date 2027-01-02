@@ -38,7 +38,7 @@ for(const [u,i] of Object.keys(sessions).map((x,i)=>[x,i])){
  await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sessions[u],u]);
 }
 await db.query("insert into private.portal_faculty values ($1,'owner',true,true),($2,'faculty',true,true)",[user,staff]);
-const names=['20261226113345_private_practice_rounds.sql','20261226210346_practice_round_learning.sql','20261226213305_practice_answer_review.sql','20261226214115_practice_answer_explanation.sql','20261231005349_practice_answer_format.sql','20261231014351_practice_question_kind.sql','20270102023000_private_practice_video_pilot.sql'];
+const names=['20261226113345_private_practice_rounds.sql','20261226210346_practice_round_learning.sql','20261226213305_practice_answer_review.sql','20261226214115_practice_answer_explanation.sql','20261231005349_practice_answer_format.sql','20261231014351_practice_question_kind.sql','20270102035439_private_practice_video_pilot.sql'];
 for(const name of names)await db.exec(readFileSync(resolve('supabase/migrations',name),'utf-8'));
 for(let n=1;n<=20;n++){
  const parts=[{type:'text',lines:['Synthetic example only',n===20?'THEORY':'C']}];
