@@ -11,6 +11,7 @@ create table private.practice_videos (
  version integer not null check(version between 1 and 99999),
  question_kind text not null check(question_kind in ('C','JAVA','PYTHON','SQL')),
  sha256 text not null check(sha256 ~ '^[0-9a-f]{64}$'),
+ question_sha256 text not null check(question_sha256 ~ '^[0-9a-f]{64}$'),
  size_bytes bigint not null check(size_bytes between 1 and 104857600),
  duration_ms integer not null check(duration_ms between 1 and 600000),
  caption_sha256 text check(caption_sha256 ~ '^[0-9a-f]{64}$'),
@@ -97,6 +98,13 @@ begin
  if p_mode='mock' then delete from private.practice_video_mock where user_id=auth.uid() and attempt_id=p_attempt_id; end if;
  return r;
 end $$;
+-- Trusted ingest receives only a revision digest (no protected question/answer
+-- content in the RPC response). A later question or grading correction
+-- invalidates the old explanation until the new revision is re-verified.
+create function private.practice_video_revision(p_year smallint,p_round smallint,p_number smallint) returns text language sql stable security definer set search_path='' as $$
+ select encode(sha256(convert_to(jsonb_build_object('payload',payload,'answer',original_answer,'reviewed_answer',reviewed_answer,'grading_mode',grading_mode,'answer_variants',answer_variants,'explanation',answer_explanation)::text,'UTF8')),'hex')
+ from private.practice_round_questions where exam_year=p_year and round_number=p_round and question_number=p_number
+$$;
 -- Match canonical ID, approved immutable media and a saved grading result.
 -- Never return an answer, payload, source, storage key or audit identity.
 create function private.practice_video_access(p_id text) returns jsonb language plpgsql stable security definer set search_path='' as $$
@@ -108,6 +116,7 @@ begin
  select a.* into v from private.practice_videos a join private.practice_round_questions q using(exam_year,round_number,question_number)
  where a.exam_year=m[1]::smallint and a.round_number=m[2]::smallint and a.question_number=m[3]::smallint
  and a.status='approved' and a.question_kind=q.question_kind
+ and a.question_sha256=private.practice_video_revision(a.exam_year,a.round_number,a.question_number)
  and exists(select 1 from private.practice_round_attempts t cross join lateral jsonb_array_elements(t.result->'items') item
    where t.user_id=auth.uid() and t.exam_year=a.exam_year and t.round_number=a.round_number and item->>'number'=a.question_number::text);
  if not found then return null; end if;
@@ -122,14 +131,15 @@ begin
 end $$;
 -- Trusted ingest only: operator verifies private object hash/length before
 -- invoking this service-role RPC. Immutable version. No browser upload key.
-create function private.practice_video_register_verified(p_year smallint,p_round smallint,p_number smallint,p_version integer,p_sha text,p_bytes bigint,p_ms integer,p_caption_sha text,p_caption_bytes integer)
+create function private.practice_video_register_verified(p_year smallint,p_round smallint,p_number smallint,p_version integer,p_sha text,p_bytes bigint,p_ms integer,p_caption_sha text,p_caption_bytes integer,p_question_sha text)
 returns boolean language plpgsql security definer set search_path='' as $$
 declare k text;
 begin
  select question_kind into k from private.practice_round_questions where exam_year=p_year and round_number=p_round and question_number=p_number;
  if k is null or k not in ('C','JAVA','PYTHON','SQL') then raise exception 'VIDEO_KIND_FORBIDDEN' using errcode='22023'; end if;
- insert into private.practice_videos(exam_year,round_number,question_number,version,question_kind,sha256,size_bytes,duration_ms,caption_sha256,caption_bytes,verified_at)
- values(p_year,p_round,p_number,p_version,k,p_sha,p_bytes,p_ms,p_caption_sha,p_caption_bytes,now());
+ if p_question_sha is null or private.practice_video_revision(p_year,p_round,p_number) is distinct from p_question_sha then raise exception 'VIDEO_QUESTION_CHANGED' using errcode='22023'; end if;
+ insert into private.practice_videos(exam_year,round_number,question_number,version,question_kind,sha256,size_bytes,duration_ms,caption_sha256,caption_bytes,question_sha256,verified_at)
+ values(p_year,p_round,p_number,p_version,k,p_sha,p_bytes,p_ms,p_caption_sha,p_caption_bytes,p_question_sha,now());
  return true;
 end $$;
 create function private.practice_video_admin_list() returns jsonb language plpgsql stable security definer set search_path='' as $$
@@ -144,7 +154,7 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_year::text||':'||p_round::text||':'||p_number::text,20270103));
  select * into v from private.practice_videos where exam_year=p_year and round_number=p_round and question_number=p_number and version=p_version for update;
  if not found then return false; end if;
- if p_action='approve' and v.status='draft' and exists(select 1 from private.practice_round_questions where exam_year=p_year and round_number=p_round and question_number=p_number and question_kind=v.question_kind) then
+ if p_action='approve' and v.status='draft' and exists(select 1 from private.practice_round_questions where exam_year=p_year and round_number=p_round and question_number=p_number and question_kind=v.question_kind) and v.question_sha256=private.practice_video_revision(p_year,p_round,p_number) then
    update private.practice_videos set status='withdrawn' where exam_year=p_year and round_number=p_round and question_number=p_number and status='approved';
    update private.practice_videos set status='approved',approved_at=now(),approved_by=auth.uid() where exam_year=p_year and round_number=p_round and question_number=p_number and version=p_version;
  elsif p_action='withdraw' and v.status='approved' then
@@ -160,7 +170,8 @@ create function public.portal_practice_video_access(p_id text) returns jsonb lan
 create function public.portal_practice_video_available(p_ids text[]) returns jsonb language sql stable set search_path='' as $$ select private.practice_video_available(p_ids) $$;
 create function public.portal_practice_video_admin_list() returns jsonb language sql stable set search_path='' as $$ select private.practice_video_admin_list() $$;
 create function public.portal_practice_video_admin_set(p_year smallint,p_round smallint,p_number smallint,p_version integer,p_action text) returns boolean language sql set search_path='' as $$ select private.practice_video_admin_set(p_year,p_round,p_number,p_version,p_action) $$;
-create function public.portal_practice_video_register_verified(p_year smallint,p_round smallint,p_number smallint,p_version integer,p_sha text,p_bytes bigint,p_ms integer,p_caption_sha text,p_caption_bytes integer) returns boolean language sql set search_path='' as $$ select private.practice_video_register_verified(p_year,p_round,p_number,p_version,p_sha,p_bytes,p_ms,p_caption_sha,p_caption_bytes) $$;
+create function public.portal_practice_video_revision(p_year smallint,p_round smallint,p_number smallint) returns text language sql stable set search_path='' as $$ select private.practice_video_revision(p_year,p_round,p_number) $$;
+create function public.portal_practice_video_register_verified(p_year smallint,p_round smallint,p_number smallint,p_version integer,p_sha text,p_bytes bigint,p_ms integer,p_caption_sha text,p_caption_bytes integer,p_question_sha text) returns boolean language sql set search_path='' as $$ select private.practice_video_register_verified(p_year,p_round,p_number,p_version,p_sha,p_bytes,p_ms,p_caption_sha,p_caption_bytes,p_question_sha) $$;
 create or replace function public.portal_practice_round_submit(p_year integer,p_round integer,p_mode text,p_attempt_id uuid,p_answers jsonb) returns jsonb language sql set search_path='' as $$ select private.practice_video_guarded_submit(p_year,p_round,p_mode,p_attempt_id,p_answers) $$;
 revoke execute on function private.practice_round_submit(integer,integer,text,uuid,jsonb) from public,anon,authenticated;
 -- Explicitly revoke default PUBLIC grants on every added function.
@@ -175,5 +186,5 @@ grant execute on function private.practice_video_guarded_submit(integer,integer,
  public.portal_practice_video_capabilities(),public.portal_practice_video_mock_start(integer,integer,uuid),public.portal_practice_video_mock_cancel(uuid),
  public.portal_practice_video_access(text),public.portal_practice_video_available(text[]),public.portal_practice_video_admin_list(),public.portal_practice_video_admin_set(smallint,smallint,smallint,integer,text)
  to authenticated;
-grant execute on function private.practice_video_register_verified(smallint,smallint,smallint,integer,text,bigint,integer,text,integer),public.portal_practice_video_register_verified(smallint,smallint,smallint,integer,text,bigint,integer,text,integer) to service_role;
+grant execute on function private.practice_video_revision(smallint,smallint,smallint),public.portal_practice_video_revision(smallint,smallint,smallint),private.practice_video_register_verified(smallint,smallint,smallint,integer,text,bigint,integer,text,integer,text),public.portal_practice_video_register_verified(smallint,smallint,smallint,integer,text,bigint,integer,text,integer,text) to service_role;
 commit;

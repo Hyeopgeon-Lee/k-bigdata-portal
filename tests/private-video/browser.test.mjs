@@ -73,6 +73,7 @@ try{
   await play.click();const video=page.locator('.practice-video-player video');await video.waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1,{timeout:10000});eq(await video.evaluate(v=>Math.round(v.duration)),2);
   eq(await video.getAttribute('crossorigin'),'use-credentials');
+  await video.evaluate(v=>v.play());await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.25,{timeout:10000});await video.evaluate(v=>{v.pause();v.currentTime=1.2;});await page.waitForFunction(()=>Math.abs((document.querySelector('video')?.currentTime||0)-1.2)<.15,{timeout:10000});eq(await video.evaluate(v=>v.paused),true);eq(await video.locator('track').count(),1);
   await page.getByLabel('재생 속도').selectOption('1.5');eq(await video.evaluate(v=>v.playbackRate),1.5);
   await video.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,'private-video-'+width+'.png')});
   eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -81,7 +82,7 @@ try{
   await page.locator('#practical-rounds-nav [data-view=mock]').click();
   await page.getByRole('button',{name:'실전 모의고사 시작'}).first().click();await page.locator('#round-timer').waitFor();eq(await play.count(),0);
   await page.getByRole('button',{name:'전체 제출'}).click();await page.locator('.round-review').waitFor();
-  await page.locator('.round-review details').first().locator('summary').click();await play.waitFor({state:'visible'});
+  await page.locator('.round-review details').first().locator(':scope > summary').click();await play.waitFor({state:'visible'});
   eq(await page.evaluate(()=>window.__videoQa.starts),1);eq(await page.evaluate(()=>window.__videoQa.submissions),3);
   eq(errors,[]);await ctx.close();
  }

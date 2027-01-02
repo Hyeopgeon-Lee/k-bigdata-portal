@@ -57,7 +57,7 @@
 .practice-video-slot:empty{display:none}
 .practice-video-slot{margin:1rem 0;min-width:0}
 .practice-video-slot>.button{min-height:44px}
-.practice-video-player{margin-top:.75rem;max-width:100%;min-width:0}
+.practice-video-player{margin:.75rem auto 0;max-width:min(100%,960px);min-width:0}
 .practice-video-player video{display:block;width:100%;max-height:min(65vh,720px);aspect-ratio:16/9;background:#0b1739;border-radius:10px}
 .practice-video-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.75rem}
 .practice-video-tools select,.practice-video-tools button{min-height:44px}

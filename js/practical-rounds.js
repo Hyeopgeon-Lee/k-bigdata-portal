@@ -44,7 +44,7 @@ async function beginMock(items){
  try{
   const data=await rpc("portal_practice_video_mock_start",{p_year:items[0].year,p_round:items[0].round,p_attempt_id:id});
   if(data?.enabled!==true||!Number.isFinite(Date.parse(data.expires_at)))throw Error("mock");
-  activeMock=id;begin(items[0],items,"mock",{id,deadline:Date.parse(data.expires_at)});
+  activeMock=id;videos.stopForMock();begin(items[0],items,"mock",{id,deadline:Date.parse(data.expires_at)});
  }catch{await loadVideoCapability();renderMock();window.alert("모의고사를 시작하지 못했습니다. 진행 중인 시험을 확인해 주세요.");}
  finally{busy=false;}
 }

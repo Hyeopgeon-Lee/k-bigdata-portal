@@ -4,7 +4,7 @@ const ID=/^IND-P-[0-9]{4}-R[1-4]-Q(?:00[1-9]|01[0-9]|020)$/;
 const ORIGIN='https://video.k-bigdata.kr';
 const node=(doc,tag,props={},text='')=>{const e=doc.createElement(tag);for(const [k,v] of Object.entries(props))e.setAttribute(k,String(v));if(text)e.textContent=text;return e;};
 export function createPracticeVideo({root,rpc,getToken,fetcher=fetch,https=location.protocol==='https:'}){
- const doc=root.ownerDocument;let generation=0,playing=null,sessionOpen=false,pendingEnd=Promise.resolve(),pendingOpen=Promise.resolve();
+ const doc=root.ownerDocument;const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('portal-practice-video'):null;let generation=0,playing=null,sessionOpen=false,pendingEnd=Promise.resolve(),pendingOpen=Promise.resolve();
  function stopPlayer(){
   if(playing){playing.video.pause();playing.video.removeAttribute('src');for(const t of playing.video.querySelectorAll('track'))t.remove();playing.video.load();playing.panel.remove();if(playing.button.isConnected)playing.button.hidden=false;playing=null;}
  }
@@ -57,5 +57,7 @@ export function createPracticeVideo({root,rpc,getToken,fetcher=fetch,https=locat
   });
  }
  root.addEventListener('click',e=>{const button=e.target.closest('[data-private-video=open]');if(button){e.preventDefault();const slot=button.closest('[data-private-video-id]');if(slot)void open(slot,button);}});
- return {mount,close};
+ root.addEventListener('toggle',e=>{if(playing&&e.target instanceof HTMLDetailsElement&&!e.target.open&&e.target.contains(playing.panel))close();},true);
+ channel?.addEventListener('message',e=>{if(e.data==='mock-start')close();});
+ return {mount,close,stopForMock(){close();channel?.postMessage('mock-start');}};
 }

@@ -45,11 +45,11 @@ await role('anon');await denied(()=>access());await denied(()=>query('select cou
 await role('authenticated',user);eq((await rpc('portal_practice_video_capabilities')).enabled,false);eq(await access(),null);
 await denied(()=>query('select count(*) v from private.practice_videos'));await denied(()=>query('select private.practice_round_submit(2099,1,\'study\',$1,$2::jsonb) v',[attempt,JSON.stringify({'1':'fixture-answer'})]));
 await denied(()=>rpc('portal_practice_video_admin_list'));
-await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null]));
+await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null,'0'.repeat(64)]));
 eq((await submit('study',attempt,{'1':'fixture-answer'})).matched,1);
-await role('service_role');eq(await rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null]),true);
-await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,20,1,sha,1200,20000,null,null]));
-await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null]));
+await role('service_role');const revision=await rpc('portal_practice_video_revision',[2099,1,1]);assert.match(revision,/^[0-9a-f]{64}$/);checks++;await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null,'0'.repeat(64)]));eq(await rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null,revision]),true);
+await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,20,1,sha,1200,20000,null,null,revision]));
+await denied(()=>rpc('portal_practice_video_register_verified',[2099,1,1,1,sha,1200,20000,null,null,revision]));
 await role('authenticated',staff);eq((await rpc('portal_practice_video_admin_list'))[0].status,'draft');eq(await rpc('portal_practice_video_admin_set',[2099,1,1,1,'approve']),true);
 await role('authenticated',user);eq(await access(),null); // feature OFF
 await db.exec('reset role; update private.practice_video_setting set enabled=true');
@@ -68,9 +68,9 @@ await denied(()=>submit('mock',mock2,all));
 await role('authenticated',other);eq((await submit('study',otherAttempt,{'1':'wrong'})).matched,0);eq((await access()).version,1);
 await role('authenticated',staff);eq(await rpc('portal_practice_video_admin_set',[2099,1,1,1,'withdraw']),true);
 await role('authenticated',user);eq(await access(),null);
-await role('service_role');eq(await rpc('portal_practice_video_register_verified',[2099,1,1,2,'b'.repeat(64),1200,20000,null,null]),true);
+await role('service_role');eq(await rpc('portal_practice_video_register_verified',[2099,1,1,2,'b'.repeat(64),1200,20000,null,null,revision]),true);
 await role('authenticated',staff);eq(await rpc('portal_practice_video_admin_set',[2099,1,1,2,'approve']),true);
-await role('authenticated',user);eq((await access()).version,2);await db.exec('reset role; update private.portal_sessions set revoked_at=now() where user_id=\''+user+'\'');
+await role('authenticated',user);eq((await access()).version,2);await db.exec("reset role; update private.practice_round_questions set answer_explanation='updated fixture' where question_number=1");await role('authenticated',user);eq(await access(),null);await db.exec("reset role; update private.practice_round_questions set answer_explanation=null where question_number=1");await role('authenticated',user);eq((await access()).version,2);await db.exec('reset role; update private.portal_sessions set revoked_at=now() where user_id=\''+user+'\'');
 await role('authenticated',user);eq(await access(),null);
 console.log('PASS SQL migration, genuine engine role/feature/approval/membership/attempt/mock/revoke tests',checks);
 await db.close();
