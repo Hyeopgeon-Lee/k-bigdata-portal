@@ -1,6 +1,6 @@
 /* Portal Auth: Supabase Auth + server-authorized profile and 90-day portal session. */
 /* Public publishable key only; NEVER place a secret/service-role key here. */
-import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-1";
+import {endMediaSession,revokePortalLogout} from "./private-video-logout.mjs?v=20270102-private-video-2";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0?bundle";
 import {clearHomePreviewCache,prepareHomePreviewCache,invalidateHomePreview} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
 import {mayShowApplication} from "./apply-policy.mjs?v=20261203-portal-ops-1";
@@ -337,7 +337,7 @@ async function logout(){
   window.portalLearning=null;
   window.portalVerifiedUserId=null;
   window.portalVerifiedContext=null;
-  renderLogin(!outcome.portal||!outcome.auth?"로그아웃 서버 확인에 실패했습니다. 공용 PC라면 브라우저를 닫고 다시 로그아웃해 주세요.":!outcome.media?"로그아웃되었습니다. 영상 재생용 쿠키 정리를 확인하지 못했습니다.":"");
+  renderLogin(!outcome.portal||!outcome.auth?"로그아웃 서버 확인에 실패했습니다. 공용 PC라면 브라우저를 닫고 다시 로그아웃해 주세요.":!outcome.media?"로그아웃되었습니다. 영상 재생 종료를 확인하지 못했습니다.":"");
   if(!outcome.portal||!outcome.auth){
     const retry=document.createElement("button");retry.type="button";retry.className="portal-auth-primary";retry.textContent="로그아웃 다시 확인";
     retry.addEventListener("click",logout);root.querySelector(".portal-auth-card")?.append(retry);

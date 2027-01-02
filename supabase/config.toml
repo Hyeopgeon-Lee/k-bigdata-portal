@@ -1,0 +1,4 @@
+project_id = "portal-private-video-pilot"
+
+[functions.practice-video-pilot]
+verify_jwt = true

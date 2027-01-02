@@ -5,9 +5,22 @@ create table private.practice_video_setting (
  singleton boolean primary key default true check(singleton),
  enabled boolean not null default false,
  -- Explicit deployment-only target; no account is selected by this migration.
- pilot_user_id uuid references auth.users(id) on delete set null
+ pilot_user_id uuid references auth.users(id) on delete set null,
+ -- Pilot download budget: zero until operator explicitly enables it.
+ monthly_bytes bigint not null default 0 check(monthly_bytes between 0 and 134217728),
+ monthly_requests integer not null default 0 check(monthly_requests between 0 and 64)
 );
 insert into private.practice_video_setting(singleton,enabled) values(true,false);
+-- Separate private bucket, no client object access even if a future broad policy is added.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+ values('practice-video-pilot-private','practice-video-pilot-private',false,26214400,array['video/mp4','text/vtt']);
+create policy practice_video_pilot_no_client_access on storage.objects as restrictive for all to anon,authenticated
+ using(bucket_id <> 'practice-video-pilot-private') with check(bucket_id <> 'practice-video-pilot-private');
+create table private.practice_video_usage (
+ month_start date primary key, bytes bigint not null default 0 check(bytes>=0), requests integer not null default 0 check(requests>=0)
+);
+alter table private.practice_video_usage enable row level security;
+revoke all on private.practice_video_usage from public,anon,authenticated,service_role;
 create table private.practice_videos (
  exam_year smallint not null, round_number smallint not null, question_number smallint not null,
  version integer not null check(version between 1 and 99999),
@@ -166,6 +179,29 @@ begin
  return jsonb_build_object('id',p_id,'version',v.version,'sha256',v.sha256,'size_bytes',v.size_bytes,'duration_ms',v.duration_ms,
   'caption_sha256',v.caption_sha256,'caption_bytes',v.caption_bytes);
 end $$;
+-- Only owner can reserve bytes; a request is charged before any storage read.
+-- No object path or user identity in result/usage. 25 MiB MP4 / 1 MiB VTT hard caps.
+create function private.practice_video_reserve(p_id text,p_version integer,p_kind text)
+ returns jsonb language plpgsql security definer set search_path='' as $$
+declare v jsonb; b bigint; h text; m date; limits private.practice_video_setting%rowtype;
+begin
+ if p_kind is null or p_kind not in ('mp4','vtt') or p_version is null or p_version not between 1 and 99999 then return null; end if;
+ -- One monthly aggregate row and serialized auth/state check per owner.
+ perform private.practice_video_lock();
+ v:=private.practice_video_access(p_id);
+ if v is null or (v->>'version')::integer is distinct from p_version then return null; end if;
+ if p_kind='mp4' then b:=(v->>'size_bytes')::bigint; h:=v->>'sha256';
+ else b:=(v->>'caption_bytes')::bigint; h:=v->>'caption_sha256'; end if;
+ if b is null or b<1 or b>(case when p_kind='mp4' then 26214400 else 1048576 end) or h is null or h !~ '^[0-9a-f]{64}$' then return null; end if;
+ select * into limits from private.practice_video_setting where singleton for share;
+ if not limits.enabled or limits.monthly_bytes<b or limits.monthly_requests<1 or limits.pilot_user_id is distinct from auth.uid() then return null; end if;
+ m:=date_trunc('month',clock_timestamp() at time zone 'UTC')::date;
+ insert into private.practice_video_usage(month_start) values(m) on conflict do nothing;
+ update private.practice_video_usage set bytes=bytes+b,requests=requests+1 where month_start=m
+ and bytes+b<=limits.monthly_bytes and requests+1<=limits.monthly_requests;
+ if not found then return null; end if;
+ return jsonb_build_object('version',p_version,'size_bytes',b,'sha256',h);
+end $$;
 create function private.practice_video_available(p_ids text[]) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if private.practice_round_access() is not true then raise exception 'VIDEO_FORBIDDEN' using errcode='42501'; end if;
@@ -210,6 +246,7 @@ create function public.portal_practice_video_capabilities() returns jsonb langua
 create function public.portal_practice_video_mock_start(p_year integer,p_round integer,p_attempt_id uuid) returns jsonb language sql set search_path='' as $$ select private.practice_video_mock_start(p_year,p_round,p_attempt_id) $$;
 create function public.portal_practice_video_mock_cancel(p_attempt_id uuid) returns boolean language sql set search_path='' as $$ select private.practice_video_mock_cancel(p_attempt_id) $$;
 create function public.portal_practice_video_access(p_id text) returns jsonb language sql stable set search_path='' as $$ select private.practice_video_access(p_id) $$;
+create function public.portal_practice_video_reserve(p_id text,p_version integer,p_kind text) returns jsonb language sql set search_path='' as $$ select private.practice_video_reserve(p_id,p_version,p_kind) $$;
 create function public.portal_practice_video_available(p_ids text[]) returns jsonb language sql stable set search_path='' as $$ select private.practice_video_available(p_ids) $$;
 create function public.portal_practice_video_admin_list() returns jsonb language sql stable set search_path='' as $$ select private.practice_video_admin_list() $$;
 create function public.portal_practice_video_admin_set(p_year smallint,p_round smallint,p_number smallint,p_version integer,p_action text) returns boolean language sql set search_path='' as $$ select private.practice_video_admin_set(p_year,p_round,p_number,p_version,p_action) $$;
@@ -225,9 +262,9 @@ do $$ declare r record; begin
 end $$;
 grant execute on function private.practice_video_guarded_submit(integer,integer,text,uuid,jsonb),
  private.practice_video_capabilities(),private.practice_video_mock_start(integer,integer,uuid),private.practice_video_mock_cancel(uuid),
- private.practice_video_access(text),private.practice_video_available(text[]),private.practice_video_admin_list(),private.practice_video_admin_set(smallint,smallint,smallint,integer,text),
+ private.practice_video_access(text),private.practice_video_reserve(text,integer,text),private.practice_video_available(text[]),private.practice_video_admin_list(),private.practice_video_admin_set(smallint,smallint,smallint,integer,text),
  public.portal_practice_video_capabilities(),public.portal_practice_video_mock_start(integer,integer,uuid),public.portal_practice_video_mock_cancel(uuid),
- public.portal_practice_video_access(text),public.portal_practice_video_available(text[]),public.portal_practice_video_admin_list(),public.portal_practice_video_admin_set(smallint,smallint,smallint,integer,text)
+ public.portal_practice_video_access(text),public.portal_practice_video_reserve(text,integer,text),public.portal_practice_video_available(text[]),public.portal_practice_video_admin_list(),public.portal_practice_video_admin_set(smallint,smallint,smallint,integer,text)
  to authenticated;
 grant execute on function private.practice_video_revision(smallint,smallint,smallint),public.portal_practice_video_revision(smallint,smallint,smallint),private.practice_video_register_verified(smallint,smallint,smallint,integer,text,bigint,integer,text,integer,text),public.portal_practice_video_register_verified(smallint,smallint,smallint,integer,text,bigint,integer,text,integer,text) to service_role;
 commit;

@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - "workers/private-video/**"
+      - "supabase/functions/practice-video-pilot/**"
+      - "supabase/config.toml"
       - "supabase/migrations/*private_practice_video_pilot.sql"
       - "js/practical-video.mjs"
       - "js/private-video-logout.mjs"
@@ -15,6 +17,8 @@ on:
   pull_request:
     paths:
       - "workers/private-video/**"
+      - "supabase/functions/practice-video-pilot/**"
+      - "supabase/config.toml"
       - "supabase/migrations/*private_practice_video_pilot.sql"
       - "js/practical-video.mjs"
       - "js/private-video-logout.mjs"
@@ -43,6 +47,7 @@ jobs:
           node tests/private-video/db.test.mjs
           node tests/private-video/worker.test.mjs
           node tests/private-video/logout.test.mjs
+          node tests/private-video/edge.test.mjs
       - name: Set up browser and confirm fixture renderer
         uses: ./.github/actions/setup-portal-browser
         with:

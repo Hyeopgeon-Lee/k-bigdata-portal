@@ -5,7 +5,7 @@ import {readFileSync,existsSync,statSync,mkdirSync,mkdtempSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-const base='https://portal.example.test',media='https://video.k-bigdata.kr',root=resolve('.');
+const base='https://portal.example.test',media='https://zjsindkakjfzmjgrkaou.supabase.co',root=resolve('.');
 const out=process.env.VIDEO_QA_DIR||mkdtempSync(resolve(tmpdir(),'portal-video-browser-'));mkdirSync(out,{recursive:true});
 const file=resolve(out,'synthetic.mp4');
 execFileSync('ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=steelblue:s=480x270:d=2','-r','30','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','-an','-y',file]);
@@ -13,8 +13,8 @@ const clip=readFileSync(file),id='IND-P-2099-R1-Q001',synthetic=Array.from({leng
 const types={'.js':'application/javascript','.mjs':'application/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.jpg':'image/jpeg'};
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
 let tests=0;const eq=(a,b)=>{assert.deepEqual(a,b);tests++};
-async function fixture(ctx,admin=false){
- await approvedStudent(ctx,admin?{signup_type:'staff'}:{academic_year:2},false,admin,admin);
+async function fixture(ctx,admin=false,pilot=false){
+ await approvedStudent(ctx,(admin||pilot)?{signup_type:'staff'}:{academic_year:2},false,admin||pilot,admin);
  await ctx.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin===base){
@@ -26,44 +26,47 @@ async function fixture(ctx,admin=false){
   if(url.origin===media){
    const headers={'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Authorization, Content-Type, Range','Access-Control-Allow-Methods':'POST, HEAD, GET, OPTIONS','Access-Control-Expose-Headers':'Content-Range, Content-Length, Accept-Ranges','Cache-Control':'private, no-store','Accept-Ranges':'bytes'};
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-   if(url.pathname==='/session/end')return route.fulfill({status:204,headers});
-   if(url.pathname==='/session')return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({video:'/video/'+id+'/v1',captions:'/captions/'+id+'/v1',duration_ms:2000,expires_at:Math.floor(Date.now()/1000)+300})});
-   if(url.pathname==='/captions/'+id+'/v1')return route.fulfill({status:200,headers,contentType:'text/vtt',body:'WEBVTT\n\n00:00.000 --> 00:01.000\n가상 검증 자막\n'});
-   if(url.pathname==='/video/'+id+'/v1'){const m=/bytes=(\d+)-(\d*)/.exec(route.request().headers().range||'');const start=m?Number(m[1]):0,end=m&&m[2]?Math.min(Number(m[2]),clip.length-1):clip.length-1;return route.fulfill({status:m?206:200,headers:{...headers,...(m?{'Content-Range':'bytes '+start+'-'+end+'/'+clip.length}:{}),'Content-Length':String(end-start+1)},contentType:'video/mp4',body:clip.subarray(start,end+1)});}
+   if(url.pathname==='/functions/v1/practice-video-pilot'&&route.request().method()==='POST'){
+    if(!pilot)return route.fulfill({status:403,headers});
+    const obj=route.request().postDataJSON();if(obj.id!==id||obj.version!==1||!['mp4','vtt'].includes(obj.kind))return route.fulfill({status:400,headers});
+    const body=obj.kind==='mp4'?clip:Buffer.from('WEBVTT\n\n00:00.000 --> 00:01.000\n가상 검증 자막\n');
+    return route.fulfill({status:200,headers:{...headers,'Content-Length':String(body.length)},contentType:obj.kind==='mp4'?'video/mp4':'text/vtt',body});
+   }
    return route.fulfill({status:404,headers});
   }
   if(url.hostname==='esm.sh')return route.fallback();return route.abort();
  });
- await ctx.addInitScript(({id,synthetic,admin})=>{
+ await ctx.addInitScript(({id,synthetic,admin,pilot,clipBytes,captionBytes})=>{
   let client,active=null,submitted=false,adminState='draft',progress=[];
   window.__videoQa={starts:0,cancels:0,submissions:0,adminApprovals:0};
   Object.defineProperty(window,'portalSupabaseClient',{configurable:true,get(){return client;},set(value){client=value;const rpc=value.rpc.bind(value);value.rpc=async(name,args={})=>{
    const ok=data=>({data,error:null});const fail=()=>({data:null,error:{code:'42501'}});
-   if(name==='portal_practice_video_capabilities')return ok({enabled:true,active_attempt_id:active,expires_at:null});
+   if(name==='portal_practice_video_capabilities')return ok({enabled:pilot,active_attempt_id:pilot?active:null,expires_at:null});
    if(name==='portal_practice_round_list')return ok([{exam_year:2099,round_number:1,question_count:20,solved_count:0}]);
    if(name==='portal_practice_round_questions')return ok(synthetic);
    if(name==='portal_practice_round_progress')return ok(progress);
-   if(name==='portal_practice_video_available')return ok(!active&&submitted&&args.p_ids.includes(id)?[id]:[]);
-   if(name==='portal_practice_video_mock_start'){if(active)return fail();active=args.p_attempt_id;window.__videoQa.starts++;return ok({enabled:true,expires_at:new Date(Date.now()+150*60000).toISOString()});}
+   if(name==='portal_practice_video_available')return ok(pilot&&!active&&submitted&&args.p_ids.includes(id)?[id]:[]);
+   if(name==='portal_practice_video_access')return ok(pilot&&!active&&submitted&&args.p_id===id?{id,version:1,size_bytes:clipBytes,caption_bytes:captionBytes,duration_ms:2000}:null);
+   if(name==='portal_practice_video_mock_start'){if(!pilot)return ok({enabled:false});if(active)return fail();active=args.p_attempt_id;window.__videoQa.starts++;return ok({enabled:true,expires_at:new Date(Date.now()+150*60000).toISOString()});}
    if(name==='portal_practice_video_mock_cancel'){if(active!==args.p_attempt_id)return ok(false);active=null;window.__videoQa.cancels++;return ok(true);}
    if(name==='portal_practice_round_submit'){
     if(active&&!(args.p_mode==='mock'&&args.p_attempt_id===active))return fail();
-    if(args.p_mode==='mock'&&args.p_attempt_id!==active)return fail();if(args.p_mode==='mock')active=null;
+    if(pilot&&args.p_mode==='mock'&&args.p_attempt_id!==active)return fail();if(args.p_mode==='mock')active=null;
     submitted=Object.hasOwn(args.p_answers,'1');window.__videoQa.submissions++;
     const items=Object.entries(args.p_answers).map(([num,v])=>({number:Number(num),answer:'fixture',reviewed_answer:'fixture',submitted:v,matches:v==='fixture',explanation:'가상 검증 해설'}));
     progress=items.map(x=>({exam_year:2099,round_number:1,number:x.number,attempts:1,wrong:x.matches?0:1,latest_match:x.matches,latest_at:'2099-01-01'}));
     return ok({items,matched:items.filter(x=>x.matches).length,total:items.length});
    }
-   if(name==='portal_practice_video_admin_list')return admin?ok([{year:2099,round:1,number:1,version:1,kind:'C',status:adminState,size_bytes:1234,duration_ms:2000,verified_at:'2099-01-01'}]):fail();
-   if(name==='portal_practice_video_admin_set'){if(!admin)return fail();adminState=args.p_action==='approve'?'approved':'withdrawn';window.__videoQa.adminApprovals++;return ok(true);}
+   if(name==='portal_practice_video_admin_list')return admin&&pilot?ok([{year:2099,round:1,number:1,version:1,kind:'C',status:adminState,size_bytes:1234,duration_ms:2000,verified_at:'2099-01-01'}]):fail();
+   if(name==='portal_practice_video_admin_set'){if(!admin||!pilot)return fail();adminState=args.p_action==='approve'?'approved':'withdrawn';window.__videoQa.adminApprovals++;return ok(true);}
    return rpc(name,args);
   };}});
- },{id,synthetic,admin});
+ },{id,synthetic,admin,pilot,clipBytes:clip.length,captionBytes:Buffer.byteLength('WEBVTT\n\n00:00.000 --> 00:01.000\n가상 검증 자막\n')});
 }
 try{
  for(const width of [360,390,768,1280,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});
-  await fixture(ctx);const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await fixture(ctx,false,true);await ctx.addInitScript(()=>{window.__revoked=[];const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=url=>{window.__revoked.push(url);return revoke(url);};});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto(base+'/practical-rounds.html?id='+id,{waitUntil:'domcontentloaded'});
   await page.locator('#round-answer').waitFor({state:'visible',timeout:15000});
   eq(await page.getByRole('button',{name:'풀이영상 보기'}).count(),0);
@@ -72,12 +75,12 @@ try{
   assert.ok((await play.boundingBox()).height>=44);tests++;
   await play.click();const video=page.locator('.practice-video-player video');await video.waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1,{timeout:10000});eq(await video.evaluate(v=>Math.round(v.duration)),2);
-  eq(await video.getAttribute('crossorigin'),'use-credentials');
+  assert.match(await video.getAttribute('src'),/^blob:https:\/\/portal\.example\.test\//);tests++;
   await video.evaluate(v=>v.play());await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.25,{timeout:10000});await video.evaluate(v=>{v.pause();v.currentTime=1.2;});await page.waitForFunction(()=>Math.abs((document.querySelector('video')?.currentTime||0)-1.2)<.15,{timeout:10000});eq(await video.evaluate(v=>v.paused),true);eq(await video.locator('track').count(),1);
   await page.getByLabel('재생 속도').selectOption('1.5');eq(await video.evaluate(v=>v.playbackRate),1.5);
   await video.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,'private-video-'+width+'.png')});
   eq(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  await page.getByRole('button',{name:'영상 닫기'}).click();eq(await page.locator('.practice-video-player').count(),0);
+  await page.getByRole('button',{name:'영상 닫기'}).click();eq(await page.locator('.practice-video-player').count(),0);eq(await page.evaluate(()=>window.__revoked.length),2);
   await page.locator('.study-nav [data-round-action=next]').click();eq(await play.count(),0);await page.locator('#round-answer').fill('fixture');await page.locator('#submit-answer').click();await page.locator('#result-heading').waitFor();eq(await play.count(),0);
   await page.locator('#practical-rounds-nav [data-view=mock]').click();
   await page.getByRole('button',{name:'실전 모의고사 시작'}).first().click();await page.locator('#round-timer').waitFor();eq(await play.count(),0);
@@ -96,11 +99,19 @@ try{
   eq(errors,[]);await ctx.close();
  }
  for(const isAdmin of [false,true]){
-  const ctx=await browser.newContext({viewport:{width:390,height:900}});await fixture(ctx,isAdmin);const page=await ctx.newPage();page.on('dialog',d=>d.accept());
+  const ctx=await browser.newContext({viewport:{width:390,height:900}});await fixture(ctx,isAdmin,isAdmin);const page=await ctx.newPage();page.on('dialog',d=>d.accept());
   await page.goto(base+'/admin/practice-video.html',{waitUntil:'domcontentloaded'});
   if(isAdmin){const approve=page.getByRole('button',{name:'게시 승인',exact:true});await approve.waitFor({state:'visible'});await approve.click();await page.getByRole('button',{name:'게시 중단',exact:true}).waitFor({state:'visible'});eq(await page.evaluate(()=>window.__videoQa.adminApprovals),1);}
   else {await page.waitForFunction(()=>document.documentElement.dataset.adminAccess==='denied');eq(await page.locator('#admin-secure').isVisible(),false);}
   await ctx.close();
+ }
+ for(const staff of [false,true]){
+   const ctx=await browser.newContext({viewport:{width:390,height:900}});await fixture(ctx,staff,false);const page=await ctx.newPage();let mediaRequests=0;
+   page.on('request',r=>{if(r.url().includes('/functions/v1/practice-video-pilot'))mediaRequests++;});
+   await page.goto(base+'/practical-rounds.html?id='+id,{waitUntil:'domcontentloaded'});
+   await page.locator('#round-answer').waitFor({state:'visible'});await page.locator('#round-answer').fill('fixture');await page.locator('#submit-answer').click();await page.locator('#result-heading').waitFor();
+   eq(await page.getByRole('button',{name:'풀이영상 보기'}).count(),0);eq(mediaRequests,0);eq(await page.evaluate(()=>window.__videoQa.submissions),1);
+   await ctx.close();
  }
  console.log('PASS HTTPS synthetic browser player, no spoiler, study/mock, admin guard; 5 widths',tests);
 }finally{await browser.close();}

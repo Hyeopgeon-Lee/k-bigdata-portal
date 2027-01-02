@@ -1,4 +1,4 @@
-import {createPracticeVideo} from "./practical-video.mjs?v=20270102-private-video-1";
+import {createPracticeVideo} from "./practical-video.mjs?v=20270102-private-video-2";
 import {practicalAnswerFormat} from "./practical-answer-format.mjs?v=20261231-rounds-7";
 import {highlightCode} from "./practical-core.js?v=20261227-rounds-6";
 import {formatRoundText} from "./practical-round-text.mjs?v=20261227-rounds-5";
