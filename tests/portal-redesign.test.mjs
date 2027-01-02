@@ -13,10 +13,10 @@ const baseline=JSON.parse(readFileSync(new URL('portal-baseline.json',import.met
 for(const [key,data] of Object.entries({jobs,certifications,questions,docs})){if(key==='questions'){for(const id of baseline.questions)assert.ok(allInterviewQuestions.some(x=>x.id===id),id+' historical question ID');assert.equal(questions.length,150);}else if(key==='jobs')for(const id of baseline.jobs)assert.ok(data.some(x=>x.id===id),id+' permanent ID');else assert.deepEqual(data.map(x=>x.id),baseline[key],key+' permanent IDs');}
 for(const [id,url] of Object.entries(baseline.services))assert.equal(services.find(s=>s.id===id)?.url,url);
 assert.equal(new Set(services.map(s=>s.id)).size,services.length);
-assert.deepEqual(navigationItems.map(item=>item.id).sort(),services.map(item=>item.id).sort());
+assert.deepEqual(navigationItems.map(item=>item.id).sort(),services.filter(item=>!item.legacy).map(item=>item.id).sort());
 assert.deepEqual(Object.keys(categories),['career','learning','project','campus']);
-const expected={career:['jobs','resume','ready','recruit','apply','alumni'],learning:['study','coding','learning-videos','major-quiz','k-bigdata-hub','certifications','ncp','engineer-written','industrial-written','practical','interview','docs','tech-blog'],project:['portfolio','competition','project-guide'],campus:['schedule','room','help']};
-for(const [category,ids] of Object.entries(expected))assert.deepEqual(services.filter(s=>s.category===category).sort((a,b)=>a.order-b.order).map(s=>s.id),ids);
+const expected={career:['jobs','resume','ready','recruit','apply','alumni'],learning:['study','coding','learning-videos','major-quiz','k-bigdata-hub','certifications','ncp','engineer-written','industrial-written','practical-rounds','interview','docs','tech-blog'],project:['portfolio','competition','project-guide'],campus:['schedule','room','help']};
+for(const [category,ids] of Object.entries(expected))assert.deepEqual(services.filter(s=>!s.legacy&&s.category===category).sort((a,b)=>a.order-b.order).map(s=>s.id),ids);
 assert.equal(services.find(s=>s.id==='tech-blog').url,'https://prof.k-bigdata.kr/blog/');
 assert.equal(serviceKind(services.find(s=>s.id==='tech-blog')),'EXTERNAL');
 assert.equal(services.find(s=>s.id==='learning-videos').url,'https://ai.k-bigdata.kr/learning/');
@@ -28,7 +28,7 @@ for(const q of questions)for(const tag of q.jobTags){const link=interviewRoleLin
 assert.equal(footerLinks.length,5);assert.ok(footerLinks.some(l=>l.url==='https://contest.k-bigdata.kr/'));
 const pages=readdirSync(root,{recursive:true}).filter(p=>p.endsWith('.html')&&p.replaceAll('\\','/')!=='notion/callback.html'&&!/^(?:\.git|node_modules|ui-screenshots|test-results|alumni|supabase)[\\/]/.test(p));
 for(const page of pages){
- const html=readFileSync(new URL(page.replaceAll('\\','/'),root),'utf8');
+ const html=readFileSync(new URL(page.replaceAll('\\','/'),root),'utf8').replaceAll('\r\n','\n');
  const pageId=page.replace(/\.html$/,'');
   if(!portalPages[pageId]||pageId==='teacher-learning'){
    // Admin routes have a separate role-gated shell tested by admin-isolation.

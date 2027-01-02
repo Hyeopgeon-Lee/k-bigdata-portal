@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
@@ -32,7 +33,7 @@ for(let i=0;i<routes.length;i++){
  assert.ok(html.includes('data-admin-module="'+modules[i]+'.js"'),route+" guarded module");
  assert.match(html,/js\/guard\.mjs\?v=/,"guard active");
  assert.ok(!html.includes("service_role"),"no server secret in "+route);
- execFileSync(process.execPath,["--check",new URL("../admin/js/"+modules[i]+".js",import.meta.url).pathname]);
+ execFileSync(process.execPath,["--check",fileURLToPath(new URL("../admin/js/"+modules[i]+".js",import.meta.url))]);
 }
 const auth=read("js/portal-auth.mjs");
 assert.match(read("teacher-learning.html"),/location\.replace\("admin\/learning\.html"\+location\.search\+location\.hash\)/,"legacy route preserves URL and redirects to guarded admin page");
@@ -79,7 +80,7 @@ assert.match(alumniAdmin,/admin\/alumni.html/);
 assert.match(bridge,/hasAttribute\("data-alumni-requires-admin"\)/);
 assert.match(bridge,/bootstrap.admin!==true/);
 for(const source of ["js/portal-auth.mjs","js/my-certifications.js","js/room.js","js/help.js","admin/js/guard.mjs","admin/js/accounts.js","admin/js/certifications.js","admin/js/rooms.js","admin/js/help.js","admin/js/learning.js"])
- execFileSync(process.execPath,["--check",new URL("../"+source,import.meta.url).pathname]);
+ execFileSync(process.execPath,["--check",fileURLToPath(new URL("../"+source,import.meta.url))]);
 const studentHelp=read("js/help.js"),adminHelp=read("admin/js/help.js");
 const studyJS=read("js/study.js");
 for(const help of [studentHelp,adminHelp]){

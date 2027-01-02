@@ -113,7 +113,8 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        const count=body.grade===1?1:body.grade===2?2:3;
        const grades=(body.grade?[body.grade]:[1,2]).map(g=>({grade:g,cohortSize:g,activeStudents:g,attempts:g*3}));
        const chartStats={cohortSize:count,activeStudents:count,attempts:count*3,grades,subjects:{JAVA:{participants:count,attempts:count*3}},gradingMethods:{self:count,automatic:0},questions:[],smallCohortHidden:true,daily:[{date:"2026-11-23",grade1:body.grade===2?0:1,grade2:body.grade===1?0:2}]};
-       return {data:{ok:true,cohortSize:count,periodStart:"2026-11-23T00:00:00+09:00",periodEnd:"2026-11-30T00:00:00+09:00",partial:true,current:{chartStats,activeStudents:count,participationRate:100,attempts:count*3,unique:count,selfCorrect:count*2,selfTotal:count*3,selfAccuracy:67,autoCorrect:0,autoTotal:0,autoAccuracy:null,subjects:{JAVA:{attempts:count*3,unique:count,wrong:count}}},previous:null,study:{plannedStudents:count,zeroPlanStudents:0,attendedPlannedDays:count,dueDays:count,studySeconds:3600*count,attendedDays:count},topWrong:[],snapshotStatus:"live"},error:null};
+       if(window.__roundChartFixture){chartStats.attempts+=2;chartStats.subjects.PRACTICAL_ROUND={participants:1,attempts:2,wrongAttempts:1};}
+       return {data:{ok:true,cohortSize:count,periodStart:"2026-11-23T00:00:00+09:00",periodEnd:"2026-11-30T00:00:00+09:00",partial:true,current:{chartStats,roundStats:{cohortSize:count,participants:1,attempts:2,unique:1,correct:1,incorrect:1,accuracy:50,combinedAttempts:count*3+2,combinedUnique:count+1,combinedParticipants:count},activeStudents:count,participationRate:100,attempts:count*3,unique:count,selfCorrect:count*2,selfTotal:count*3,selfAccuracy:67,autoCorrect:0,autoTotal:0,autoAccuracy:null,subjects:{JAVA:{attempts:count*3,unique:count,wrong:count}}},previous:null,study:{plannedStudents:count,zeroPlanStudents:0,attendedPlannedDays:count,dueDays:count,studySeconds:3600*count,attendedDays:count},topWrong:[],snapshotStatus:"live"},error:null};
       }
       return {data:{ok:false,error:"ADMIN_NOT_AUTHORIZED"},error:null};
      }},
@@ -156,6 +157,8 @@ export async function approvedStudent(context, profileOverride={}, registeredAlu
        return {data:{questionCount:Object.keys(springKeys).filter(id=>id.startsWith(args.p_subject==="bigdata"?"BIGDATA-":"SPRING-")).length,cohortSize:students.length,participants:1,attempts:2,correct:1,seconds:80,students,questions:Object.keys(springKeys).filter(id=>id.startsWith(args.p_subject==="bigdata"?"BIGDATA-":"SPRING-")).map((question_id,i)=>({question_id,attempts:i<2?1:0,correct:i===0?1:0,participants:i<2?1:0,wrong_students:i===1?1:0})),daily:[{day:new Date(Date.now()+32400000).toISOString().slice(0,10),attempts:2}]},error:null};
       }
 
+      if(name==="portal_practice_round_daily")return {data:{day:new Date(Date.now()+9*3600000).toISOString().slice(0,10),count:0,latest_id:null},error:null};
+      if(name==="portal_practice_round_learning_summary")return {data:{question_count:40,count:0,recovered:0,period:[],progress:[],review:[],recent:[]},error:null};
       if(name==="portal_my_learning_overview"&&(database().learning_attempts||[]).length){
        const attempts=[fixtureLearningAttempt,...database().learning_attempts.map(a=>({...a,python_solve_type:a.question_id?.startsWith('PY-')?a.metadata?.solve_type:null,c_solve_type:a.question_id?.startsWith('C-')?a.metadata?.solve_type:null,java_solve_type:a.question_id?.startsWith('JAVA-')?a.metadata?.solve_type:null}))];
        return {data:{period:attempts,progress:attempts,review:[],recent:attempts,count:attempts.length,recovered:0},error:null};

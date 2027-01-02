@@ -51,19 +51,19 @@ try{
     const practicalNav=await practicePage.evaluate(()=>{
       const nav=document.querySelector(".portal-service-nav");
       const selected=nav.querySelector('.portal-nav-other a[aria-current="page"]');
-      const css=getComputedStyle(selected);
+      const css=selected?getComputedStyle(selected):null;
       return {
         heading:nav.querySelector(".portal-nav-title").textContent,
         tabs:[...nav.querySelectorAll(".portal-nav-other-group:first-child a")].map(a=>a.textContent),
-        active:selected.textContent,
-        buttonStyle:{background:css.backgroundColor,color:css.color,minHeight:css.minHeight,borderRadius:css.borderRadius},
+        active:selected?.textContent??null,
+        buttonStyle:css?{background:css.backgroundColor,color:css.color,minHeight:css.minHeight,borderRadius:css.borderRadius}:null,
         toolbarCount:document.querySelectorAll(".study-header").length
       };
     });
     assert.equal(practicalNav.heading,codingNav.heading,"matching learning group heading "+width);
     assert.deepEqual(practicalNav.tabs,codingNav.tabs,"matching learning navigation buttons "+width);
-    assert.equal(practicalNav.active,"정보처리 실기 기출문제");
-    assert.deepEqual(practicalNav.buttonStyle,codingNav.buttonStyle,"matching active navigation button styles "+width);
+    assert.equal(practicalNav.active,null,"legacy page has no primary menu entry");
+    assert.ok(practicalNav.tabs.includes("정보처리산업기사 실기 기출문제"));
     assert.equal(practicalNav.toolbarCount,0,"practical auxiliary toolbar removed "+width);
     assert.equal(codingNav.toolbarCount,0,"coding auxiliary toolbar removed "+width);
     await practicePage.close();

@@ -29,3 +29,5 @@ test('role gates exclude admin, alumni, missing grade and unauthorized account; 
  assert.doesNotThrow(()=>writeHomePreview('daily',{day:'2026-12-08',count:1},{win:a,store}));
  assert.equal(readHomePreview('daily',DAILY_TTL,{win:a,store}),null);
 });
+
+test('daily cache keeps only valid own-round identifier, not raw payload',()=>{const win=account(),s=storage(),store=()=>s,opts={win,store,now:Date.now()};writeHomePreview('daily',{day:'2026-12-08',count:2,latest_id:'IND-P-2099-R1-Q001',answer:'synthetic secret'},opts);assert.equal(readHomePreview('daily',DAILY_TTL,opts).value.latest_id,'IND-P-2099-R1-Q001');assert.ok(!s.getItem(HOME_CACHE_KEY).includes('synthetic secret'));writeHomePreview('daily',{day:'2026-12-08',count:1,latest_id:'../invalid'},opts);assert.equal(readHomePreview('daily',DAILY_TTL,opts).value.latest_id,null);});

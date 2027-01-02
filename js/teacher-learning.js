@@ -1,8 +1,8 @@
 import {PYTHON_SOLVE_LABELS} from "./python-solve-types.mjs?v=20261201-sql-v1";
-import {renderLearningVisualization} from './learning-visualization.mjs?v=20261201-copy-v1';
+import {renderLearningVisualization} from './learning-visualization.mjs?v=20270102-practical-retire-1';
 /* Aggregated, super-admin-only data comes from the guarded Edge Function. */
 const db=window.portalSupabaseClient, get=id=>document.getElementById(id);
-const names={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP',PRACTICAL:'정보처리'};
+const names={JAVA:'Java',C:'C언어',PYTHON:'Python',SQL:'SQL',LINUX:'Ubuntu',NCP:'NCP'};
 const adminUI=window.portalAdminUI,tabbed=document.body.dataset.learningTabs==='true';
 let gradeFilter=adminUI?.getGrade()||'', periodMode='week',periodOffset=0,requestSequence=0;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);if(className)el.className=className;return el;};
@@ -194,6 +194,17 @@ async function renderPythonSummary(target,data,sequence){
  block.append(node('small','정답 참고 해결은 자기 해결과 별도 집계합니다. 정답만 열람한 문제는 제출 건수에 포함하지 않습니다. 학생 브라우저의 연습용 판정입니다.'));
  }catch{if(sequence===requestSequence&&block.isConnected)block.replaceChildren(node('h3','Python 자동 채점 · 연습용'),node('p','자동 채점 통계를 조회하지 못했습니다.'));}
 }
+function renderRoundStats(target,stats){
+ if(!target)return;
+ const section=node('section',null,'learn-python-summary');
+ section.dataset.roundStats='true';section.append(node('h3','산업기사 실기 기출문제 · 회차별'));
+ if(stats==null){section.append(node('p','해당 기간 회차별 실기 집계 자료 없음','learn-empty'));target.append(section);return;}
+ const cards=node('div',null,'learn-grid');
+ cards.append(card('참여 학생',stats.participants+'명','중복 제외 · 재학생만'),card('풀이 문항',stats.attempts+'회','고유 풀이 '+stats.unique+'문제'),card('서버 채점 정답률',stats.accuracy==null?'—':stats.accuracy+'%',stats.correct+'/'+stats.attempts+'문항'));
+ if(Number.isFinite(stats.combinedAttempts))cards.append(card('통합 학습 시도',stats.combinedAttempts+'회','고유 풀이 '+stats.combinedUnique+'문제 · '+stats.combinedParticipants+'명'));
+ section.append(cards,node('small','통합 합계는 기초·NCP와 신규 회차별 실기입니다(필기 별도). 문항별 답안은 제공하지 않습니다. 모의고사는 미응답을 포함한 전체 채점 문항을 집계합니다.'));
+ target.append(section);
+}
 async function load(){
  const status=get('teacher-status'),sequence=++requestSequence;
  answerRequest++;answers.replaceChildren();get('teacher-content').hidden=true;
@@ -225,9 +236,10 @@ async function load(){
  if(sequence!==requestSequence)return;
  const a=data.current,b=data.previous;
  if(overview)renderLearningVisualization(overview,charts,{grade:gradeFilter,period:periodMode,range:get('teacher-period-label').textContent,periodStart:data.periodStart,periodEnd:data.periodEnd,basis:charts?.basis,onGrade:value=>adminUI?.setGrade(value),...(tabbed?{legacy:a,previousLegacy:b,previousStats:b?.chartStats,partial:data.partial,topWrong:data.topWrong||[],answerPanel:answers,onSubject:key=>{void showAnswers(key,false,data.periodStart);answers.scrollIntoView({block:'nearest',behavior:'smooth'});},onWritten:key=>window.portalLearningTabs.open('written',{exam:key==='ENGINEER'?'engineer':'industrial',period:periodMode,offset:periodOffset})}:{})});
- if(overview)void renderPythonSummary(overview,data,sequence);
+ if(overview){renderRoundStats(overview,a.roundStats);void renderPythonSummary(overview,data,sequence);}
  if(tabbed&&charts?.subjects){status.textContent=(data.partial?'현재 시각까지 실시간 집계':'저장된 확정 통계 조회')+(data.cohortBasis==='late_backfill'?' · 사후 집계':'')+(!b?.chartStats?' · 이전 기간 차트 통계 없음':'');return;}
  get('teacher-content').hidden=false;
+ if(!overview){const container=get('teacher-summary')?.parentElement;container?.querySelector('[data-round-stats]')?.remove();renderRoundStats(container,a.roundStats);}
  const thisPeriod=periodMode==='week'?'해당 주':'해당 월';
  const lastPeriod=periodMode==='week'?'전주':'전월';
  const compared=lastPeriod+(data.partial?' 전체':'');

@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -69,6 +70,6 @@ assert.ok(academicSql,"graduation RPC redefined");
 assert.doesNotMatch(academicSql,/MOBILE_PHONE_REQUIRED/,"graduation does not require a phone");
 assert.match(phoneSql,/grant execute on function public\.update_my_mobile_phone\(text\) to authenticated/i,"phone RPC only for authenticated");
 for(const f of ['js/my-page.js','js/portal-auth.mjs','js/portal-navigation-model.mjs']){
- execFileSync('node',['--check',new URL('../'+f,import.meta.url).pathname],{stdio:'pipe'});
+ execFileSync('node',['--check',fileURLToPath(new URL('../'+f,import.meta.url))],{stdio:'pipe'});
 }
 console.log('My Page QA: passed');

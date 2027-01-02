@@ -65,8 +65,15 @@ test("40 simultaneous writes use 25-row chunks and a per-user lock",async()=>{
 test("repeated idempotency keys count only once",async()=>{
  const before=records.size;
  for(let i=0;i<2;i++)await recordLearningAttempt({
-  bank:"practical",questionId:"P-001",result:"ungraded",gradingMethod:"self",clientAttemptId:"duplicate-fixed-key"
+  bank:"coding",questionId:"JAVA-001",result:"ungraded",gradingMethod:"self",clientAttemptId:"duplicate-fixed-key"
  });
  assert.equal(records.size,before+1);
  assert.equal(events.at(-1).state,"saved");
+});
+
+test("retired pending practical never blocks active queue",async()=>{
+ const key="kbigdata:learning:pending:v2:"+userId,before=records.size;
+ stored.set(key,JSON.stringify([{bank:"practical",client_attempt_id:"retired-queued"},{bank:"coding",client_attempt_id:"active-queued"}]));
+ const result=await flushLearningQueue();assert.equal(result.state,"saved");assert.equal(records.size,before+1);assert.equal(records.has("retired-queued"),false);assert.equal(records.has("active-queued"),true);
+ const direct=await recordLearningAttempt({bank:"practical",questionId:"P-001",result:"correct",gradingMethod:"self"});assert.equal(direct.state,"retired");assert.equal(records.size,before+1);
 });

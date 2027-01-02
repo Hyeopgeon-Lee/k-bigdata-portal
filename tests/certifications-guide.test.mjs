@@ -28,7 +28,8 @@ for(const j of jobs)for(const id of j.certifications)assert.ok(certifications.so
 for(const removed of ['oc'+'p','oc'+'jp'])assert.ok(!searchIndex.some(r=>r.type==='IT 자격증'&&matches(r.text,removed)));
 for(const [term,id] of Object.entries({'쿠버네티스':'cka','K8s':'cka','DevOps':'cka','NCP':'ncp','NAVER Cloud':'ncp','SQL':'sqld','DB':'sqld','Linux':'linux','공공 SI':'engineer'}))assert.ok(matches(certificationSearchText(certifications.find(c=>c.id===id)),term));
 assert.deepEqual(certifications.filter(c=>c.recommendedTiming).map(c=>c.id),['engineer','industrial','sqld','ncp']);
-for(const id of ['engineer','industrial'])assert.ok(renderCertificateDetail(certifications.find(c=>c.id===id),jobs).includes('practical.html?exam='));
+assert.ok(renderCertificateDetail(certifications.find(c=>c.id==='engineer'),jobs).includes('practical.html?exam=engineer'));
+assert.ok(renderCertificateDetail(certifications.find(c=>c.id==='industrial'),jobs).includes('practical-rounds.html'));
 for(const id of ['office','computer','word'])assert.ok(!renderCertificateDetail(certifications.find(c=>c.id===id),jobs).includes('관련 IT 직무'));
 assert.ok(!renderCertificateCard({id:'x',name:'<script>',summary:'&'}).includes('<script>'));
 assert.ok(!renderCertificateDetail({id:'x',url:'javascript:alert(1)'}).includes('javascript:'));

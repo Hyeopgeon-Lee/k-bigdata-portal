@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync} from "node:child_process";
@@ -144,7 +145,7 @@ for(const file of readdirSync(new URL("../js/",import.meta.url))){
  assert.doesNotMatch(read("js/"+file),/['"]로그인\s*[:：]\s*['"]\s*\+/,file+" must not inject login identity into the page body");
 }
 // Permanent deletion must be an explicit, status-gated server action.
-execFileSync(process.execPath,["--check",new URL("../js/portal-auth.mjs",import.meta.url).pathname]);
+execFileSync(process.execPath,["--check",fileURLToPath(new URL("../js/portal-auth.mjs",import.meta.url))]);
 const deletionApi=read("supabase/functions/admin-delete-student/index.ts");
 assert.match(adminSource,/renderWithdrawnDeletion/,"delete confirmation screen is present");
 assert.match(adminSource,/member.enrollment_status!=="withdrawn"/,"delete action requires saved withdrawn status");

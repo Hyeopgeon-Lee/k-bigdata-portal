@@ -1,4 +1,4 @@
-import {recordLearningAttempt} from "./learning-activity.mjs?v=20261201-cleanup-2";
+import {recordLearningAttempt} from "./learning-activity.mjs?v=20270102-practical-retire-1";
 export {reviewControls,gradeLabels} from "./study-review.js?v=20261201-cleanup-2";
 import {gradeLabels} from "./study-review.js?v=20261201-cleanup-2";
 export function bindReview(container,eventData,previous,onSaved){
@@ -12,9 +12,9 @@ export function bindReview(container,eventData,previous,onSaved){
   busy=true;mark();status.textContent="저장 중…";
   try{
    const response=await recordLearningAttempt({...eventData,clientAttemptId:nextId,result:next,gradingMethod:"self",metadata:{...eventData.metadata,assessment:"student_self_review",evaluation:next,...(correction?{corrects_attempt_id:attemptId}:{})}});
-   if(response.state!=="saved"&&response.state!=="pending")throw new Error("READONLY");
+   if(!["saved","pending","retired"].includes(response.state))throw new Error("READONLY");
    result=next;attemptId=nextId;onSaved(result,attemptId);
-   status.textContent=gradeLabels[result]+(response.state==="saved"?" · 저장됨":" · 동기화 대기")+" · 결과 수정 가능";
+   status.textContent=gradeLabels[result]+(response.state==="retired"?" · 이 기기에만 저장":response.state==="saved"?" · 저장됨":" · 동기화 대기")+" · 결과 수정 가능";
   }catch(e){status.textContent="저장하지 못했습니다. 다시 선택해 주세요.";}finally{busy=false;mark();}
  });
 }

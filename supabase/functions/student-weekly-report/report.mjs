@@ -7,7 +7,7 @@ export function lastWeek(now=Date.now()){
  return dateKey(mon-7*DAY);
 }
 export const validWeek=(key)=>typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&Number.isFinite(dateMs(key))&&dateKey(dateMs(key))===key&&new Date(dateMs(key)+KST).getUTCDay()===1;
-export const BANKS={coding:'기초학습',ncp:'NCP',practical:'정보처리 실기',engineer:'정보처리기사 필기',industrial:'산업기사 필기'};
+export const BANKS={coding:'기초학습',ncp:'NCP',practical_round:'산업기사 실기 기출문제',engineer:'정보처리기사 필기',industrial:'산업기사 필기'};
 export function summarize(week,attempts,written,sessions,plan,interviewPractices=[]){
  const start=dateMs(week),end=start+7*DAY;
  const all=[...attempts.map(a=>({bank:a.bank,time:Date.parse(a.submitted_at),result:a.result,question:a.question_id})),...written.map(a=>({bank:a.exam_type,time:Number(a.attempted_at),result:a.correct===true?'correct':a.correct===false?'incorrect':'ungraded',question:a.question_id}))].filter(a=>a.bank in BANKS&&Number.isFinite(a.time));

@@ -72,6 +72,9 @@ async function flushLearningInternal(){
  const user=await account();
  return withQueueLock(user.id,async()=>{
   let error=null,changed=false;
+  // Retired legacy bank events must not block active learning batches.
+  const existing=pending(user.id),active=existing.filter(row=>row.bank!=="practical");
+  if(active.length!==existing.length)setPending(user.id,active);
   for(let iteration=0;iteration<20;iteration++){
    const batch=pending(user.id).slice(0,LEARNING_BATCH_SIZE);
    if(!batch.length)break;
@@ -105,6 +108,7 @@ async function flushLearningInternal(){
 }
 export async function recordLearningAttempt(data){
  validate(data);
+ if(data.bank==="practical")return {state:"retired",message:"기존 실기 기록은 기기에만 저장합니다."};
  const answer=String(data.answerText??'');
  if([...answer].length>10000)throw new Error('ANSWER_TOO_LONG');
  if(!writable())return {state:'readonly',message:'읽기 전용 계정입니다.'};
@@ -142,6 +146,7 @@ export function invalidateLearningReads(){readCache.clear();}
 export function fetchLearningAttempts(bank=null){return cachedRead("attempts:"+bank,()=>readLearningAttempts(bank));}
 async function readLearningAttempts(bank=null){
  if(bank!==null&&!VALID_BANKS.has(bank))throw new Error('INVALID_PROGRESS_BANK');
+ if(bank==='practical')return [];
  const user=await account();const all=[];
  for(let from=0;from<10000;from+=500){
   const query=db().from('learning_attempts').select('id,bank,question_id,result,grading_method,submitted_at,used_hint,elapsed_seconds,client_attempt_id'+(['coding','practical'].includes(bank)?',metadata':'')).eq('user_id',user.id);
@@ -154,6 +159,7 @@ async function readLearningAttempts(bank=null){
 export function fetchLearningProgress(bank=null){return cachedRead("progress:"+bank,()=>readLearningProgress(bank));}
 async function readLearningProgress(bank=null){
  if(bank!==null&&!VALID_BANKS.has(bank))throw new Error('INVALID_PROGRESS_BANK');
+ if(bank==="practical")return [];
  const user=await account();const all=[];
  for(let from=0;from<10000;from+=500){
   const query=db().from('learning_progress')

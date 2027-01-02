@@ -118,6 +118,8 @@ async function inspect(path,width,variant,role){
   }
   if(['ready.html','admin/ready.html','apply.html','admin/apply.html'].includes(path))await page.waitForFunction(()=>document.querySelector('#ready-root')?.getAttribute('aria-busy')==='false');
   if(path==='weekly-report.html')await page.locator('#wr-content').waitFor({state:'visible'});
+  if(path==='my-learning.html')await page.locator('#learn-subjects .learn-progress-item').first().waitFor({state:'visible'});
+  if(path==='recruit.html')await page.locator('.recruit-card').first().waitFor({state:'visible'});
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
   const capture=()=>page.evaluate(()=>{
@@ -251,6 +253,41 @@ async function inspect(path,width,variant,role){
     if(keys.includes('sql'))await sqlProgress.evaluateAll(els=>els.forEach(el=>el.style.removeProperty('display')));
    }
   }
+  // Compare existing geometry with only the explicitly approved practical-menu
+  // replacement and added learning widgets normalized; actual screenshots,
+  // viewport checks and real candidate link assertions remain independent.
+  const roundNav=page.locator('.portal-nav-other a[data-nav-id="practical-rounds"]'),legacyNav=page.locator('.portal-nav-other a[data-nav-id="practical"]');
+  if(variant==='after'&&await roundNav.count()){
+   assert.equal(await roundNav.count(),1,'one primary round menu');
+   assert.equal(await legacyNav.count(),0,'legacy not in primary menu');
+   assert.equal(await roundNav.getAttribute('href'),'practical-rounds.html');
+   assert.equal(await roundNav.textContent(),'정보처리산업기사 실기 기출문제');
+   async function text(loc,value){await loc.evaluate((e,v)=>e.textContent=v,value);}
+   async function hide(loc){await loc.evaluate(e=>e.style.setProperty('display','none','important'));}
+   await text(roundNav,'정보처리 실기 기출문제');
+   if(path==='my-learning.html'){
+    const oldFilter=page.locator('.learn-tools a[href="practical.html"]'),newFilter=page.locator('.learn-tools a[href="practical-rounds.html"]');
+    assert.equal(await oldFilter.count(),0,'retired legacy learning filter absent');assert.equal(await newFilter.count(),1,'round primary learning link');
+    const newProgress=page.locator('#learn-subjects .learn-progress-item').filter({has:page.getByText('산업기사 실기',{exact:true})});
+    const oldProgress=page.locator('#learn-subjects .learn-progress-item').filter({has:page.getByText('기존 실기 코딩·SQL',{exact:true})});
+    const serverRate=page.locator('#learn-rates .learn-rate').filter({has:page.getByText('산업기사 실기 (서버 채점)',{exact:true})});
+    assert.equal(await newProgress.count(),1,'round progress');assert.equal(await oldProgress.count(),0,'retired legacy progress absent');assert.equal(await serverRate.count(),1,'separate server rate');
+    for(const item of [newFilter,newProgress,serverRate]){const b=await item.boundingBox();assert.ok(b&&b.width>0&&b.x>=0&&b.x+b.width<=snapshot.viewport+1,'practical learning component fits viewport');}
+    await text(newFilter,'정보처리');await hide(serverRate);
+    if(await newProgress.locator('progress').count())await hide(newProgress.locator('progress'));
+    await text(newProgress.locator('strong span').last(),'0개 풀이');
+    await text(newProgress.locator('strong span').first(),'정보처리 실기');
+   }
+   if(path==='weekly-report.html'){
+    const subjects=await page.locator('#wr-subjects .wr-subject-head strong').allTextContents();
+    assert.ok(!subjects.includes('기존 실기 코딩·SQL')&&subjects.includes('산업기사 실기 기출문제'),'active report has only round-based practical subject');
+    const note=page.locator('#wr-subject-note'),original=await note.textContent();
+    assert.ok(original.includes('회차별 서버 채점은 모의고사 미응답 포함'),'new grading policy visible');
+    await text(note,original.replace(' · 회차별 서버 채점은 모의고사 미응답 포함',''));
+   }
+   comparisons.practicalMenu=await capture();
+   // All real-state checks and screenshots were collected before normalization.
+  }
   if(quizNavOriginal!==null){
    await oldQuizLink.evaluate(el=>el.style.removeProperty('display'));
    await quizLink.evaluate((el,text)=>el.textContent=text,quizNavOriginal);
@@ -299,7 +336,7 @@ async function run(c){
    const newlyAddedLearningVideo=after.learningVideoLinkCount===1&&before.learningVideoLinkCount===0;
    const comparable=newlyAddedLearningVideo
     ?after.comparisons[added.length?'learningVideo:'+added.join(','):'learningVideo']
-    :added.length?after.comparisons[added.join(',')]:(after.comparisons.quizNav||after);
+    :added.length?after.comparisons[added.join(',')]:(after.comparisons.practicalMenu||after.comparisons.quizNav||after);
    assert.ok(comparable,'comparison snapshot exists');
    if(path==='alumni/detail.html'){
     // Approved redesign: one page heading, one labeled introduction section.
@@ -339,7 +376,7 @@ async function run(c){
 try{
  const queue=cases.filter(c=>!process.env.PORTAL_DESKTOP_PATH||c.path===process.env.PORTAL_DESKTOP_PATH);
  assert.ok(queue.length,'at least one audit case selected');
- await Promise.all(Array.from({length:4},async()=>{while(queue.length)await run(queue.shift());}));
+ await Promise.all(Array.from({length:Number(process.env.PORTAL_DESKTOP_CONCURRENCY)||4},async()=>{while(queue.length)await run(queue.shift());}));
 }finally{
  await browser.close();
  writeFileSync(out+'/results.json',JSON.stringify({pageCount:paths.length,cases:cases.length,results,failures},null,2));

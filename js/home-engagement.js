@@ -1,6 +1,5 @@
-import {koreaDay,completedPracticalCount,makeDailyPlanFromCount} from "./home-engagement-core.mjs?v=20261208-home-cache-1";
-import {homeStudent,verifiedScope,readHomePreview,writeHomePreview,DAILY_TTL} from "./home-preview-cache.mjs?v=20261208-home-cache-1";
-import {getPreferences} from "./practical-store.js";
+import {koreaDay,makeDailyPlanFromCount} from "./home-engagement-core.mjs?v=20270102-practical-menu-1";
+import {homeStudent,verifiedScope,readHomePreview,writeHomePreview,DAILY_TTL} from "./home-preview-cache.mjs?v=20270102-practical-retire-1";
 const $=id=>document.getElementById(id);
 const root=$("home-today"),list=$("home-today-list");
 const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
@@ -8,33 +7,31 @@ const grade=()=>document.body.dataset.homeGrade==="2"?"2":"1";
 const learner=()=>globalThis.portalVerifiedUserId;
 const readable=()=>homeStudent();
 const state={day:koreaDay(),count:0,scope:null,loaded:false,busy:false,error:"",lastLoad:0,refreshPending:false};
-const practiceUrl=()=>{
- try{const id=getPreferences().lastQuestionId;if(typeof id==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(id))return "practical.html?id="+encodeURIComponent(id);}catch{}
- return "practical.html";
-};
+const practiceUrl=()=>{const recent=globalThis.portalPracticeRoundRecent;return recent?.owner===learner()&&/^IND-P-\d{4}-R[1-4]-Q(?:00[1-9]|01[0-9]|020)$/.test(recent.id)?"practical-rounds.html?id="+encodeURIComponent(recent.id):"practical-rounds.html";};
 const linkTo=task=>task.id==="practical"?practiceUrl():task.url;
 async function load(force=false){
  if(!root||!globalThis.portalSupabaseClient||!readable())return;
  if(state.busy){if(force)state.refreshPending=true;return;}
  const scope=verifiedScope(),userId=learner(),day=koreaDay();
- if(scope!==state.scope||day!==state.day){state.count=0;state.loaded=false;state.error="";state.day=day;state.scope=scope;state.lastLoad=0;render();}
+ if(scope!==state.scope||day!==state.day){state.count=0;state.loaded=false;state.error="";state.day=day;state.scope=scope;state.lastLoad=0;globalThis.portalPracticeRoundRecent=null;render();}
  if(!force){
   if(state.loaded&&Date.now()-state.lastLoad<DAILY_TTL)return;
   const cached=readHomePreview("daily",DAILY_TTL);
-  if(cached?.value?.day===day&&Number.isInteger(cached.value.count)&&cached.value.count>=0&&cached.value.count<=2){
-   state.count=cached.value.count;state.loaded=true;state.lastLoad=cached.at;state.error="";render();return;
+  if(cached?.value?.day===day&&cached.value.source==="active-rounds"&&Number.isInteger(cached.value.count)&&cached.value.count>=0&&cached.value.count<=2){
+   state.count=cached.value.count;globalThis.portalPracticeRoundRecent={owner:userId,id:cached.value.latest_id};window.dispatchEvent(new Event("portal-practice-round-recent"));state.loaded=true;state.lastLoad=cached.at;state.error="";render();return;
   }
  }
- const from=new Date(day+"T00:00:00+09:00"),end=new Date(from.getTime()+86400000);
  state.busy=true;
  try{
-  const {data,error}=await globalThis.portalSupabaseClient.from("learning_attempts").select("question_id,result,submitted_at").eq("user_id",userId).eq("bank","practical").gte("submitted_at",from.toISOString()).lt("submitted_at",end.toISOString()).limit(200);
-  if(error)throw error;
+  const client=globalThis.portalSupabaseClient;
+  const rounds=await client.rpc("portal_practice_round_daily");
+  if(rounds.error)throw rounds.error;
+  const round=rounds.data;if(!round||round.day!==day||!Number.isInteger(round.count)||round.count<0)throw Error("Invalid daily summary");
   if(scope!==verifiedScope()||day!==koreaDay()||!readable()||state.refreshPending)return;
-  const attempts=(data||[]).filter(item=>item.result!=="timeout").map(item=>({questionId:item.question_id,submittedAt:Date.parse(item.submitted_at),viewedExplanation:true,autoRevealed:false}));
-  state.count=Math.min(2,completedPracticalCount(attempts,day));
+  state.count=Math.min(2,round.count);
+  globalThis.portalPracticeRoundRecent={owner:userId,id:round.latest_id};window.dispatchEvent(new Event("portal-practice-round-recent"));
   state.loaded=true;state.lastLoad=Date.now();state.error="";
-  writeHomePreview("daily",{day,count:state.count});render();
+  writeHomePreview("daily",{day,count:state.count,latest_id:round.latest_id,source:"active-rounds"});render();
  }catch(error){
   if(scope===verifiedScope()&&day===koreaDay()){state.count=0;state.loaded=false;state.error="오늘의 학습 기록을 불러오지 못했습니다. 다시 시도해 주세요.";console.error("Daily practice sync failed",error);render();}
  }finally{
@@ -62,7 +59,7 @@ function render(){
   row.append(badge,body,make("span","home-today-auto",task.automatic?(state.loaded?task.count+" / "+task.total+"문제":"확인 중"):"추천 활동"));fragment.append(row);
  }
  list.replaceChildren(fragment);
- $("home-today-status").textContent=state.error||(!state.loaded?"오늘의 학습 기록을 불러오는 중입니다.":"실제 풀이 기록만 자동으로 반영합니다.");
+ $("home-today-status").textContent=state.error||(!state.loaded?"오늘의 학습 기록을 불러오는 중입니다.":"회차별 실기에서 직접 제출한 서로 다른 문제만 집계합니다.");
 }
 if(root&&list){
  render();window.addEventListener("kbigdata:home-gradechange",render);

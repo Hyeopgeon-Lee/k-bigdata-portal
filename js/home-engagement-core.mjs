@@ -1,5 +1,5 @@
 // Recommendations remain grade-specific; only verified practical submissions count as progress.
-const practice=Object.freeze({id:"practical",title:"정보처리 실기 기출문제 2개 풀기",detail:"정답 여부와 관계없이 직접 제출한 문제를 집계합니다.",url:"practical.html",automatic:true});
+const practice=Object.freeze({id:"practical",title:"산업기사 실기 기출문제 2개 풀기",detail:"정답 여부와 관계없이 직접 제출한 문제를 집계합니다.",url:"practical-rounds.html",automatic:true});
 export const TODAY_TASKS=Object.freeze({
  "1":Object.freeze([practice,
   {id:"docs",title:"개발 공식문서 주제 1개 공부하기",detail:"오늘 배운 기술을 하나 골라 읽어 보세요.",url:"docs.html"},

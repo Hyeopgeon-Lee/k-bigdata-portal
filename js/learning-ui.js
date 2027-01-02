@@ -1,6 +1,6 @@
 import {initPortalShell} from "./portal-shell.js?v=20261208-home-cache-1";
 import {matches,jobSearchText,docSearchText,certificationSearchText} from "./search-core.js?v=20261005-perf-1";
-import {services} from "./services.js?v=20270101-learning-videos-1";
+import {services} from "./services.js?v=20270102-practical-menu-1";
 
 let certifications=[],certificationPaths=[],renderCertificateCard=null,renderCertificateDetail=null;
 let jobs=[],jobComparisons=[],jobGuidance={},jobGroups=[],jobLearningDocs=null;
@@ -64,7 +64,7 @@ async function loadPageModules(){
  if(page==="certifications"){
   const [certModule,certUI]=await Promise.all([
    import("./certifications.js"),
-   import("./certifications-ui.js")
+   import("./certifications-ui.js?v=20270102-practical-menu-1")
   ]);
   ({certifications,certificationPaths}=certModule);
   ({renderCertificateCard,renderCertificateDetail}=certUI);
